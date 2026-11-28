@@ -65,7 +65,15 @@ function mockStudentPages() {
 
 const STUDENT = ['Главная', 'Друзья', 'Спорт'];
 const MODERATOR = [...STUDENT, 'Очередь', 'Ограничения'];
-const ADMIN = [...MODERATOR, 'Статистика', 'Пользователи', 'Отзывы', 'Система', 'Журнал'];
+const ADMIN = [
+  ...MODERATOR,
+  'Статистика',
+  'Пользователи',
+  'Граф друзей',
+  'Отзывы',
+  'Система',
+  'Журнал',
+];
 
 describe('Shell', () => {
   it.each([

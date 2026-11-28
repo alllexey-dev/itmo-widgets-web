@@ -118,6 +118,7 @@ Every address of the earlier web versions keeps working.
 | `/admin/dashboard`       | `dashboard`    | Статистика      | administrator              | `features/stats/StatsPage.tsx`                      | [`stats.md`](features/stats.md)           |
 | `/admin/users`           | `users`        | Пользователи    | administrator              | `features/users/UsersPage.tsx`                      | [`users.md`](features/users.md)           |
 | `/admin/users/:isu`      | `user`         | Пользователи    | administrator              | `features/users/UserPage.tsx`                       | [`users.md`](features/users.md)           |
+| `/admin/graph`           | `graph`        | Граф друзей     | administrator              | `features/graph/FriendsGraphPage.tsx`               | [`graph.md`](features/graph.md)           |
 | `/admin/system`          | `system`       | Система         | administrator              | `features/system/SystemPage.tsx`                    | [`system.md`](features/system.md)         |
 | `/admin/sport`           | `adminSport`   | Система         | administrator              | `features/system/SystemPage.tsx` (at its Спорт tab) | [`system.md`](features/system.md)         |
 | `/admin/reviews`         | `reviews`      | Отзывы          | administrator              | `features/reviews/ReviewsPage.tsx`                  | [`reviews.md`](features/reviews.md)       |
@@ -131,8 +132,8 @@ rules, and what its tests cover: [`auth.md`](features/auth.md), [`home.md`](feat
 [`sport.md`](features/sport.md), [`profile.md`](features/profile.md),
 [`devices.md`](features/devices.md), [`moderation.md`](features/moderation.md),
 [`stats.md`](features/stats.md), [`users.md`](features/users.md),
-[`system.md`](features/system.md), [`reviews.md`](features/reviews.md),
-[`audit.md`](features/audit.md).
+[`graph.md`](features/graph.md), [`system.md`](features/system.md),
+[`reviews.md`](features/reviews.md), [`audit.md`](features/audit.md).
 
 ## Session
 
@@ -354,6 +355,7 @@ src/
       moderation/  the queue and the restrictions
       stats/       Статистика
       users/       users list and a user's page
+      graph/       the friends graph
       system/      versions, credentials, sport automation, moderation rules
       reviews/     reviews sync, ISU check, AI summaries
       audit/       Журнал
@@ -482,6 +484,7 @@ Vitest runs in jsdom (`vitest.config.ts`, origin `http://localhost/app/`) with
   | `moderation.ts` | Очередь, Ограничения                        | `moderationCase`, `reviewCase`, `linkTarget`, `reviewTarget`, `restriction`, `userSummary`, `moderationBackend`, `restrictionsBackend`, `mockModeration`, `mockRestrictions`                                                                       |
   | `system.ts`     | Система                                     | `systemBackend`, `appVersionOf`, `moderationSettingsOf`, `credentialListOf`, `sportWeekOf`, `sportRunOf`, `clientVersionsOf`, `clientsOf`                                                                                                          |
   | `reviews.ts`    | Отзывы                                      | `reviewsBackend`, `syncOf`, `verificationOf`, `summariesOf`, `summaryOf`, `teacherRowOf`                                                                                                                                                           |
+  | `graph.ts`      | Граф друзей                                 | `graphUserOf`, `graphOf`, `graphBackend`, `mockGraph`, `networkOver`                                                                                                                                                                               |
   | `stats.ts`      | Статистика                                  | `mockStats`, `clientsOf`, `clientHistoryOf`, `clientVersionsOf`, `caseItemOf`, `restrictionOf`, `sportRunOf`, `verificationOf`                                                                                                                     |
 
   These files are also loaded by the demo dev server ([Demo](#demo)), so they import neither `vitest`
@@ -566,7 +569,8 @@ their files change; a path without a handler answers 404 `not_found`.
 pieces of the shell, the session and the eager login page (including `uqr`). Every section is its own
 chunk, loaded on first visit and prefetched when the browser is idle; common dependencies are shared
 chunks. Charts are the page's own SVG (`features/stats/TimeChart.tsx`) and live only in the
-Статистика chunk. Icons are bundled lucide SVG; the theme uses the system font stack, so no font
+Статистика chunk; the friends graph draws on a canvas and brings `d3-force`, which lives only in the
+Граф друзей chunk. Icons are bundled lucide SVG; the theme uses the system font stack, so no font
 files are loaded.
 
 ## CSP
