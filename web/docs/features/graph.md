@@ -19,7 +19,7 @@ requests as pairs of ISU numbers. The page only reads.
 - **Names** are on the canvas: those of the best connected people from afar, the rest as the
   camera comes closer (`labelAlpha` in `paint.ts`). A name that would touch one already drawn is
   left out, larger dots first, so a dense part reads as a few names; the people of a highlight
-  always keep theirs. A user without a stored name is `ИСУ <isu>`.
+  always keep theirs, above the dot when the place under it is taken. A user without a stored name is `ИСУ <isu>`.
 - The line above the graph counts what is drawn: `778 человек · 880 дружб · 54 заявки` (requests
   only when there are some). The same line is the accessible name of the picture.
 
@@ -62,7 +62,7 @@ the digits typed start the ISU. Before anything is typed it offers the best conn
 A person is picked by a click on their dot or by choosing a match of the search (`isu=<isu>` in
 the address): a ring marks the dot, their circle stays highlighted while nothing else is hovered,
 and a card over the graph shows the avatar, the name, the line of figures, `Открыть карточку` (a
-link to `/admin/users/<isu>`) and `Снять выделение`. The field shows the pick as a token with its
+link to `/admin/users/<isu>`) and `Очистить выбор`. The field shows the pick as a token with its
 own clear button. A person found by the search or named in the address is brought into view with
 everybody linked to them: the camera fits the whole circle into the room the card and the names
 leave free (`viewOnCircle` in `scene.ts`; more room at the top on a narrow canvas, where the card

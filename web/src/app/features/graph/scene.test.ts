@@ -331,8 +331,8 @@ describe('Scene', () => {
 
     const left = at(scene, 0);
     const right = at(scene, 2);
-    expect(left.x - left.r).toBeGreaterThanOrEqual(72 - 1);
-    expect(right.x + right.r).toBeLessThanOrEqual(341 - 72 + 1);
+    expect(left.x - left.r).toBeGreaterThanOrEqual(52 - 1);
+    expect(right.x + right.r).toBeLessThanOrEqual(341 - 52 + 1);
     // Below the two rows the card takes on a phone.
     expect(at(scene, 1).y - at(scene, 1).r).toBeGreaterThan(136);
   });

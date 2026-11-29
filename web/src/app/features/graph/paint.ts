@@ -219,29 +219,32 @@ export function paint(
     const label = short(nameOf(person));
     const at = scene.screenOf(dot);
     const half = widthOf(context, font, label) / 2 + LABEL_MARGIN;
-    const box = {
+    const boxAt = (y: number) => ({
       left: at.x - half,
       right: at.x + half,
-      top: at.y + at.r + LABEL_GAP - LABEL_MARGIN,
-      bottom: at.y + at.r + LABEL_GAP + LABEL_SIZE + LABEL_MARGIN,
-    };
-    const isHighlighted = mark !== 0 && glow > 0;
-    if (
-      !isHighlighted &&
-      taken.some(
+      top: y - LABEL_MARGIN,
+      bottom: y + LABEL_SIZE + LABEL_MARGIN,
+    });
+    const isFree = (box: ReturnType<typeof boxAt>) =>
+      !taken.some(
         (other) =>
           box.left < other.right &&
           box.right > other.left &&
           box.top < other.bottom &&
           box.bottom > other.top,
-      )
-    ) {
-      continue;
+      );
+    const below = at.y + at.r + LABEL_GAP;
+    const above = at.y - at.r - LABEL_GAP - LABEL_SIZE;
+    let y = below;
+    if (!isFree(boxAt(below))) {
+      // A name of the highlight is never left out: it moves above its dot when that is free.
+      if (mark === 0 || glow === 0) continue;
+      if (isFree(boxAt(above))) y = above;
     }
-    taken.push(box);
+    taken.push(boxAt(y));
     context.globalAlpha = alpha;
-    context.strokeText(label, at.x, at.y + at.r + LABEL_GAP);
-    context.fillText(label, at.x, at.y + at.r + LABEL_GAP);
+    context.strokeText(label, at.x, y);
+    context.fillText(label, at.x, y);
   }
   context.globalAlpha = 1;
 }

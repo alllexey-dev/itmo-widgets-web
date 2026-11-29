@@ -192,7 +192,7 @@ describe('FriendsGraphPage', () => {
     const card = within(await picked());
     expect(card.getByText('Вера Лебедева')).toBeVisible();
 
-    await userEvent.click(card.getByRole('button', { name: 'Снять выделение' }));
+    await userEvent.click(card.getByRole('button', { name: 'Очистить выбор' }));
 
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: 'Выбранный человек' })).not.toBeInTheDocument(),

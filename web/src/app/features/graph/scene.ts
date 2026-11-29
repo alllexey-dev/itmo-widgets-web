@@ -49,6 +49,7 @@ const CIRCLE_ZOOM = 2.2;
  * reach to the sides, and the card of the picked person covers the top (two rows on a phone).
  */
 const CIRCLE_SIDE = 72;
+const CIRCLE_SIDE_NARROW = 52;
 const CIRCLE_BOTTOM = 64;
 const CIRCLE_TOP = 92;
 const CIRCLE_TOP_NARROW = 136;
@@ -241,8 +242,10 @@ export class Scene {
    * picked person and the names leave free. A person without links is shown alone, closer.
    */
   private viewOnCircle(dot: Dot): View {
-    const top = this.width < NARROW ? CIRCLE_TOP_NARROW : CIRCLE_TOP;
-    const roomX = Math.max(1, this.width - 2 * CIRCLE_SIDE);
+    const isNarrow = this.width < NARROW;
+    const top = isNarrow ? CIRCLE_TOP_NARROW : CIRCLE_TOP;
+    const side = isNarrow ? CIRCLE_SIDE_NARROW : CIRCLE_SIDE;
+    const roomX = Math.max(1, this.width - 2 * side);
     const roomY = Math.max(1, this.height - top - CIRCLE_BOTTOM);
     let left = dot.x - dot.r;
     let right = dot.x + dot.r;
@@ -263,7 +266,7 @@ export class Scene {
         : clamp(Math.min(roomX / (right - left), roomY / (down - up)), MIN_ZOOM, CIRCLE_ZOOM);
     return {
       k,
-      x: CIRCLE_SIDE + roomX / 2 - ((left + right) / 2) * k,
+      x: side + roomX / 2 - ((left + right) / 2) * k,
       y: top + roomY / 2 - ((up + down) / 2) * k,
     };
   }

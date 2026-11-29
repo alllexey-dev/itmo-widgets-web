@@ -13,7 +13,7 @@ import {
   type SearchSource,
 } from '@astryxdesign/core/Typeahead';
 import { Search, UserSearch, Waypoints, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { useApiQuery } from '../../lib/data';
 import { formatNumber } from '../../lib/format';
@@ -70,7 +70,7 @@ function Picked({ person, onClear }: { person: Person; onClear: () => void }) {
       />
       <IconButton
         className="fg-picked-clear"
-        label="Снять выделение"
+        label="Очистить выбор"
         icon={<X size={16} />}
         variant="ghost"
         size="sm"
@@ -109,11 +109,17 @@ function Graph({ data }: { data: FriendsGraph }) {
   // A link to somebody Backend does not have (an account that is gone, a typo) says so once and
   // stops naming them.
   const isUnknown = query.isu !== 0 && picked === null;
+  const reported = useRef(0);
   useEffect(() => {
-    if (!isUnknown) return;
-    notify.show('Такого человека в графе нет');
+    if (!isUnknown) {
+      reported.current = 0;
+      return;
+    }
+    // Once per link: an effect may run twice for one address.
+    if (reported.current !== query.isu) notify.show('Такого человека в графе нет');
+    reported.current = query.isu;
     setQuery({ isu: null });
-  }, [isUnknown, notify, setQuery]);
+  }, [isUnknown, query.isu, notify, setQuery]);
 
   const source = useMemo<SearchSource<PersonItem>>(
     () => ({
