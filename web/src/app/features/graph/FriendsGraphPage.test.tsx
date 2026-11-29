@@ -4,7 +4,7 @@ import { http } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { adminUserOf, mockUsers } from '../../test/admin';
 import { graphOf, graphUserOf, mockGraph } from '../../test/graph';
-import { renderApp } from '../../test/render';
+import { findToast, renderApp } from '../../test/render';
 import { fail, mockSession, ok, server, userOf } from '../../test/server';
 
 const anna = graphUserOf(500001, 'Анна Смирнова');
@@ -13,7 +13,10 @@ const vera = graphUserOf(500003, 'Вера Лебедева');
 const gleb = graphUserOf(500004, 'Глеб Орлов');
 const nameless = graphUserOf(500005, '');
 
-/** Анна is friends with Борис and Вера; Глеб, who has no friends, asked Анна. */
+/**
+ * Анна is friends with Борис and Вера; Глеб, who has no friends, asked Анна; nobody is linked to
+ * the one without a name.
+ */
 const graph = graphOf(
   [anna, boris, vera, gleb, nameless],
   [
@@ -25,7 +28,7 @@ const graph = graphOf(
 
 const picture = () => screen.findByRole('img', { name: /^Граф друзей:/ });
 const search = () => screen.getByRole('combobox', { name: 'Найти человека' });
-const lonely = () => screen.getByRole('switch', { name: /Люди без друзей/ });
+const lonely = () => screen.getByRole('switch', { name: /Показывать людей без друзей и заявок/ });
 
 /** The card of the picked person over the graph. */
 const picked = () => screen.findByRole('region', { name: 'Выбранный человек' });
@@ -55,20 +58,20 @@ function findDot(canvas: HTMLElement, name: string): { clientX: number; clientY:
 }
 
 describe('FriendsGraphPage', () => {
-  it('draws the people with friends and says how many', async () => {
+  it('draws everybody with a friend or a request and says how many', async () => {
     mockSession(userOf(['ADMIN']));
     mockGraph(graph);
 
     renderApp('/admin/graph');
 
     expect(await screen.findByRole('heading', { name: 'Граф друзей', level: 1 })).toBeVisible();
-    expect(await picture()).toHaveAccessibleName('Граф друзей: 3 человека · 2 дружбы');
-    expect(screen.getByText('3 человека · 2 дружбы')).toBeVisible();
+    expect(await picture()).toHaveAccessibleName('Граф друзей: 4 человека · 2 дружбы · 1 заявка');
+    expect(screen.getByText('4 человека · 2 дружбы · 1 заявка')).toBeVisible();
     expect(lonely()).not.toBeChecked();
-    expect(lonely()).toHaveAccessibleName('Люди без друзей: 2');
+    expect(lonely()).toHaveAccessibleName('Показывать людей без друзей и заявок (1)');
     const legend = within(screen.getByRole('list', { name: 'Обозначения' }));
     expect(legend.getByText('Дружба')).toBeVisible();
-    expect(legend.getByText('Заявка')).toBeVisible();
+    expect(legend.getByText('Заявка, стрелка к адресату')).toBeVisible();
   });
 
   it('is in the navigation of an administrator', async () => {
@@ -85,7 +88,7 @@ describe('FriendsGraphPage', () => {
     );
   });
 
-  it('adds the people without friends and their requests on request, kept in the address', async () => {
+  it('adds the people nobody is linked to on request, kept in the address', async () => {
     mockSession(userOf(['ADMIN']));
     mockGraph(graph);
     renderApp('/admin/graph');
@@ -98,7 +101,7 @@ describe('FriendsGraphPage', () => {
 
     await userEvent.click(lonely());
 
-    expect(await picture()).toHaveAccessibleName('Граф друзей: 3 человека · 2 дружбы');
+    expect(await picture()).toHaveAccessibleName('Граф друзей: 4 человека · 2 дружбы · 1 заявка');
     expect(location.search).toBe('');
   });
 
@@ -135,10 +138,10 @@ describe('FriendsGraphPage', () => {
       expect.stringContaining('Борис Ковалёв'),
       expect.stringContaining('Вера Лебедева'),
     ]);
-    expect(options[0]).toHaveTextContent('ИСУ 500001 · 2 друга · 1 заявка');
+    expect(options[0]).toHaveTextContent('ИСУ 500001 · 2 друга · 1 входящая заявка');
   });
 
-  it('shows everybody when the person found by ISU has no friends', async () => {
+  it('says which way a request of the found person goes', async () => {
     mockSession(userOf(['ADMIN']));
     mockGraph(graph);
     renderApp('/admin/graph');
@@ -147,10 +150,26 @@ describe('FriendsGraphPage', () => {
     await userEvent.type(search(), '500004');
     await userEvent.click(await screen.findByRole('option', { name: /Глеб Орлов/ }));
 
-    expect(within(await picked()).getByText('ИСУ 500004 · нет друзей · 1 заявка')).toBeVisible();
+    expect(
+      within(await picked()).getByText('ИСУ 500004 · нет друзей · 1 исходящая заявка'),
+    ).toBeVisible();
+    expect(lonely()).not.toBeChecked();
+    expect(location.search).toBe('?isu=500004');
+  });
+
+  it('shows everybody when nobody is linked to the person found by ISU', async () => {
+    mockSession(userOf(['ADMIN']));
+    mockGraph(graph);
+    renderApp('/admin/graph');
+    await picture();
+
+    await userEvent.type(search(), '500005');
+    await userEvent.click(await screen.findByRole('option', { name: /ИСУ 500005/ }));
+
+    expect(within(await picked()).getByText('ИСУ 500005 · нет друзей')).toBeVisible();
     expect(lonely()).toBeChecked();
     expect(await picture()).toHaveAccessibleName('Граф друзей: 5 человек · 2 дружбы · 1 заявка');
-    expect(location.search).toBe('?isu=500004&all=1');
+    expect(location.search).toBe('?isu=500005&all=1');
   });
 
   it('says when nobody matches the search', async () => {
@@ -198,17 +217,19 @@ describe('FriendsGraphPage', () => {
     expect(screen.queryByRole('region', { name: 'Выбранный человек' })).not.toBeInTheDocument();
   });
 
-  it('ignores a person of the address whom Backend does not have', async () => {
+  it('says that a person of the address is not in the graph and forgets them', async () => {
     mockSession(userOf(['ADMIN']));
     mockGraph(graph);
 
     renderApp('/admin/graph?isu=599999');
 
-    expect(await picture()).toHaveAccessibleName('Граф друзей: 3 человека · 2 дружбы');
+    expect(await findToast('Такого человека в графе нет')).toBeInTheDocument();
+    expect(await picture()).toHaveAccessibleName('Граф друзей: 4 человека · 2 дружбы · 1 заявка');
     expect(screen.queryByRole('region', { name: 'Выбранный человек' })).not.toBeInTheDocument();
+    expect(location.search).toBe('');
   });
 
-  it('names the person under the mouse and opens their card on a click', async () => {
+  it('names the person under the mouse, picks them on a click and opens their card on the next', async () => {
     mockCanvasSize();
     mockSession(userOf(['ADMIN']));
     mockGraph(graph);
@@ -219,6 +240,15 @@ describe('FriendsGraphPage', () => {
     const at = findDot(canvas, 'Борис Ковалёв');
 
     expect(hovered()).toHaveTextContent('ИСУ 500002 · 1 друг');
+
+    fireEvent.pointerDown(canvas, { ...at, pointerId: 1 });
+    fireEvent.pointerUp(canvas, { ...at, pointerId: 1 });
+
+    expect(within(await picked()).getByText('Борис Ковалёв')).toBeVisible();
+    expect(location.pathname).toBe('/app/admin/graph');
+    expect(location.search).toBe('?isu=500002');
+    // The card of the picked person says it all: the corner does not repeat it.
+    expect(hovered()).not.toBeInTheDocument();
 
     fireEvent.pointerDown(canvas, { ...at, pointerId: 1 });
     fireEvent.pointerUp(canvas, { ...at, pointerId: 1 });
@@ -239,12 +269,30 @@ describe('FriendsGraphPage', () => {
     const at = findDot(canvas, 'Борис Ковалёв');
     fireEvent.pointerDown(canvas, { ...at, pointerId: 1 });
     fireEvent.pointerUp(canvas, { ...at, pointerId: 1 });
+    await picked();
+    fireEvent.pointerDown(canvas, { ...at, pointerId: 1 });
+    fireEvent.pointerUp(canvas, { ...at, pointerId: 1 });
     await screen.findByRole('heading', { name: 'Борис Ковалёв', level: 1 });
 
     history.back();
 
     expect(within(await picked()).getByText('Борис Ковалёв')).toBeVisible();
     expect(location.search).toBe('?isu=500002');
+  });
+
+  it('picks nobody on a click in empty space', async () => {
+    mockCanvasSize();
+    mockSession(userOf(['ADMIN']));
+    mockGraph(graph);
+    renderApp('/admin/graph?isu=500003');
+    const canvas = await picture();
+    await picked();
+
+    fireEvent.pointerDown(canvas, { clientX: 3, clientY: 3, pointerId: 1 });
+    fireEvent.pointerUp(canvas, { clientX: 3, clientY: 3, pointerId: 1 });
+
+    await waitFor(() => expect(location.search).toBe(''));
+    expect(screen.queryByRole('region', { name: 'Выбранный человек' })).not.toBeInTheDocument();
   });
 
   it('does not open a person who was dragged', async () => {
@@ -271,16 +319,16 @@ describe('FriendsGraphPage', () => {
     expect(location.search).toBe('');
   });
 
-  it('offers to show everybody when nobody has a friend yet', async () => {
+  it('offers to show everybody when there are no friendships and no requests yet', async () => {
     mockSession(userOf(['ADMIN']));
-    mockGraph(graphOf([anna, boris], [], [[anna.isu, boris.isu]]));
+    mockGraph(graphOf([anna, boris]));
     renderApp('/admin/graph');
 
     expect(await screen.findByText('Пока никто не подружился')).toBeVisible();
 
     await userEvent.click(screen.getByRole('button', { name: 'Показать всех' }));
 
-    expect(await picture()).toHaveAccessibleName('Граф друзей: 2 человека · 0 дружб · 1 заявка');
+    expect(await picture()).toHaveAccessibleName('Граф друзей: 2 человека · 0 дружб');
     expect(lonely()).toBeChecked();
   });
 

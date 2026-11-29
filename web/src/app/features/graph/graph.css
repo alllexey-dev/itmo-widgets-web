@@ -130,18 +130,24 @@
   gap: var(--spacing-1);
 }
 
+/* On the surface of the cards over the graph, so lines that pass under it do not read as its text. */
 .fg-legend {
   position: absolute;
   bottom: var(--spacing-3);
-  left: var(--spacing-4);
+  left: var(--spacing-3);
   display: flex;
-  gap: var(--spacing-4);
+  flex-wrap: wrap;
+  gap: var(--spacing-1) var(--spacing-4);
+  max-width: calc(100% - var(--spacing-12) - 2 * var(--spacing-3));
   margin: 0;
-  padding: 0;
+  padding: var(--spacing-1) var(--spacing-3);
   list-style: none;
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
   pointer-events: none;
+  background: var(--color-background-popover);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-element);
 }
 
 .fg-legend li {
@@ -157,7 +163,19 @@
 }
 
 .fg-key-pending {
+  position: relative;
   border-top-style: dashed;
+}
+
+/* The arrowhead of a request, as on the canvas. */
+.fg-key-pending::after {
+  position: absolute;
+  top: calc(var(--spacing-1) * -1 - 0.5px);
+  right: calc(var(--spacing-0-5) * -1);
+  content: '';
+  border: var(--spacing-1) solid transparent;
+  border-right-width: 0;
+  border-left-color: currentcolor;
 }
 
 /* On a phone the card of the picked person takes the width of the graph and wraps its button. */
@@ -169,9 +187,22 @@
     height: clamp(360px, calc(100dvh - 330px), 1000px);
   }
 
+  /* The avatar, the name and the cross in a row, the way to the card under them. */
   .fg-picked {
     right: var(--spacing-3);
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .fg-picked-clear {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .fg-picked-open {
+    grid-column: 1 / -1;
+    justify-self: start;
   }
 
   .fg-summary {

@@ -636,6 +636,17 @@ describe('UserPage', () => {
     );
   });
 
+  it('opens the user in the friends graph', async () => {
+    mockSession(userOf(['ADMIN']));
+    mockUsers([ivan]);
+    renderApp('/admin/users/311111');
+
+    expect(await screen.findByRole('link', { name: 'В графе друзей' })).toHaveAttribute(
+      'href',
+      '/app/admin/graph?isu=311111',
+    );
+  });
+
   it('links a restriction to its case and to the restrictions of the user', async () => {
     mockSession(userOf(['ADMIN']));
     mockUsers([ivan]);

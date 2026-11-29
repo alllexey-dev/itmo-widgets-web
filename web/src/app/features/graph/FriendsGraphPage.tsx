@@ -13,21 +13,22 @@ import {
   type SearchSource,
 } from '@astryxdesign/core/Typeahead';
 import { Search, UserSearch, Waypoints, X } from 'lucide-react';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { useApiQuery } from '../../lib/data';
 import { formatNumber } from '../../lib/format';
 import { Loadable } from '../../lib/Loadable';
+import { useNotify } from '../../lib/notify';
 import { PageHeader } from '../../lib/PageHeader';
 import { appUrl, useQueryState } from '../../lib/router';
 import { GRAPH_PATH, userHref } from './api';
 import './graph.css';
 import { GraphCanvas } from './GraphCanvas';
 import { factsOf, summaryOf } from './labels';
-import { censusOf, findPeople, nameOf, networkOf, topPeople, type Person } from './model';
+import { censusOf, findPeople, isLonely, nameOf, networkOf, topPeople, type Person } from './model';
 import type { FriendsGraph } from './types';
 
-/** `isu` is the picked person, `all=1` shows the people without friends too. */
+/** `isu` is the picked person, `all=1` shows the people nobody is linked to as well. */
 const QUERY = { isu: 0, all: '' };
 const SEARCH_LIMIT = 8;
 
@@ -54,15 +55,21 @@ function Picked({ person, onClear }: { person: Person; onClear: () => void }) {
     <section className="fg-picked" aria-label="Выбранный человек">
       <Face person={person} size={40} />
       <VStack gap={0} className="fg-picked-text">
-        <Text weight="medium" maxLines={1}>
+        <Text weight="medium" maxLines={2}>
           {nameOf(person)}
         </Text>
         <Text type="supporting" color="secondary" hasTabularNumbers>
           {factsOf(person)}
         </Text>
       </VStack>
-      <Button label="Открыть карточку" href={userHref(person.isu)} size="sm" />
+      <Button
+        className="fg-picked-open"
+        label="Открыть карточку"
+        href={userHref(person.isu)}
+        size="sm"
+      />
       <IconButton
+        className="fg-picked-clear"
         label="Снять выделение"
         icon={<X size={16} />}
         variant="ghost"
@@ -82,7 +89,7 @@ function Legend() {
       </li>
       <li>
         <span className="fg-key fg-key-pending" aria-hidden="true" />
-        Заявка
+        Заявка, стрелка к адресату
       </li>
     </ul>
   );
@@ -91,15 +98,22 @@ function Legend() {
 function Graph({ data }: { data: FriendsGraph }) {
   const [query, setQuery] = useQueryState(QUERY);
   const navigate = useNavigate();
+  const notify = useNotify();
   const census = useMemo(() => censusOf(data), [data]);
   const picked = census.byIsu.get(query.isu) ?? null;
-  // Somebody without friends is on screen only with everybody, so picking one shows everybody.
-  const withLonely = query.all === '1' || picked?.friends === 0;
+  // Somebody nobody is linked to is on screen only with everybody, so picking one shows everybody.
+  const isPickedLonely = picked !== null && isLonely(picked);
+  const withLonely = query.all === '1' || isPickedLonely;
   const network = useMemo(() => networkOf(census, withLonely), [census, withLonely]);
-  const drawnRequests = useMemo(
-    () => network.links.filter((link) => link.isPending).length,
-    [network],
-  );
+
+  // A link to somebody Backend does not have (an account that is gone, a typo) says so once and
+  // stops naming them.
+  const isUnknown = query.isu !== 0 && picked === null;
+  useEffect(() => {
+    if (!isUnknown) return;
+    notify.show('Такого человека в графе нет');
+    setQuery({ isu: null });
+  }, [isUnknown, notify, setQuery]);
 
   const source = useMemo<SearchSource<PersonItem>>(
     () => ({
@@ -113,7 +127,7 @@ function Graph({ data }: { data: FriendsGraph }) {
   const pick = useCallback(
     (isu: number | null) => {
       const person = isu === null ? undefined : census.byIsu.get(isu);
-      setQuery(person?.friends === 0 ? { isu, all: '1' } : { isu });
+      setQuery(person && isLonely(person) ? { isu, all: '1' } : { isu });
     },
     [census, setQuery],
   );
@@ -123,15 +137,14 @@ function Graph({ data }: { data: FriendsGraph }) {
         window.open(appUrl(userHref(isu)), '_blank', 'noopener');
         return;
       }
-      // The address remembers the person, so the way back returns to them in the graph.
-      pick(isu);
+      // The person is picked by then, so the address has them and the way back returns to them.
       void navigate(userHref(isu));
     },
-    [navigate, pick],
+    [navigate],
   );
   const showLonely = (isOn: boolean) =>
-    // Hiding the people without friends hides a picked one of them: nobody stays picked.
-    setQuery(isOn ? { all: '1' } : { all: null, isu: picked?.friends === 0 ? null : query.isu });
+    // Hiding the people nobody is linked to hides a picked one of them: nobody stays picked.
+    setQuery(isOn ? { all: '1' } : { all: null, isu: isPickedLonely ? null : query.isu });
 
   if (census.people.length === 0) {
     return (
@@ -143,7 +156,11 @@ function Graph({ data }: { data: FriendsGraph }) {
     );
   }
 
-  const summary = summaryOf(network.people.length, census.totals.friendships, drawnRequests);
+  const summary = summaryOf(
+    network.people.length,
+    census.totals.friendships,
+    census.totals.requests,
+  );
   return (
     <VStack gap={3}>
       <div className="fg-toolbar">
@@ -170,7 +187,7 @@ function Graph({ data }: { data: FriendsGraph }) {
           />
         </div>
         <Switch
-          label={`Люди без друзей: ${formatNumber(census.totals.lonely)}`}
+          label={`Показывать людей без друзей и заявок (${formatNumber(census.totals.lonely)})`}
           value={withLonely}
           isDisabled={census.totals.lonely === 0}
           onChange={showLonely}
@@ -185,7 +202,7 @@ function Graph({ data }: { data: FriendsGraph }) {
             <EmptyState
               icon={<Waypoints size={32} />}
               title="Пока никто не подружился"
-              description="Ни одной принятой заявки. Можно посмотреть на всех без связей"
+              description="Нет ни дружб, ни заявок. Можно посмотреть на всех по отдельности"
               actions={<Button label="Показать всех" onClick={() => showLonely(true)} />}
             />
           </div>
@@ -209,7 +226,8 @@ function Graph({ data }: { data: FriendsGraph }) {
 
 /**
  * `/admin/graph`: the whole friendship network as a force-directed graph. A dot is a person, the
- * more friends the larger; a line is a friendship, a dashed one a request nobody answered yet.
+ * more friends the larger; a line is a friendship, a dashed one with an arrow a request nobody
+ * answered yet.
  */
 export default function FriendsGraphPage() {
   const graph = useApiQuery<FriendsGraph>(GRAPH_PATH);

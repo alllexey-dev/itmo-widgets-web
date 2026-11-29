@@ -11,15 +11,20 @@ export interface Person {
   pictureUrl: string | null;
   /** Accepted friendships, whoever is on screen. */
   friends: number;
-  /** Pending requests in either direction. */
-  requests: number;
+  /** Pending requests this person sent. */
+  sent: number;
+  /** Pending requests this person got. */
+  received: number;
 }
 
-/** A link between two people on screen, by their places in `Network.people`. */
+/**
+ * A link between two people on screen, by their places in `Network.people`. A request goes from
+ * `source`, who asked, to `target`.
+ */
 export interface Link {
   source: number;
   target: number;
-  /** A request nobody answered yet, drawn dashed. */
+  /** A request nobody answered yet, drawn dashed with an arrow to the one who was asked. */
   isPending: boolean;
 }
 
@@ -32,7 +37,7 @@ export interface Network {
 
 export interface Totals {
   people: number;
-  /** People without a single accepted friendship. */
+  /** People with neither a friend nor a request: dots without a line. */
   lonely: number;
   friendships: number;
   requests: number;
@@ -45,6 +50,11 @@ export interface Census {
   friendships: [number, number][];
   requests: [number, number][];
   totals: Totals;
+}
+
+/** Nobody is linked to this person: no friend, no request sent or got. */
+export function isLonely(person: Person): boolean {
+  return person.friends === 0 && person.sent === 0 && person.received === 0;
 }
 
 /** `Имя` as shown: the stored name, or the ISU for a user without one. */
@@ -62,11 +72,12 @@ export function censusOf(graph: FriendsGraph): Census {
     name: user.name.trim(),
     pictureUrl: user.pictureUrl,
     friends: 0,
-    requests: 0,
+    sent: 0,
+    received: 0,
   }));
   const byIsu = new Map(people.map((person) => [person.isu, person]));
   const seen = new Set<string>();
-  const clean = (links: FriendsGraph['friendships'], count: (person: Person) => void) => {
+  const clean = (links: FriendsGraph['friendships'], count: (from: Person, to: Person) => void) => {
     const pairs: [number, number][] = [];
     for (const { from, to } of links) {
       const a = byIsu.get(from);
@@ -74,14 +85,19 @@ export function censusOf(graph: FriendsGraph): Census {
       const key = from < to ? `${from}-${to}` : `${to}-${from}`;
       if (!a || !b || a === b || seen.has(key)) continue;
       seen.add(key);
-      count(a);
-      count(b);
+      count(a, b);
       pairs.push([from, to]);
     }
     return pairs;
   };
-  const friendships = clean(graph.friendships, (person) => (person.friends += 1));
-  const requests = clean(graph.requests, (person) => (person.requests += 1));
+  const friendships = clean(graph.friendships, (from, to) => {
+    from.friends += 1;
+    to.friends += 1;
+  });
+  const requests = clean(graph.requests, (from, to) => {
+    from.sent += 1;
+    to.received += 1;
+  });
   return {
     people,
     byIsu,
@@ -89,7 +105,7 @@ export function censusOf(graph: FriendsGraph): Census {
     requests,
     totals: {
       people: people.length,
-      lonely: people.filter((person) => person.friends === 0).length,
+      lonely: people.filter(isLonely).length,
       friendships: friendships.length,
       requests: requests.length,
     },
@@ -97,11 +113,11 @@ export function censusOf(graph: FriendsGraph): Census {
 }
 
 /**
- * The network on screen: everyone with a friend, or everyone when `withLonely`. A link shows when
- * both its people do, so a request to somebody without friends appears with them.
+ * The network on screen: everyone with a friend or a request, or everyone when `withLonely`. Every
+ * link Backend sent is on screen either way; `withLonely` only adds the dots without a line.
  */
 export function networkOf(census: Census, withLonely: boolean): Network {
-  const people = withLonely ? census.people : census.people.filter((person) => person.friends > 0);
+  const people = withLonely ? census.people : census.people.filter((person) => !isLonely(person));
   const place = new Map(people.map((person, index) => [person.isu, index]));
   const neighbours: number[][] = people.map(() => []);
   const links: Link[] = [];

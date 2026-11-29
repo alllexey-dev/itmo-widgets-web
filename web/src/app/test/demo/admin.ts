@@ -610,6 +610,10 @@ for (const { from, to } of network.friendships) {
   friendsOf.set(to, (friendsOf.get(to) ?? 0) + 1);
 }
 
+/** The friendships of the demo and the people who have one: Статистика counts the same network. */
+export const FRIENDSHIPS = network.friendships.length;
+export const WITH_FRIENDS = friendsOf.size;
+
 const graph = http.get('*/api/admin/friends/graph', () => ok(network));
 
 /** Restrictions in force now, from the moderation demo that keeps them all. */

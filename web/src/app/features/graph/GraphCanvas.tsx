@@ -1,3 +1,4 @@
+import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { Text } from '@astryxdesign/core/Text';
 import { Maximize, ZoomIn, ZoomOut } from 'lucide-react';
@@ -15,9 +16,9 @@ interface Props {
   selected: number | null;
   /** What the picture is, for a reader who does not see it. */
   label: string;
-  /** A click on a person. */
+  /** A click on the picked person, or a click with a modifier on anybody. */
   onOpen: (isu: number, inNewTab: boolean) => void;
-  /** A tap on a person, or a click on empty space (null). */
+  /** A click on a person, or on empty space (null). */
   onPick: (isu: number | null) => void;
 }
 
@@ -29,6 +30,8 @@ interface Stage {
 }
 
 const ZOOM_STEP = 1.5;
+/** On a phone the zoom buttons are finger-sized. */
+const PHONE = '(max-width: 640px)';
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 const DARK = '(prefers-color-scheme: dark)';
 
@@ -59,9 +62,9 @@ function kindOf(event: PointerEvent): PointerKind {
 
 /**
  * The friendship network on a canvas: drag the background to move, the wheel or a pinch to zoom,
- * drag a person to pull them, hover to see their circle and, in the corner, who it is. The layout,
- * the camera and the highlight live in `Scene`; this component sizes the canvas, feeds it pointer
- * input and runs the frames.
+ * drag a person to pull them, hover to see their circle and, in the corner, who it is, click to
+ * pick a person and click them again to open them. The layout, the camera and the highlight live
+ * in `Scene`; this component sizes the canvas, feeds it pointer input and runs the frames.
  */
 export function GraphCanvas({ network, selected, label, onOpen, onPick }: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -69,6 +72,7 @@ export function GraphCanvas({ network, selected, label, onOpen, onPick }: Props)
   const stage = useRef<Stage | null>(null);
   const [hovered, setHovered] = useState<number | null>(null);
   const { mode } = useThemeMode();
+  const buttonSize = useMediaQuery(PHONE) ? 'lg' : 'sm';
 
   // The latest callbacks, so the scene made once always calls the current ones.
   const actions = useRef({ onOpen, onPick });
@@ -212,7 +216,11 @@ export function GraphCanvas({ network, selected, label, onOpen, onPick }: Props)
     stage.current?.recolor();
   }, [mode]);
 
-  const person = hovered === null ? undefined : network.people.find((item) => item.isu === hovered);
+  // The picked person has a card of their own: a second one with the same lines would be noise.
+  const person =
+    hovered === null || hovered === selected
+      ? undefined
+      : network.people.find((item) => item.isu === hovered);
 
   return (
     <div ref={box} className="fg-box">
@@ -234,19 +242,19 @@ export function GraphCanvas({ network, selected, label, onOpen, onPick }: Props)
         <IconButton
           label="Приблизить"
           icon={<ZoomIn size={16} />}
-          size="sm"
+          size={buttonSize}
           onClick={() => stage.current?.scene.zoomBy(ZOOM_STEP)}
         />
         <IconButton
           label="Отдалить"
           icon={<ZoomOut size={16} />}
-          size="sm"
+          size={buttonSize}
           onClick={() => stage.current?.scene.zoomBy(1 / ZOOM_STEP)}
         />
         <IconButton
           label="Показать всё"
           icon={<Maximize size={16} />}
-          size="sm"
+          size={buttonSize}
           onClick={() => stage.current?.scene.fit()}
         />
       </div>

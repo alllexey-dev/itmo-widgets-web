@@ -26,9 +26,14 @@ const LINE_ALPHA = 0.34;
 const DIM = 0.82;
 /** The dashes of a pending request, in screen pixels. */
 const DASH = [4, 4];
+/** The arrowhead of a request at the person who was asked, in screen pixels. */
+const ARROW_LENGTH = 7;
+const ARROW_HALF = 3.5;
 const LABEL_SIZE = 11;
 const LABEL_GAP = 4;
 const LABEL_LIMIT = 26;
+/** The free space a name keeps around itself; a name that would touch another one is left out. */
+const LABEL_MARGIN = 3;
 
 const TAU = Math.PI * 2;
 
@@ -50,6 +55,45 @@ function trace(context: CanvasRenderingContext2D, wires: readonly Wire[]): void 
     context.moveTo(wire.source.x, wire.source.y);
     context.lineTo(wire.target.x, wire.target.y);
   }
+}
+
+/**
+ * Arrowheads of requests: a small triangle on the line, its tip at the edge of the dot of the one
+ * who was asked. `zoom` keeps it one size on screen.
+ */
+function arrows(context: CanvasRenderingContext2D, wires: readonly Wire[], zoom: number): void {
+  const length = ARROW_LENGTH / zoom;
+  const half = ARROW_HALF / zoom;
+  context.beginPath();
+  for (const { source, target } of wires) {
+    const dx = target.x - source.x;
+    const dy = target.y - source.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance < target.r + length) continue;
+    const ux = dx / distance;
+    const uy = dy / distance;
+    const tipX = target.x - ux * target.r;
+    const tipY = target.y - uy * target.r;
+    const baseX = tipX - ux * length;
+    const baseY = tipY - uy * length;
+    context.moveTo(tipX, tipY);
+    context.lineTo(baseX - uy * half, baseY + ux * half);
+    context.lineTo(baseX + uy * half, baseY - ux * half);
+    context.closePath();
+  }
+}
+
+/** Widths of names as drawn, by font and text: measuring is the costly part of a label. */
+const widths = new Map<string, number>();
+
+function widthOf(context: CanvasRenderingContext2D, font: string, text: string): number {
+  const key = `${font}\n${text}`;
+  let width = widths.get(key);
+  if (width === undefined) {
+    width = context.measureText(text).width;
+    widths.set(key, width);
+  }
+  return width;
 }
 
 function circles(context: CanvasRenderingContext2D, dots: readonly Dot[], grow = 0): void {
@@ -94,11 +138,14 @@ export function paint(
     context.strokeStyle = palette.line;
     context.lineWidth = 1 / k;
     context.globalAlpha = LINE_ALPHA * (1 - DIM * glow);
-    trace(
-      context,
-      kind.filter((wire) => !isLit(wire)),
-    );
+    const quiet = kind.filter((wire) => !isLit(wire));
+    trace(context, quiet);
     context.stroke();
+    if (isPending) {
+      context.fillStyle = palette.line;
+      arrows(context, quiet, k);
+      context.fill();
+    }
     const lit = kind.filter(isLit);
     if (lit.length > 0) {
       context.strokeStyle = palette.accent;
@@ -106,6 +153,11 @@ export function paint(
       context.globalAlpha = LINE_ALPHA + (1 - LINE_ALPHA) * glow;
       trace(context, lit);
       context.stroke();
+      if (isPending) {
+        context.fillStyle = palette.accent;
+        arrows(context, lit, k);
+        context.fill();
+      }
     }
   }
   context.setLineDash([]);
@@ -140,16 +192,23 @@ export function paint(
     context.stroke();
   }
 
-  // Names, in screen pixels so they stay one size at any zoom.
+  // Names, in screen pixels so they stay one size at any zoom. The people of a highlight always
+  // get theirs; of the rest the larger dots go first, and a name that would touch one already
+  // drawn is left out, so a dense part reads as a few names instead of a pile of them.
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  context.font = `500 ${LABEL_SIZE}px ${palette.font}`;
+  const font = `500 ${LABEL_SIZE}px ${palette.font}`;
+  context.font = font;
   context.textAlign = 'center';
   context.textBaseline = 'top';
   context.lineJoin = 'round';
   context.lineWidth = 3;
   context.strokeStyle = palette.surface;
   context.fillStyle = palette.text;
-  for (const dot of seen) {
+  const order = [...seen].sort(
+    (a, b) => (marks[b.place] ?? 0) - (marks[a.place] ?? 0) || b.r - a.r || a.isu - b.isu,
+  );
+  const taken: { left: number; top: number; right: number; bottom: number }[] = [];
+  for (const dot of order) {
     const mark = marks[dot.place] ?? 0;
     // Under a highlight only its people keep their names: the rest would be noise around them.
     const byZoom = labelAlpha(dot.r, k);
@@ -159,6 +218,27 @@ export function paint(
     if (!person) continue;
     const label = short(nameOf(person));
     const at = scene.screenOf(dot);
+    const half = widthOf(context, font, label) / 2 + LABEL_MARGIN;
+    const box = {
+      left: at.x - half,
+      right: at.x + half,
+      top: at.y + at.r + LABEL_GAP - LABEL_MARGIN,
+      bottom: at.y + at.r + LABEL_GAP + LABEL_SIZE + LABEL_MARGIN,
+    };
+    const isHighlighted = mark !== 0 && glow > 0;
+    if (
+      !isHighlighted &&
+      taken.some(
+        (other) =>
+          box.left < other.right &&
+          box.right > other.left &&
+          box.top < other.bottom &&
+          box.bottom > other.top,
+      )
+    ) {
+      continue;
+    }
+    taken.push(box);
     context.globalAlpha = alpha;
     context.strokeText(label, at.x, at.y + at.r + LABEL_GAP);
     context.fillText(label, at.x, at.y + at.r + LABEL_GAP);

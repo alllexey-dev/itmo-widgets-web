@@ -8,7 +8,8 @@ const person = (isu: number, friends: number): Person => ({
   name: `Студент ${isu}`,
   pictureUrl: null,
   friends,
-  requests: 0,
+  sent: 0,
+  received: 0,
 });
 
 /** Three people in a row, 100 apart: the middle one is friends with both others. */
@@ -102,19 +103,49 @@ describe('Scene', () => {
     expect(scene.dotAt(middle.x, middle.y + middle.r + 30)).toBeNull();
   });
 
-  it('opens a person on a mouse click, in a new tab with a modifier', () => {
+  it('picks a person on the first click and opens them on a click when picked', () => {
+    const { scene, events } = sceneOf();
+    const middle = at(scene, 1);
+    const click = () => {
+      scene.pointerDown(1, middle.x, middle.y, 'mouse');
+      scene.pointerUp(1, middle.x, middle.y);
+    };
+
+    click();
+
+    expect(events.onPick.mock.calls).toEqual([[520002]]);
+    expect(events.onOpen).not.toHaveBeenCalled();
+
+    // The page answers a pick by selecting the person.
+    scene.select(520002);
+    click();
+
+    expect(events.onOpen.mock.calls).toEqual([[520002, false]]);
+    expect(events.onPick).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the camera where it is for a person picked by a click', () => {
+    const { scene } = sceneOf();
+    const first = at(scene, 0);
+
+    scene.pointerDown(1, first.x, first.y, 'mouse');
+    scene.pointerUp(1, first.x, first.y);
+    scene.select(520001);
+    rest(scene);
+
+    expect(at(scene, 0).x).toBeCloseTo(first.x);
+    expect(scene.dotAt(first.x, first.y)?.isu).toBe(520001);
+    expect(scene.selected?.isu).toBe(520001);
+  });
+
+  it('opens anybody in a new tab on a click with a modifier, picked or not', () => {
     const { scene, events } = sceneOf();
     const middle = at(scene, 1);
 
     scene.pointerDown(1, middle.x, middle.y, 'mouse');
-    scene.pointerUp(1, middle.x, middle.y);
-    scene.pointerDown(1, middle.x, middle.y, 'mouse');
     scene.pointerUp(1, middle.x, middle.y, true);
 
-    expect(events.onOpen.mock.calls).toEqual([
-      [520002, false],
-      [520002, true],
-    ]);
+    expect(events.onOpen.mock.calls).toEqual([[520002, true]]);
     expect(events.onPick).not.toHaveBeenCalled();
   });
 
@@ -178,7 +209,7 @@ describe('Scene', () => {
     scene.pointerMove(1, middle.x + 2, middle.y + 2, 'mouse');
     scene.pointerUp(1, middle.x + 2, middle.y + 2);
 
-    expect(events.onOpen).toHaveBeenCalledWith(520002, false);
+    expect(events.onPick).toHaveBeenCalledWith(520002);
   });
 
   it('zooms about the pointer with the wheel, within limits', () => {
@@ -195,6 +226,23 @@ describe('Scene', () => {
     scene.wheel(right.x, right.y, -100000, false);
 
     expect(scene.view.k).toBe(MAX_ZOOM);
+  });
+
+  it('does not zoom out past half the size of the whole network', () => {
+    const { scene } = sceneOf();
+    const whole = scene.view.k;
+
+    scene.wheel(400, 300, 100000, false);
+
+    // Three dots fit at more than their own size; out of that the limit is half of 1.
+    expect(whole).toBeGreaterThan(1);
+    expect(scene.view.k).toBe(0.5);
+    expect(scene.minZoom()).toBe(0.5);
+
+    scene.zoomBy(0.1);
+    rest(scene);
+
+    expect(scene.view.k).toBe(0.5);
   });
 
   it('zooms about the middle from the buttons and returns to the whole network', () => {
@@ -250,16 +298,22 @@ describe('Scene', () => {
     expect(scene.glow).toBe(0);
   });
 
-  it('brings a picked person to the middle and keeps them highlighted', () => {
+  it('brings a picked person into view with their whole circle and keeps them highlighted', () => {
     const { scene } = sceneOf();
+    scene.wheel(0, 0, -2000, false);
 
-    expect(scene.select(520003)).toBe(true);
+    expect(scene.select(520002)).toBe(true);
     rest(scene);
 
-    expect(at(scene, 2).x).toBeCloseTo(400, 0);
-    expect(at(scene, 2).y).toBeCloseTo(300, 0);
-    expect(scene.view.k).toBeGreaterThanOrEqual(1.4);
-    expect([...scene.marks]).toEqual([0, 1, 2]);
+    // Both neighbours with room for their names at the sides, under the card of the picked person.
+    const left = at(scene, 0);
+    const right = at(scene, 2);
+    expect(left.x - left.r).toBeGreaterThanOrEqual(72 - 1);
+    expect(right.x + right.r).toBeLessThanOrEqual(800 - 72 + 1);
+    expect(at(scene, 1).x).toBeCloseTo(400, 0);
+    expect(at(scene, 1).y).toBeGreaterThan(92);
+    expect(scene.view.k).toBeLessThanOrEqual(2.2);
+    expect([...scene.marks]).toEqual([1, 2, 1]);
     expect(scene.glow).toBe(1);
 
     expect(scene.select(null)).toBe(true);
@@ -267,6 +321,44 @@ describe('Scene', () => {
 
     expect(scene.selected).toBeNull();
     expect(scene.glow).toBe(0);
+  });
+
+  it('fits the circle of a picked person on a narrow canvas too', () => {
+    const { scene } = sceneOf(341, 482);
+
+    scene.select(520002);
+    rest(scene);
+
+    const left = at(scene, 0);
+    const right = at(scene, 2);
+    expect(left.x - left.r).toBeGreaterThanOrEqual(72 - 1);
+    expect(right.x + right.r).toBeLessThanOrEqual(341 - 72 + 1);
+    // Below the two rows the card takes on a phone.
+    expect(at(scene, 1).y - at(scene, 1).r).toBeGreaterThan(136);
+  });
+
+  it('shows a picked person nobody is linked to alone and close', () => {
+    const everybody: Network = {
+      people: [...network.people, person(520004, 0)],
+      links: network.links,
+      neighbours: [...network.neighbours, []],
+    };
+    const events = {
+      invalidate: vi.fn(),
+      onHover: vi.fn(),
+      onOpen: vi.fn(),
+      onPick: vi.fn(),
+      onCursor: vi.fn(),
+    } satisfies SceneEvents;
+    const scene = new Scene(events, (next) => still(next.people).bodies);
+    scene.resize(800, 600);
+    scene.setNetwork(everybody);
+
+    scene.select(520004);
+    rest(scene);
+
+    expect(scene.view.k).toBeGreaterThanOrEqual(1.4);
+    expect(at(scene, 3).x).toBeCloseTo(400, 0);
   });
 
   it('does not pick a person who is not on screen', () => {
@@ -282,7 +374,8 @@ describe('Scene', () => {
 
     scene.select(520001);
 
-    expect(at(scene, 0).x).toBeCloseTo(400);
+    // Already where it is heading: the person and their one neighbour, centred between the sides.
+    expect((at(scene, 0).x + at(scene, 1).x) / 2).toBeCloseTo(400);
     expect(scene.frame(1000)).toBe(true);
     expect(scene.glow).toBe(1);
     expect(scene.frame(1016)).toBe(false);

@@ -54,7 +54,7 @@ describe('Layout', () => {
     expect(layout.dots.find((dot) => dot.isu === busiest.isu)?.r).toBe(radiusOf(busiest.friends));
   });
 
-  it('starts the people who were on screen where they were', () => {
+  it('starts the people who were on screen where they were and the rest around them', () => {
     const before = new Layout(networkOf(census, false));
     settled(before);
     const places = new Map(before.dots.map((dot) => [dot.isu, { x: dot.x, y: dot.y }]));
@@ -62,10 +62,12 @@ describe('Layout', () => {
     const after = new Layout(networkOf(census, true), places);
 
     expect(after.dots.length).toBeGreaterThan(before.dots.length);
+    const reach = Math.max(...[...places.values()].map((at) => Math.hypot(at.x, at.y)));
     for (const dot of after.dots) {
       const was = places.get(dot.isu);
       if (was) expect([dot.x, dot.y]).toEqual([was.x, was.y]);
-      else expect(Number.isFinite(dot.x) && Number.isFinite(dot.y)).toBe(true);
+      // Those who join start around the picture, not inside it.
+      else expect(Math.hypot(dot.x, dot.y)).toBeGreaterThan(reach);
     }
     expect(after.step()).toBe(true);
   });

@@ -50,6 +50,9 @@ const REPULSION_REACH = 520;
 const GRAVITY = 0.055;
 /** How much weaker a pending request holds than a friendship. */
 const PENDING_STRENGTH = 0.35;
+/** Where people who join a picture start: this far beyond it, spread by the golden angle. */
+const JOIN_GAP = 40;
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 /** Below this the layout is at rest. */
 const REST = 0.004;
 /** The heat a drag keeps the layout at, and the heat a change of people starts it with. */
@@ -78,15 +81,28 @@ export class Layout implements Bodies {
   private readonly simulation: Simulation<Dot, SimulationLinkDatum<Dot>>;
 
   constructor(network: Network, previous: ReadonlyMap<number, Point> = new Map()) {
+    // People who join a picture that is already there start around it, not in the middle of it:
+    // from the middle they would have to squeeze out through everybody else.
+    let reach = 0;
+    for (const at of previous.values()) reach = Math.max(reach, Math.hypot(at.x, at.y));
+    let joined = 0;
     this.dots = network.people.map((person, place) => {
-      const at = previous.get(person.isu);
-      // A dot without coordinates is placed by d3-force on its sunflower spiral, by index.
+      const r = radiusOf(person.friends);
+      const was = previous.get(person.isu);
+      if (was) return { isu: person.isu, place, r, x: was.x, y: was.y };
+      if (previous.size === 0) {
+        // A dot without coordinates is placed by d3-force on its sunflower spiral, by index.
+        return { isu: person.isu, place, r, x: Number.NaN, y: Number.NaN };
+      }
+      joined += 1;
+      const angle = joined * GOLDEN_ANGLE;
+      const distance = reach + JOIN_GAP + 3 * Math.sqrt(joined);
       return {
         isu: person.isu,
         place,
-        r: radiusOf(person.friends),
-        x: at?.x ?? Number.NaN,
-        y: at?.y ?? Number.NaN,
+        r,
+        x: Math.cos(angle) * distance,
+        y: Math.sin(angle) * distance,
       };
     });
     const dotAt = (place: number) => this.dots[place] as Dot;

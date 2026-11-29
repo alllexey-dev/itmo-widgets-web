@@ -15,7 +15,7 @@ export interface View {
 
 export type Cursor = 'default' | 'pointer' | 'grabbing';
 
-/** What kind of pointer a press came from: only a mouse hovers, so only its click opens at once. */
+/** What kind of pointer a press came from: only a mouse hovers. */
 export type PointerKind = 'mouse' | 'touch' | 'pen';
 
 export interface SceneEvents {
@@ -23,19 +23,36 @@ export interface SceneEvents {
   invalidate(): void;
   /** The dot under the pointer, or being dragged, changed. */
   onHover(isu: number | null): void;
-  /** A mouse click on a dot: open the person, in a new tab when a modifier was held. */
+  /**
+   * A click on the picked person, or a click with a modifier on anybody: open the person, in a new
+   * tab when the modifier was held.
+   */
   onOpen(isu: number, inNewTab: boolean): void;
-  /** A tap on a dot picks the person; a click or a tap on empty space picks nobody. */
+  /** A click on a dot picks the person; a click on empty space picks nobody. */
   onPick(isu: number | null): void;
   onCursor(cursor: Cursor): void;
 }
 
-export const MIN_ZOOM = 0.08;
-export const MAX_ZOOM = 8;
+/** The closest the camera comes, and the farthest it may ever be. */
+export const MAX_ZOOM = 4;
+const MIN_ZOOM = 0.02;
+/** How far out of the whole network the camera goes: the network at half its size on screen. */
+const OUT_OF_FIT = 0.5;
 /** The whole network never fills the screen with a few huge dots. */
 const FIT_ZOOM = 1.8;
-/** A picked person is shown at least this close. */
+/** A picked person without anybody around is shown at least this close. */
 const FOCUS_ZOOM = 1.4;
+/** A picked person with their circle is never closer than this, however small the circle. */
+const CIRCLE_ZOOM = 2.2;
+/**
+ * Room kept free around a picked person's circle, in screen pixels: names hang under the dots and
+ * reach to the sides, and the card of the picked person covers the top (two rows on a phone).
+ */
+const CIRCLE_SIDE = 72;
+const CIRCLE_BOTTOM = 64;
+const CIRCLE_TOP = 92;
+const CIRCLE_TOP_NARROW = 136;
+const NARROW = 520;
 /** Free room around the network when all of it is in view, in screen pixels. */
 const FIT_PADDING = 48;
 /** A press that moves less than this is a click, in screen pixels. */
@@ -103,6 +120,8 @@ export class Scene {
   private lastFrame = 0;
   private cursor: Cursor = 'default';
   private hasSize = false;
+  /** The person a click on the canvas just picked: the camera stays where the visitor is looking. */
+  private pickedHere: number | null = null;
 
   constructor(
     private readonly events: SceneEvents,
@@ -161,8 +180,8 @@ export class Scene {
   }
 
   /**
-   * Picks a person by ISU (null picks nobody) and brings them to the middle. Returns false when
-   * the person is not on screen.
+   * Picks a person by ISU (null picks nobody) and brings them to the middle, unless a click on
+   * their dot picked them. Returns false when the person is not on screen.
    */
   select(isu: number | null): boolean {
     const dot = isu === null ? null : (this.dots.find((item) => item.isu === isu) ?? null);
@@ -170,10 +189,13 @@ export class Scene {
       this.selected = dot;
       this.events.invalidate();
     }
-    if (dot) {
-      this.aim = { target: () => this.viewOn(dot, Math.max(this.view.k, FOCUS_ZOOM)), keep: false };
-      if (!this.hasSize) return true;
-      if (this.isStill) this.settleCamera();
+    // A person picked by a click is under the pointer already: moving the camera would take the
+    // dot away from a second click. A person found elsewhere (the search, the address) is brought in.
+    const isPickedHere = isu !== null && isu === this.pickedHere;
+    this.pickedHere = null;
+    if (dot && !isPickedHere) {
+      this.aim = { target: () => this.viewOnCircle(dot), keep: false };
+      if (this.hasSize && this.isStill) this.settleCamera();
     }
     return dot !== null || isu === null;
   }
@@ -209,8 +231,41 @@ export class Scene {
     };
   }
 
-  private viewOn(dot: Dot, k: number): View {
-    return { k, x: this.width / 2 - dot.x * k, y: this.height / 2 - dot.y * k };
+  /** The lowest zoom the visitor can reach: a bit out of the whole network, no farther. */
+  minZoom(): number {
+    return Math.max(MIN_ZOOM, Math.min(this.fitView().k, 1) * OUT_OF_FIT);
+  }
+
+  /**
+   * The camera that shows a person with everybody linked to them, in the room the card of the
+   * picked person and the names leave free. A person without links is shown alone, closer.
+   */
+  private viewOnCircle(dot: Dot): View {
+    const top = this.width < NARROW ? CIRCLE_TOP_NARROW : CIRCLE_TOP;
+    const roomX = Math.max(1, this.width - 2 * CIRCLE_SIDE);
+    const roomY = Math.max(1, this.height - top - CIRCLE_BOTTOM);
+    let left = dot.x - dot.r;
+    let right = dot.x + dot.r;
+    let up = dot.y - dot.r;
+    let down = dot.y + dot.r;
+    const circle = this.neighbours[dot.place] ?? [];
+    for (const place of circle) {
+      const other = this.dots[place];
+      if (!other) continue;
+      left = Math.min(left, other.x - other.r);
+      right = Math.max(right, other.x + other.r);
+      up = Math.min(up, other.y - other.r);
+      down = Math.max(down, other.y + other.r);
+    }
+    const k =
+      circle.length === 0
+        ? Math.max(this.view.k, FOCUS_ZOOM)
+        : clamp(Math.min(roomX / (right - left), roomY / (down - up)), MIN_ZOOM, CIRCLE_ZOOM);
+    return {
+      k,
+      x: CIRCLE_SIDE + roomX / 2 - ((left + right) / 2) * k,
+      y: top + roomY / 2 - ((up + down) / 2) * k,
+    };
   }
 
   /** Shows the whole network and keeps it in view while the layout still moves. */
@@ -230,7 +285,7 @@ export class Scene {
   }
 
   private zoomed(view: View, x: number, y: number, factor: number): View {
-    const k = clamp(view.k * factor, MIN_ZOOM, MAX_ZOOM);
+    const k = clamp(view.k * factor, Math.min(view.k, this.minZoom()), MAX_ZOOM);
     const scale = k / view.k;
     return { k, x: x - (x - view.x) * scale, y: y - (y - view.y) * scale };
   }
@@ -370,9 +425,14 @@ export class Scene {
       this.setCursor(this.hovered ? 'pointer' : 'default');
       return;
     }
-    if (!press.dot) this.events.onPick(null);
-    else if (press.kind === 'mouse') this.events.onOpen(press.dot.isu, withModifier);
-    else this.events.onPick(press.dot.isu);
+    if (!press.dot) {
+      this.events.onPick(null);
+    } else if (withModifier || press.dot === this.selected) {
+      this.events.onOpen(press.dot.isu, withModifier);
+    } else {
+      this.pickedHere = press.dot.isu;
+      this.events.onPick(press.dot.isu);
+    }
   }
 
   pointerCancel(pointer: number): void {
@@ -404,7 +464,7 @@ export class Scene {
     const [a, b] = [...this.pointers.values()] as [Point, Point];
     const k = clamp(
       (pinch.view.k * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.distance,
-      MIN_ZOOM,
+      Math.min(pinch.view.k, this.minZoom()),
       MAX_ZOOM,
     );
     this.view = {

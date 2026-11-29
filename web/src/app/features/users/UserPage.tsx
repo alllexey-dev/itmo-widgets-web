@@ -2,8 +2,8 @@ import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
-import { VStack } from '@astryxdesign/core/Stack';
-import { History, UserX } from 'lucide-react';
+import { HStack, VStack } from '@astryxdesign/core/Stack';
+import { History, UserX, Waypoints } from 'lucide-react';
 import { useState } from 'react';
 import { ApiError } from '../../api/client';
 import { useApiMutation, useApiQuery } from '../../lib/data';
@@ -12,7 +12,7 @@ import { Loadable } from '../../lib/Loadable';
 import { PageHeader } from '../../lib/PageHeader';
 import { useIsu } from '../../lib/router';
 import { AccessCard } from './AccessCard';
-import { auditHref, MODERATION_PATH, revokeRestriction, userPath } from './api';
+import { auditHref, graphHref, MODERATION_PATH, revokeRestriction, userPath } from './api';
 import { CAPABILITY_ACTIONS, groupLine, nameOf, subjectOf } from './labels';
 import type { AdminRestriction, AdminUserDetail } from './types';
 import { ClientsPanel, DevicesPanel, GroupsPanel, RestrictionsPanel } from './UserPanels';
@@ -129,12 +129,20 @@ export default function UserPage() {
         }
         actions={
           detail ? (
-            <Button
-              label="Записи в журнале"
-              icon={<History size={16} />}
-              href={auditHref(isu)}
-              variant="secondary"
-            />
+            <HStack gap={2} wrap="wrap">
+              <Button
+                label="В графе друзей"
+                icon={<Waypoints size={16} />}
+                href={graphHref(isu)}
+                variant="secondary"
+              />
+              <Button
+                label="Записи в журнале"
+                icon={<History size={16} />}
+                href={auditHref(isu)}
+                variant="secondary"
+              />
+            </HStack>
           ) : undefined
         }
         text={[`ИСУ ${isu}`, group ? groupLine(group) : null].filter(Boolean).join(' · ')}
