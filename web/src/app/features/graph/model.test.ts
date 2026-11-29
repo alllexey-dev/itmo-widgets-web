@@ -36,6 +36,26 @@ describe('censusOf', () => {
     expect(census.totals).toEqual({ people: 6, lonely: 1, friendships: 2, requests: 2 });
   });
 
+  it('carries the group of a user and knows whether anybody has one', () => {
+    const group = { name: 'P3212', course: 2, facultyShortName: 'ФПИиКТ' };
+    const withGroups = censusOf(
+      graphOf([
+        graphUserOf(500011, 'Анна Смирнова', null, group),
+        graphUserOf(500012, '', null, null),
+      ]),
+    );
+
+    expect(withGroups.byIsu.get(500011)?.group).toEqual(group);
+    expect(withGroups.byIsu.get(500012)?.group).toBeNull();
+    expect(withGroups.hasGroups).toBe(true);
+    // An answer of a Backend that names no groups: nobody has one.
+    const without = censusOf(graph);
+    expect(without.byIsu.get(anna.isu)?.group).toBeNull();
+    expect(without.hasGroups).toBe(false);
+    // Groups that are all null are no groups either.
+    expect(censusOf(graphOf([graphUserOf(500012, '', null, null)])).hasGroups).toBe(false);
+  });
+
   it('drops a link to nobody, a link to oneself and a pair it has seen', () => {
     const census = censusOf(
       graphOf(

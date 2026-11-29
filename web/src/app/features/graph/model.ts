@@ -1,7 +1,7 @@
 // The friendship network as the page draws it: people with their number of friends, the links
 // between the people on screen and who neighbours whom. Pure data, no layout and no DOM.
 
-import type { FriendsGraph, GraphUser } from './types';
+import type { FriendsGraph, GraphGroup, GraphUser } from './types';
 
 /** A user of the network with the figures the page shows about them. */
 export interface Person {
@@ -9,6 +9,8 @@ export interface Person {
   /** The stored name, trimmed; empty when Backend has none. */
   name: string;
   pictureUrl: string | null;
+  /** The latest group; null for a user without one and for an answer that names no groups. */
+  group: GraphGroup | null;
   /** Accepted friendships, whoever is on screen. */
   friends: number;
   /** Pending requests this person sent. */
@@ -50,6 +52,8 @@ export interface Census {
   friendships: [number, number][];
   requests: [number, number][];
   totals: Totals;
+  /** Somebody has a group: the answer can be coloured by faculty and by course. */
+  hasGroups: boolean;
 }
 
 /** Nobody is linked to this person: no friend, no request sent or got. */
@@ -71,6 +75,7 @@ export function censusOf(graph: FriendsGraph): Census {
     isu: user.isu,
     name: user.name.trim(),
     pictureUrl: user.pictureUrl,
+    group: user.group ?? null,
     friends: 0,
     sent: 0,
     received: 0,
@@ -109,6 +114,7 @@ export function censusOf(graph: FriendsGraph): Census {
       friendships: friendships.length,
       requests: requests.length,
     },
+    hasGroups: people.some((person) => person.group !== null),
   };
 }
 

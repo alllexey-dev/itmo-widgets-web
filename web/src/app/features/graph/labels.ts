@@ -19,6 +19,15 @@ export function factsOf(person: Person): string {
   return facts.join(' · ');
 }
 
+/** "ФПИиКТ · 2 курс · P3212": where a person studies, by their latest group. */
+export function studyOf(person: Person): string {
+  const group = person.group;
+  if (!group) return 'Без группы';
+  return [group.facultyShortName, group.course > 0 ? `${group.course} курс` : '', group.name]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 /** "778 человек · 880 дружб · 54 заявки": what is drawn. */
 export function summaryOf(people: number, friendships: number, requests: number): string {
   const parts = [counted(people, PEOPLE), counted(friendships, FRIENDSHIPS)];

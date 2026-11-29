@@ -14,6 +14,40 @@ function settled(layout: Layout): number {
   return steps;
 }
 
+/**
+ * Clusters that have nothing to do with the friendships (those follow `isu % 4`): the hardest
+ * case, every friendship may cross them.
+ */
+const clustersOf = (layout: Layout) => Uint16Array.from(layout.dots, (dot) => (dot.isu % 3) + 1);
+
+/** How far a person is from the middle of their cluster, on average. */
+function spreadOf(layout: Layout, clusterOf: Uint16Array): number {
+  const middles = new Map<number, { x: number; y: number; people: number }>();
+  for (const dot of layout.dots) {
+    const middle = middles.get(clusterOf[dot.place] ?? 0) ?? { x: 0, y: 0, people: 0 };
+    middle.x += dot.x;
+    middle.y += dot.y;
+    middle.people += 1;
+    middles.set(clusterOf[dot.place] ?? 0, middle);
+  }
+  let total = 0;
+  for (const dot of layout.dots) {
+    const middle = middles.get(clusterOf[dot.place] ?? 0);
+    if (!middle) continue;
+    total += Math.hypot(dot.x - middle.x / middle.people, dot.y - middle.y / middle.people);
+  }
+  return total / layout.dots.length;
+}
+
+/** The length of a link, on average. */
+function linkOf(layout: Layout): number {
+  const total = layout.wires.reduce(
+    (sum, wire) => sum + Math.hypot(wire.source.x - wire.target.x, wire.source.y - wire.target.y),
+    0,
+  );
+  return total / layout.wires.length;
+}
+
 describe('Layout', () => {
   it('comes to rest with every dot placed and no two dots on each other', () => {
     const layout = new Layout(networkOf(census, false));
@@ -70,6 +104,74 @@ describe('Layout', () => {
       else expect(Math.hypot(dot.x, dot.y)).toBeGreaterThan(reach);
     }
     expect(after.step()).toBe(true);
+  });
+
+  it('gathers the people of a cluster and still keeps friends near each other', () => {
+    const plain = new Layout(networkOf(census, false));
+    settled(plain);
+    const clusterOf = clustersOf(plain);
+    const gathered = new Layout(networkOf(census, false), new Map(), clusterOf);
+
+    settled(gathered);
+
+    // Visibly closer to their own than friendships alone put them...
+    expect(spreadOf(gathered, clusterOf)).toBeLessThan(spreadOf(plain, clusterOf) * 0.8);
+    // ...and not torn from their friends: a link is longer, not several times as long.
+    expect(linkOf(gathered)).toBeLessThan(linkOf(plain) * 2);
+    for (const [index, a] of gathered.dots.entries()) {
+      for (const b of gathered.dots.slice(index + 1)) {
+        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan((a.r + b.r) * 0.8);
+      }
+    }
+  });
+
+  it('moves to the clusters from where the dots are, without a jump, and back again', () => {
+    const layout = new Layout(networkOf(census, false));
+    settled(layout);
+    const clusterOf = clustersOf(layout);
+    const plain = spreadOf(layout, clusterOf);
+    const places = layout.dots.map((dot) => ({ x: dot.x, y: dot.y }));
+
+    expect(layout.cluster(clusterOf)).toBe(true);
+    expect(layout.step()).toBe(true);
+
+    // One step from a layout at rest is a small one.
+    for (const [index, dot] of layout.dots.entries()) {
+      const was = places[index];
+      if (was) expect(Math.hypot(dot.x - was.x, dot.y - was.y)).toBeLessThan(40);
+    }
+
+    settled(layout);
+
+    expect(spreadOf(layout, clusterOf)).toBeLessThan(plain * 0.8);
+    // The same clusters again are no news.
+    expect(layout.cluster(clusterOf)).toBe(false);
+    expect(layout.step()).toBe(false);
+
+    expect(layout.cluster(null)).toBe(true);
+    settled(layout);
+
+    // Friendships alone again: as spread out as before.
+    expect(spreadOf(layout, clusterOf)).toBeGreaterThan(plain * 0.9);
+  });
+
+  it('leaves the people of no cluster to their friends and ignores a list for other people', () => {
+    const plain = new Layout(networkOf(census, false));
+    settled(plain);
+
+    // Nobody is of a cluster: nothing to gather.
+    const loose = new Layout(
+      networkOf(census, false),
+      new Map(),
+      new Uint16Array(plain.dots.length),
+    );
+    settled(loose);
+
+    expect(loose.dots.map((dot) => [dot.x, dot.y])).toEqual(
+      plain.dots.map((dot) => [dot.x, dot.y]),
+    );
+    expect(plain.cluster(new Uint16Array(3).fill(1))).toBe(false);
+    expect(plain.step()).toBe(false);
   });
 
   it('holds a dragged dot where it is put and lets it go', () => {

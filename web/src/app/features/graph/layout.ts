@@ -8,6 +8,7 @@ import {
   forceSimulation,
   forceX,
   forceY,
+  type ForceLink,
   type Simulation,
   type SimulationLinkDatum,
   type SimulationNodeDatum,
@@ -58,6 +59,89 @@ const REST = 0.004;
 /** The heat a drag keeps the layout at, and the heat a change of people starts it with. */
 export const DRAG_HEAT = 0.3;
 const CHANGE_HEAT = 0.6;
+/**
+ * Clusters (the faculties or the courses of a colouring): a person is pulled to the middle of
+ * their cluster, the middles of two clusters that sit on each other are pushed apart, and a link
+ * between two clusters holds weaker. All of it gently: friendships still shape the picture, and a
+ * person with friends elsewhere stays between the two.
+ */
+const CLUSTER_PULL = 0.07;
+const CLUSTER_APART = 0.3;
+const CROSS_LINK = 0.7;
+/** The room a cluster of `n` people takes: a circle of this radius times the root of `n`. */
+const CLUSTER_ROOM = 21;
+/** The heat a change of clusters starts the layout with: enough to rearrange, not to explode. */
+const CLUSTER_HEAT = 0.5;
+
+/**
+ * The force of the clusters. `clusterOf` holds a cluster per place, 0 for a person of none, who is
+ * left to their friends.
+ */
+function forceCluster(clusterOf: Uint16Array) {
+  let dots: Dot[] = [];
+  const size = clusterOf.reduce((most, cluster) => Math.max(most, cluster), 0) + 1;
+  const count = new Float64Array(size);
+  const midX = new Float64Array(size);
+  const midY = new Float64Array(size);
+  const pushX = new Float64Array(size);
+  const pushY = new Float64Array(size);
+  const force = (alpha: number) => {
+    count.fill(0);
+    midX.fill(0);
+    midY.fill(0);
+    pushX.fill(0);
+    pushY.fill(0);
+    for (const dot of dots) {
+      const cluster = clusterOf[dot.place] ?? 0;
+      count[cluster] = (count[cluster] ?? 0) + 1;
+      midX[cluster] = (midX[cluster] ?? 0) + dot.x;
+      midY[cluster] = (midY[cluster] ?? 0) + dot.y;
+    }
+    for (let cluster = 1; cluster < size; cluster += 1) {
+      const people = count[cluster] ?? 0;
+      if (people === 0) continue;
+      midX[cluster] = (midX[cluster] ?? 0) / people;
+      midY[cluster] = (midY[cluster] ?? 0) / people;
+    }
+    // Two clusters whose rooms overlap move apart, the smaller one further.
+    for (let a = 1; a < size; a += 1) {
+      const peopleA = count[a] ?? 0;
+      if (peopleA === 0) continue;
+      for (let b = a + 1; b < size; b += 1) {
+        const peopleB = count[b] ?? 0;
+        if (peopleB === 0) continue;
+        let dx = (midX[b] ?? 0) - (midX[a] ?? 0);
+        let dy = (midY[b] ?? 0) - (midY[a] ?? 0);
+        let distance = Math.hypot(dx, dy);
+        if (distance < 1) {
+          // On top of each other: any direction will do, the same one every time.
+          dx = Math.cos(a * GOLDEN_ANGLE + b);
+          dy = Math.sin(a * GOLDEN_ANGLE + b);
+          distance = 1;
+        }
+        const room = CLUSTER_ROOM * (Math.sqrt(peopleA) + Math.sqrt(peopleB));
+        if (distance >= room) continue;
+        const push = ((room - distance) / distance) * CLUSTER_APART * alpha;
+        const shareB = peopleA / (peopleA + peopleB);
+        pushX[a] = (pushX[a] ?? 0) - dx * push * (1 - shareB);
+        pushY[a] = (pushY[a] ?? 0) - dy * push * (1 - shareB);
+        pushX[b] = (pushX[b] ?? 0) + dx * push * shareB;
+        pushY[b] = (pushY[b] ?? 0) + dy * push * shareB;
+      }
+    }
+    const pull = CLUSTER_PULL * alpha;
+    for (const dot of dots) {
+      const cluster = clusterOf[dot.place] ?? 0;
+      if (cluster === 0) continue;
+      dot.vx = (dot.vx ?? 0) + ((midX[cluster] ?? 0) - dot.x) * pull + (pushX[cluster] ?? 0);
+      dot.vy = (dot.vy ?? 0) + ((midY[cluster] ?? 0) - dot.y) * pull + (pushY[cluster] ?? 0);
+    }
+  };
+  force.initialize = (nodes: Dot[]) => {
+    dots = nodes;
+  };
+  return force;
+}
 
 /** What `Layout` promises the scene; the tests of the scene use a still one. */
 export interface Bodies {
@@ -69,18 +153,31 @@ export interface Bodies {
   heat(target: number): void;
   hold(dot: Dot, at: Point): void;
   release(dot: Dot): void;
+  /**
+   * Gathers the people by cluster (one per place, 0 for none), or lets them go (null). Returns
+   * true when that is news and the layout moves again.
+   */
+  cluster(clusterOf: Uint16Array | null): boolean;
 }
 
 /**
  * The layout of one network. Dots that were on screen before keep their place (`previous`, by
- * ISU), so showing more people moves the picture instead of redrawing it.
+ * ISU), so showing more people moves the picture instead of redrawing it. With `clusterOf` the
+ * people gather by cluster from the first step; without it the layout is that of friendships alone.
  */
 export class Layout implements Bodies {
   readonly dots: Dot[];
   readonly wires: Wire[];
   private readonly simulation: Simulation<Dot, SimulationLinkDatum<Dot>>;
+  private readonly links: ForceLink<Dot, Wire>;
+  private readonly degree: number[];
+  private clusterOf: Uint16Array | null = null;
 
-  constructor(network: Network, previous: ReadonlyMap<number, Point> = new Map()) {
+  constructor(
+    network: Network,
+    previous: ReadonlyMap<number, Point> = new Map(),
+    clusterOf: Uint16Array | null = null,
+  ) {
     // People who join a picture that is already there start around it, not in the middle of it:
     // from the middle they would have to squeeze out through everybody else.
     let reach = 0;
@@ -111,15 +208,12 @@ export class Layout implements Bodies {
       target: dotAt(link.target),
       isPending: link.isPending,
     }));
-    const degree = this.dots.map((dot) => network.neighbours[dot.place]?.length ?? 0);
-    const links = forceLink<Dot, Wire>(this.wires)
+    this.degree = this.dots.map((dot) => network.neighbours[dot.place]?.length ?? 0);
+    this.links = forceLink<Dot, Wire>(this.wires)
       .distance((wire) => LINK_LENGTH + wire.source.r + wire.target.r)
-      .strength((wire) => {
-        const busiest = Math.min(degree[wire.source.place] ?? 1, degree[wire.target.place] ?? 1);
-        return (wire.isPending ? PENDING_STRENGTH : 1) / Math.max(1, busiest);
-      });
+      .strength((wire) => this.strengthOf(wire));
     this.simulation = forceSimulation<Dot>(this.dots)
-      .force('links', links)
+      .force('links', this.links)
       .force(
         'charge',
         forceManyBody<Dot>()
@@ -135,6 +229,36 @@ export class Layout implements Bodies {
       .alphaMin(REST)
       .stop();
     if (previous.size > 0) this.simulation.alpha(CHANGE_HEAT);
+    if (clusterOf) this.gather(clusterOf);
+  }
+
+  /** How strongly a link holds: weaker for a request, and for a link between two clusters. */
+  private strengthOf(wire: Wire): number {
+    const busiest = Math.min(
+      this.degree[wire.source.place] ?? 1,
+      this.degree[wire.target.place] ?? 1,
+    );
+    const strength = (wire.isPending ? PENDING_STRENGTH : 1) / Math.max(1, busiest);
+    const from = this.clusterOf?.[wire.source.place] ?? 0;
+    const to = this.clusterOf?.[wire.target.place] ?? 0;
+    return from !== 0 && to !== 0 && from !== to ? strength * CROSS_LINK : strength;
+  }
+
+  /** Puts the forces of the clusters on or takes them off; a list for other people is no list. */
+  private gather(clusterOf: Uint16Array | null): boolean {
+    const next = clusterOf?.length === this.dots.length ? clusterOf : null;
+    if (next === this.clusterOf) return false;
+    this.clusterOf = next;
+    this.simulation.force('cluster', next ? forceCluster(next) : null);
+    // The strengths of the links are read once: again now that the clusters changed.
+    this.links.strength((wire) => this.strengthOf(wire));
+    return true;
+  }
+
+  cluster(clusterOf: Uint16Array | null): boolean {
+    if (!this.gather(clusterOf)) return false;
+    if (this.simulation.alpha() < CLUSTER_HEAT) this.simulation.alpha(CLUSTER_HEAT);
+    return true;
   }
 
   step(): boolean {

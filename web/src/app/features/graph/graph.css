@@ -1,5 +1,42 @@
 /* The friends graph. Layout and chrome only; every colour, space, radius and type size is a token. */
 
+/* The toolbar over the graph. The whole of it goes full screen, so the search and the switches
+   come along. */
+.fg-root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+/* Full screen: the page's own background (an element in the browser's full screen is on black
+   otherwise), and the graph takes all the height the toolbar leaves. */
+.fg-root[data-full] {
+  box-sizing: border-box;
+  padding: var(--spacing-4);
+  background: var(--color-background-body);
+}
+
+/* Where the browser has full screen for video alone (an iPhone) the page fills the viewport. */
+.fg-root[data-full='css'] {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+}
+
+.fg-root[data-full] .fg-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.fg-root[data-full] .fg-stage,
+.fg-root[data-full] .fg-empty {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
 /* The search, the switch and the count of what is drawn share a row and wrap on a narrow screen. */
 .fg-toolbar {
   display: flex;
@@ -83,6 +120,98 @@
   color: var(--color-background-card);
 }
 
+/* Under a colouring the accent may be the colour of a faculty: the highlight is the ink of text. */
+.fg-ink-focus {
+  color: var(--color-text-primary);
+}
+
+/* Faculties, the largest first: the categorical accents in the order of the statistics charts,
+   without cyan and indigo, which small dots do not keep apart from blue, teal and purple. */
+.fg-ink-f1 {
+  color: var(--color-data-categorical-blue);
+}
+
+.fg-ink-f2 {
+  color: var(--color-data-categorical-orange);
+}
+
+.fg-ink-f3 {
+  color: var(--color-data-categorical-purple);
+}
+
+.fg-ink-f4 {
+  color: var(--color-data-categorical-green);
+}
+
+.fg-ink-f5 {
+  color: var(--color-data-categorical-pink);
+}
+
+.fg-ink-f6 {
+  color: var(--color-data-categorical-teal);
+}
+
+.fg-ink-f7 {
+  color: var(--color-data-categorical-red);
+}
+
+.fg-ink-f8 {
+  color: var(--color-data-categorical-brown);
+}
+
+/* The faculties without a colour of their own, and a course outside the scale. */
+.fg-ink-other {
+  color: var(--color-data-neutral);
+}
+
+/* Courses: the sequential blue ramp for the first four, the orange one for the fifth and sixth
+   (six steps of one hue are not told apart as small dots). A later course is further from the
+   surface: darker in light, lighter in dark, so each mode takes the steps that show on it. */
+.fg-ink-c1 {
+  color: light-dark(var(--color-data-blue-2), var(--color-data-blue-4));
+}
+
+.fg-ink-c2 {
+  color: light-dark(var(--color-data-blue-3), var(--color-data-blue-3));
+}
+
+.fg-ink-c3 {
+  color: light-dark(var(--color-data-blue-4), var(--color-data-blue-2));
+}
+
+.fg-ink-c4 {
+  color: light-dark(var(--color-data-blue-5), var(--color-data-blue-1));
+}
+
+.fg-ink-c5 {
+  color: light-dark(var(--color-data-orange-3), var(--color-data-orange-4));
+}
+
+.fg-ink-c6 {
+  color: light-dark(var(--color-data-orange-5), var(--color-data-orange-2));
+}
+
+/* A sample of a colour beside its name: in the legend and in the cards of a person. */
+.fg-swatch {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--spacing-2);
+  height: var(--spacing-2);
+  background: currentcolor;
+  border-radius: var(--radius-full);
+}
+
+/* People without a group are hollow dots. */
+.fg-swatch-hollow {
+  background: none;
+  border: 1.5px solid var(--color-data-neutral);
+}
+
+.fg-study .fg-swatch {
+  margin-inline-end: var(--spacing-1-5);
+}
+
 /* Who is under the pointer: in a corner, so it never covers the circle the hover shows. */
 .fg-tip {
   position: absolute;
@@ -130,15 +259,80 @@
   gap: var(--spacing-1);
 }
 
-/* On the surface of the cards over the graph, so lines that pass under it do not read as its text. */
-.fg-legend {
+/* The legends in a corner, the colours over the lines; the graph under them takes the pointer. */
+.fg-legends {
   position: absolute;
   bottom: var(--spacing-3);
   left: var(--spacing-3);
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-2);
+  max-width: calc(100% - var(--spacing-12) - 2 * var(--spacing-3));
+  pointer-events: none;
+}
+
+/* What the colours are: a column of switches, each lights its people. */
+.fg-shades {
+  display: grid;
+  max-width: 100%;
+  margin: 0;
+  padding: var(--spacing-1);
+  list-style: none;
+  pointer-events: auto;
+  background: var(--color-background-popover);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-element);
+}
+
+.fg-shade {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--spacing-2);
+  width: 100%;
+  padding: var(--spacing-0-5) var(--spacing-2);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  text-align: start;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-inner);
+}
+
+.fg-shade:hover {
+  background: var(--color-overlay-hover);
+}
+
+.fg-shade:focus-visible {
+  outline: 2px solid var(--color-border-emphasized);
+  outline-offset: 1px;
+}
+
+.fg-shade[aria-pressed='true'] {
+  color: var(--color-text-primary);
+  background: var(--color-overlay-pressed);
+}
+
+.fg-shade-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fg-shade-count {
+  padding-inline-start: var(--spacing-2);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* On the surface of the cards over the graph, so lines that pass under it do not read as its text. */
+.fg-legend {
+  display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-1) var(--spacing-4);
-  max-width: calc(100% - var(--spacing-12) - 2 * var(--spacing-3));
   margin: 0;
   padding: var(--spacing-1) var(--spacing-3);
   list-style: none;
@@ -207,5 +401,15 @@
 
   .fg-summary {
     margin-inline-start: 0;
+  }
+
+  /* The switch of the colours is one more row of the toolbar. */
+  .fg-stage[data-colors] {
+    height: clamp(360px, calc(100dvh - 374px), 1000px);
+  }
+
+  /* The colours in two columns beside the zoom buttons: one column would cover a graph this low. */
+  .fg-shades {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
