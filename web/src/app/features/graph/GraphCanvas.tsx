@@ -1,19 +1,30 @@
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { Text } from '@astryxdesign/core/Text';
-import { Maximize, ZoomIn, ZoomOut } from 'lucide-react';
+import { Expand, Maximize, Shrink, ZoomIn, ZoomOut } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useThemeMode } from '../../lib/themeMode';
+import { COURSE_INKS, FACULTY_INKS, inkOf, type Coloring } from './coloring';
 import { factsOf } from './labels';
 import { nameOf, type Network } from './model';
 import { paint, type Palette } from './paint';
 import { Scene, type PointerKind } from './scene';
+import { Study } from './Study';
 
 interface Props {
   /** The people and links to draw. */
   network: Network;
   /** The ISU of the picked person, null for nobody. */
   selected: number | null;
+  /** The colouring of the people of `network`, null for dots of one colour. */
+  coloring: Coloring | null;
+  /** The shade the legend holds a light on, by its place in `coloring.shades`; null for none. */
+  spot: number | null;
+  /** The answer names groups: the card under the pointer says where the person studies. */
+  hasGroups: boolean;
+  /** The graph fills the screen; the button that asked for it takes it back. */
+  isFullscreen: boolean;
+  onFullscreen: () => void;
   /** What the picture is, for a reader who does not see it. */
   label: string;
   /** A click on the picked person, or a click with a modifier on anybody. */
@@ -35,13 +46,24 @@ const PHONE = '(max-width: 640px)';
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 const DARK = '(prefers-color-scheme: dark)';
 
-const INKS = ['dot', 'line', 'accent', 'text', 'surface'] as const;
+const INKS = [
+  'dot',
+  'line',
+  'accent',
+  'focus',
+  'text',
+  'surface',
+  'other',
+  ...FACULTY_INKS,
+  ...COURSE_INKS,
+] as const;
 
 /**
  * The colours of the graph as the browser resolved them: each `fg-ink-*` element takes a design
- * token as its `color` (`graph.css`), and the canvas draws with the computed value.
+ * token as its `color` (`graph.css`), and the canvas draws with the computed value. Under a
+ * colouring the accent may be the colour of a shade, so the highlight takes the ink of the text.
  */
-function paletteOf(root: HTMLElement): Palette {
+function paletteOf(root: HTMLElement, coloring: Coloring | null): Palette {
   const ink = (name: (typeof INKS)[number]) => {
     const probe = root.querySelector(`.fg-ink-${name}`);
     return probe ? getComputedStyle(probe).color : 'currentColor';
@@ -49,7 +71,14 @@ function paletteOf(root: HTMLElement): Palette {
   return {
     dot: ink('dot'),
     line: ink('line'),
-    accent: ink('accent'),
+    accent: ink(coloring ? 'focus' : 'accent'),
+    shades: coloring
+      ? coloring.shades.map((shade) => ({
+          color: shade.ink === 'none' ? null : ink(shade.ink),
+          // The others and the people without a group are not one place of the picture.
+          caption: shade.ink === 'none' || shade.ink === 'other' ? null : shade.label,
+        }))
+      : null,
     text: ink('text'),
     surface: ink('surface'),
     font: getComputedStyle(root).fontFamily || 'sans-serif',
@@ -66,11 +95,24 @@ function kindOf(event: PointerEvent): PointerKind {
  * pick a person and click them again to open them. The layout, the camera and the highlight live
  * in `Scene`; this component sizes the canvas, feeds it pointer input and runs the frames.
  */
-export function GraphCanvas({ network, selected, label, onOpen, onPick }: Props) {
+export function GraphCanvas({
+  network,
+  selected,
+  coloring,
+  spot,
+  hasGroups,
+  isFullscreen,
+  onFullscreen,
+  label,
+  onOpen,
+  onPick,
+}: Props) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<Stage | null>(null);
   const [hovered, setHovered] = useState<number | null>(null);
+  // The colouring the palette is read for, whenever the theme asks for the colours again.
+  const look = useRef<Coloring | null>(null);
   const { mode } = useThemeMode();
   const buttonSize = useMediaQuery(PHONE) ? 'lg' : 'sm';
 
@@ -85,7 +127,7 @@ export function GraphCanvas({ network, selected, label, onOpen, onPick }: Props)
     const element = canvas.current;
     if (!root || !element) return undefined;
     const context = element.getContext('2d');
-    let palette = paletteOf(root);
+    let palette = paletteOf(root, look.current);
     let ratio = 1;
     let due = 0;
 
@@ -134,7 +176,7 @@ export function GraphCanvas({ network, selected, label, onOpen, onPick }: Props)
     still.addEventListener('change', applyStill);
 
     const recolor = () => {
-      palette = paletteOf(root);
+      palette = paletteOf(root, look.current);
       invalidate();
     };
     const scheme = window.matchMedia(DARK);
@@ -205,12 +247,26 @@ export function GraphCanvas({ network, selected, label, onOpen, onPick }: Props)
 
   // The people first, then the pick: a picked person has to be on screen to be brought into view.
   // A new pick alone leaves the layout as it is.
+  // The colouring of new people comes with them, so they are laid out gathered from the start;
+  // a new colouring of the same people is the business of the effect below.
+  const gathering = useRef<Uint16Array | null>(null);
   useEffect(() => {
-    stage.current?.scene.setNetwork(network);
+    gathering.current = coloring?.clusterOf ?? null;
+  }, [coloring]);
+  useEffect(() => {
+    stage.current?.scene.setNetwork(network, gathering.current);
   }, [network]);
   useEffect(() => {
     stage.current?.scene.select(selected);
   }, [network, selected]);
+
+  // After the people: a colouring names their places.
+  useEffect(() => {
+    look.current = coloring;
+    stage.current?.scene.tint(coloring?.shadeOf ?? null, spot);
+    stage.current?.scene.cluster(coloring?.clusterOf ?? null);
+    stage.current?.recolor();
+  }, [network, coloring, spot]);
 
   useEffect(() => {
     stage.current?.recolor();
@@ -221,6 +277,7 @@ export function GraphCanvas({ network, selected, label, onOpen, onPick }: Props)
     hovered === null || hovered === selected
       ? undefined
       : network.people.find((item) => item.isu === hovered);
+  const ink = coloring && person ? inkOf(coloring, network, person.isu) : null;
 
   return (
     <div ref={box} className="fg-box">
@@ -236,6 +293,7 @@ export function GraphCanvas({ network, selected, label, onOpen, onPick }: Props)
           <Text type="supporting" color="secondary" hasTabularNumbers>
             {factsOf(person)}
           </Text>
+          {hasGroups ? <Study person={person} ink={ink} /> : null}
         </div>
       ) : null}
       <div className="fg-controls">
@@ -256,6 +314,12 @@ export function GraphCanvas({ network, selected, label, onOpen, onPick }: Props)
           icon={<Maximize size={16} />}
           size={buttonSize}
           onClick={() => stage.current?.scene.fit()}
+        />
+        <IconButton
+          label={isFullscreen ? 'Выйти из полноэкранного режима' : 'На весь экран'}
+          icon={isFullscreen ? <Shrink size={16} /> : <Expand size={16} />}
+          size={buttonSize}
+          onClick={onFullscreen}
         />
       </div>
     </div>

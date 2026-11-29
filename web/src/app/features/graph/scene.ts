@@ -66,6 +66,8 @@ const GLOW_MS = 80;
 /** The first layout runs this long before the first frame, so the page opens on a formed picture. */
 const SETTLE_MS = 60;
 const SETTLE_STEPS = 400;
+/** Without motion a new arrangement is computed at once, for no longer than this. */
+const STILL_MS = 250;
 
 interface Press {
   pointer: number;
@@ -103,13 +105,21 @@ export class Scene {
   hovered: Dot | null = null;
   /** How far the highlight is in, 0 to 1. */
   glow = 0;
-  /** Per place: 2 the highlighted dot itself, 1 a neighbour of it, 0 anybody else. */
+  /**
+   * Per place: 2 the highlighted dot itself, 1 a neighbour of it, 0 anybody else. Under a
+   * spotlight the people of its shade are 1 and nobody is 2.
+   */
   marks = new Uint8Array(0);
+  /** The colouring: per place the shade of the person, null when the dots are one colour. */
+  shadeOf: Uint8Array | null = null;
+  /** The shade the legend holds a light on, null for none. */
+  spot: number | null = null;
   /** No motion on request of the visitor: the camera and the highlight jump. */
   isStill = false;
 
   private neighbours: number[][] = [];
-  private lit: Dot | null = null;
+  /** What the marks show: a person with their circle, or the people of a shade. */
+  private lit: Dot | number | null = null;
   private dragged: Dot | null = null;
   private press: Press | null = null;
   private pinch: Pinch | null = null;
@@ -129,16 +139,20 @@ export class Scene {
     private readonly layoutOf: (
       network: Network,
       previous: ReadonlyMap<number, Point>,
-    ) => Bodies = (network, previous) => new Layout(network, previous),
+      clusterOf: Uint16Array | null,
+    ) => Bodies = (network, previous, clusterOf) => new Layout(network, previous, clusterOf),
   ) {}
 
   // ---------------------------------------------------------------- content
 
-  /** Replaces the people on screen. Those who stay keep their places, the pick and the hover. */
-  setNetwork(network: Network): void {
+  /**
+   * Replaces the people on screen. Those who stay keep their places, the pick and the hover.
+   * `clusterOf` gathers them as a colouring asks (`cluster`), from the first layout on.
+   */
+  setNetwork(network: Network, clusterOf: Uint16Array | null = null): void {
     const isFirst = this.bodies === null;
     const previous = new Map(this.dots.map((dot) => [dot.isu, { x: dot.x, y: dot.y }]));
-    const bodies = this.layoutOf(network, previous);
+    const bodies = this.layoutOf(network, previous, clusterOf);
     this.bodies = bodies;
     this.people = network.people;
     this.dots = bodies.dots;
@@ -147,7 +161,10 @@ export class Scene {
     const byIsu = new Map(this.dots.map((dot) => [dot.isu, dot]));
     const kept = (dot: Dot | null) => (dot ? (byIsu.get(dot.isu) ?? null) : null);
     this.selected = kept(this.selected);
-    this.lit = kept(this.lit);
+    // A colouring names places of the people it was made for: the next one comes with `tint`.
+    this.shadeOf = null;
+    this.spot = null;
+    this.lit = typeof this.lit === 'number' ? null : kept(this.lit);
     this.dragged = null;
     this.press = null;
     this.setHovered(kept(this.hovered));
@@ -199,6 +216,53 @@ export class Scene {
       if (this.hasSize && this.isStill) this.settleCamera();
     }
     return dot !== null || isu === null;
+  }
+
+  /**
+   * Colours the people: `shadeOf` holds a shade per place of the network (null for one colour),
+   * `spot` is the shade to hold a light on, as the legend asks. The painter maps shades to colours.
+   */
+  tint(shadeOf: Uint8Array | null, spot: number | null = null): void {
+    const fits = shadeOf !== null && shadeOf.length === this.dots.length;
+    const next = fits ? shadeOf : null;
+    const isNew = next !== this.shadeOf;
+    this.shadeOf = next;
+    this.spot = fits ? spot : null;
+    if (isNew && typeof this.lit === 'number') {
+      // Other shades under a light: it moves to the new one, or goes out at once, since there is
+      // nobody left to fade back from.
+      this.lit = this.spot;
+      if (this.lit === null) this.glow = 0;
+      this.mark();
+    }
+    this.events.invalidate();
+  }
+
+  /**
+   * Gathers the people by cluster, one per place and 0 for none (the faculties or the courses of
+   * a colouring), or lets them go back to the layout of friendships alone (null). The dots move
+   * to the new arrangement; a visitor who asked for no motion gets it at once.
+   */
+  cluster(clusterOf: Uint16Array | null): void {
+    const bodies = this.bodies;
+    if (!bodies?.cluster(clusterOf)) return;
+    if (this.isStill) {
+      const until = performance.now() + STILL_MS;
+      for (let steps = 0; steps < SETTLE_STEPS && performance.now() < until; steps += 1) {
+        if (!bodies.step()) break;
+      }
+    }
+    // Everybody moves: the camera follows the picked person, or else shows the whole picture.
+    const selected = this.selected;
+    if (selected) this.aim = { target: () => this.viewOnCircle(selected), keep: false };
+    else if (this.aim?.keep !== true) this.aim = { target: () => this.fitView(), keep: true };
+    if (this.isStill) this.settleCamera();
+    this.events.invalidate();
+  }
+
+  /** The marks show the people of a shade, not a person and their circle. */
+  get isSpotlit(): boolean {
+    return typeof this.lit === 'number';
   }
 
   // ---------------------------------------------------------------- camera
@@ -503,12 +567,21 @@ export class Scene {
 
   // ---------------------------------------------------------------- frame
 
-  /** Marks the highlighted dot and its neighbours. */
+  /** Marks the highlighted dot and its neighbours, or the people of the shade under a light. */
   private mark(): void {
     this.marks.fill(0);
-    if (!this.lit) return;
-    for (const place of this.neighbours[this.lit.place] ?? []) this.marks[place] = 1;
-    this.marks[this.lit.place] = 2;
+    const lit = this.lit;
+    if (lit === null) return;
+    if (typeof lit === 'number') {
+      const shadeOf = this.shadeOf;
+      if (!shadeOf) return;
+      for (let place = 0; place < this.marks.length; place += 1) {
+        if (shadeOf[place] === lit) this.marks[place] = 1;
+      }
+      return;
+    }
+    for (const place of this.neighbours[lit.place] ?? []) this.marks[place] = 1;
+    this.marks[lit.place] = 2;
   }
 
   /**
@@ -524,12 +597,13 @@ export class Scene {
       this.setHovered(this.dotAt(this.mouse.x, this.mouse.y));
     }
 
-    const focus = this.dragged ?? this.hovered ?? this.selected;
-    if (focus && focus !== this.lit) {
+    // A person under the pointer comes before the light of the legend, and that before the pick.
+    const focus = this.dragged ?? this.hovered ?? this.spot ?? this.selected;
+    if (focus !== null && focus !== this.lit) {
       this.lit = focus;
       this.mark();
     }
-    const glowTo = focus ? 1 : 0;
+    const glowTo = focus !== null ? 1 : 0;
     if (this.glow !== glowTo) {
       const next = this.isStill
         ? glowTo

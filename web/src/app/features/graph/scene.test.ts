@@ -7,6 +7,7 @@ const person = (isu: number, friends: number): Person => ({
   isu,
   name: `Студент ${isu}`,
   pictureUrl: null,
+  group: null,
   friends,
   sent: 0,
   received: 0,
@@ -39,6 +40,8 @@ function still(people: readonly Person[] = network.people) {
   const holds: Point[] = [];
   const heats: number[] = [];
   const released: Dot[] = [];
+  /** What the layout was asked to gather by, the latest last; it starts with nothing. */
+  const clusters: (Uint16Array | null)[] = [null];
   const bodies: Bodies = {
     dots,
     wires: [],
@@ -50,8 +53,13 @@ function still(people: readonly Person[] = network.people) {
       holds.push(at);
     },
     release: (dot) => void released.push(dot),
+    cluster: (clusterOf) => {
+      const isNews = clusterOf !== clusters.at(-1);
+      if (isNews) clusters.push(clusterOf);
+      return isNews;
+    },
   };
-  return { bodies, dots, holds, heats, released };
+  return { bodies, dots, holds, heats, released, clusters };
 }
 
 function sceneOf(width = 800, height = 600) {
@@ -408,5 +416,175 @@ describe('Scene', () => {
     expect(seen[1]?.get(520003)).toEqual({ x: 100, y: 0 });
     expect(scene.selected?.isu).toBe(520002);
     expect(scene.dots).toHaveLength(4);
+  });
+
+  it('lights the people of a shade for the legend and fades the rest', () => {
+    const { scene } = sceneOf();
+
+    // The two at the sides share a shade, the one in the middle has another.
+    scene.tint(Uint8Array.of(0, 1, 0), 0);
+    rest(scene);
+
+    expect([...scene.marks]).toEqual([1, 0, 1]);
+    expect(scene.glow).toBe(1);
+    expect(scene.isSpotlit).toBe(true);
+
+    scene.tint(scene.shadeOf, 1);
+    rest(scene);
+
+    expect([...scene.marks]).toEqual([0, 1, 0]);
+
+    scene.tint(scene.shadeOf, null);
+    rest(scene);
+
+    expect(scene.glow).toBe(0);
+    expect(scene.shadeOf).not.toBeNull();
+  });
+
+  it('shows the person under the pointer over the light of the legend, and the light over the pick', () => {
+    const { scene } = sceneOf();
+    scene.select(520001);
+    scene.tint(Uint8Array.of(0, 1, 0), 1);
+    rest(scene);
+
+    expect([...scene.marks]).toEqual([0, 1, 0]);
+    expect(scene.isSpotlit).toBe(true);
+
+    const side = at(scene, 2);
+    scene.pointerMove(1, side.x, side.y, 'mouse');
+    rest(scene);
+
+    expect([...scene.marks]).toEqual([0, 1, 2]);
+    expect(scene.isSpotlit).toBe(false);
+
+    scene.pointerLeave();
+    rest(scene);
+
+    expect([...scene.marks]).toEqual([0, 1, 0]);
+
+    scene.tint(scene.shadeOf, null);
+    rest(scene);
+
+    // The light is off: the picked person and their circle again.
+    expect([...scene.marks]).toEqual([2, 1, 0]);
+    expect(scene.glow).toBe(1);
+  });
+
+  it('drops a colouring made for other people', () => {
+    const { scene } = sceneOf();
+    scene.tint(Uint8Array.of(0, 1, 0), 1);
+    rest(scene);
+
+    // A colouring of two people does not fit three.
+    scene.tint(Uint8Array.of(0, 1), 1);
+
+    expect(scene.shadeOf).toBeNull();
+    expect(scene.spot).toBeNull();
+    expect(scene.glow).toBe(0);
+    expect([...scene.marks]).toEqual([0, 0, 0]);
+
+    scene.tint(Uint8Array.of(0, 1, 0), 1);
+    rest(scene);
+    scene.setNetwork(network);
+
+    // New people: the colouring comes again with them.
+    expect(scene.shadeOf).toBeNull();
+    expect(scene.spot).toBeNull();
+  });
+
+  it('hands the clusters of a colouring to the layout and brings the new arrangement into view', () => {
+    const { scene, events, clusters } = sceneOf();
+    const clusterOf = Uint16Array.of(1, 2, 1);
+    // The visitor moved the camera away.
+    scene.wheel(0, 0, -2000, false);
+    rest(scene);
+    events.invalidate.mockClear();
+
+    scene.cluster(clusterOf);
+    rest(scene);
+
+    expect(clusters.at(-1)).toBe(clusterOf);
+    expect(events.invalidate).toHaveBeenCalled();
+    // Everybody moves, so the whole picture is shown again.
+    expect((at(scene, 0).x + at(scene, 2).x) / 2).toBeCloseTo(400, 0);
+    expect(at(scene, 1).y).toBeCloseTo(300, 0);
+
+    events.invalidate.mockClear();
+    scene.cluster(clusterOf);
+
+    // The same clusters: nothing moves, nothing to draw.
+    expect(events.invalidate).not.toHaveBeenCalled();
+
+    scene.cluster(null);
+
+    expect(clusters.at(-1)).toBeNull();
+  });
+
+  it('keeps the picked person in view while the clusters rearrange everybody', () => {
+    const { scene, dots } = sceneOf();
+    scene.select(520003);
+    rest(scene);
+    const picked = dots[2];
+    if (!picked) throw new Error('no dot');
+
+    scene.cluster(Uint16Array.of(1, 2, 1));
+    // The layout carries the person away.
+    picked.x += 400;
+    rest(scene);
+
+    const seen = at(scene, 2);
+    expect(seen.x).toBeGreaterThan(72);
+    expect(seen.x).toBeLessThan(800 - 72);
+    expect(scene.selected?.isu).toBe(520003);
+  });
+
+  it('rearranges at once for a visitor who asked for no motion', () => {
+    const events = {
+      invalidate: vi.fn(),
+      onHover: vi.fn(),
+      onOpen: vi.fn(),
+      onPick: vi.fn(),
+      onCursor: vi.fn(),
+    } satisfies SceneEvents;
+    // A layout that needs thirty more steps after its clusters change.
+    let left = 0;
+    const scene = new Scene(events, (next) => ({
+      ...still(next.people).bodies,
+      step: () => left > 0 && (left -= 1) >= 0,
+      cluster: () => {
+        left = 30;
+        return true;
+      },
+    }));
+    scene.resize(800, 600);
+    scene.setNetwork(network);
+    scene.isStill = true;
+
+    scene.cluster(Uint16Array.of(1, 2, 1));
+
+    expect(left).toBe(0);
+    expect(scene.frame(1000)).toBe(false);
+  });
+
+  it('lays new people out by the clusters that come with them', () => {
+    const asked: (Uint16Array | null)[] = [];
+    const events = {
+      invalidate: vi.fn(),
+      onHover: vi.fn(),
+      onOpen: vi.fn(),
+      onPick: vi.fn(),
+      onCursor: vi.fn(),
+    } satisfies SceneEvents;
+    const scene = new Scene(events, (next, _previous, clusterOf) => {
+      asked.push(clusterOf);
+      return still(next.people).bodies;
+    });
+    scene.resize(800, 600);
+    const clusterOf = Uint16Array.of(1, 1, 2);
+
+    scene.setNetwork(network, clusterOf);
+    scene.setNetwork(network);
+
+    expect(asked).toEqual([clusterOf, null]);
   });
 });

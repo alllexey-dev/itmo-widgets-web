@@ -16,20 +16,33 @@ export interface DemoPerson {
 /** How many users the demo has: the users list holds this many, and the dashboard counts the list. */
 export const POPULATION = 1480;
 
-const FACULTIES: Record<string, string> = {
+/** The faculties of the demo by the letter their groups start with. */
+export const FACULTIES: Record<string, string> = {
   P: 'ФПИиКТ',
   M: 'ФИТиП',
   K: 'ФИКТ',
   R: 'ФСУиР',
   N: 'ФБИТ',
   T: 'ФТМИ',
+  J: 'ФЦТ',
+  Z: 'ФТФ',
+  W: 'ФЭиЭТ',
+  G: 'ФБТ',
+  V: 'ФНЭ',
+  L: 'ИЛТ',
+  D: 'ИДУ',
 };
 
-/** A group by its name: the first letter is the faculty, the third character is the course. */
+/**
+ * A group by its name: the first letter is the faculty, the second character the degree (3 a
+ * bachelor's, 4 a master's), the third the year of it. The course of a master's group counts on
+ * from the four of a bachelor's: `P4116` is the fifth course.
+ */
 export function groupOf(name: string): GroupData {
+  const year = Number(name[2] ?? 1);
   return {
     name,
-    course: Number(name[2] ?? 1),
+    course: name[1] === '4' ? year + 4 : year,
     facultyShortName: FACULTIES[name[0] ?? ''] ?? 'ФПИиКТ',
   };
 }

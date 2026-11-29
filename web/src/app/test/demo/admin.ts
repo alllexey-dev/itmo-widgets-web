@@ -74,7 +74,31 @@ const FAMILIES = [
   'Куликов',
   'Никитин',
 ];
-const GROUPS: GroupData[] = ['P3212', 'M3205', 'K3140', 'R3338', 'N3451', 'P4116'].map(groupOf);
+
+/**
+ * How the crowd is spread over the faculties (by the letter of their groups, `FACULTIES`) and over
+ * the courses from the first to the sixth: a few large faculties and a tail of small ones, fewer
+ * people on every next course. One in twenty-five has no group at all.
+ */
+const FACULTY_SHARES: readonly (readonly [string, number])[] = [
+  ['P', 0.22],
+  ['M', 0.16],
+  ['K', 0.12],
+  ['R', 0.1],
+  ['N', 0.08],
+  ['T', 0.06],
+  ['J', 0.05],
+  ['Z', 0.05],
+  ['W', 0.04],
+  ['G', 0.04],
+  ['V', 0.03],
+  ['L', 0.03],
+  ['D', 0.02],
+];
+const COURSE_SHARES = [0.27, 0.25, 0.19, 0.14, 0.1, 0.05];
+const GROUPLESS = 0.04;
+/** About this many of the crowd share a group. */
+const GROUP_SIZE = 22;
 
 /** The `index`-th element, wrapping around; the lists above are never empty. */
 function pick<T>(list: readonly T[], index: number): T {
@@ -150,6 +174,47 @@ const MODERATOR = 700;
 const FORMER_MODERATOR = 900;
 const FORMER_AGENT_USER = 1100;
 
+/** A repeatable number in [0, 1) about the `index`-th student of the crowd; `salt` is the question. */
+function draw(index: number, salt: number): number {
+  let bits = Math.imul(index + 1, 0x9e3779b1) ^ Math.imul(salt, 0x85ebca6b);
+  bits = Math.imul(bits ^ (bits >>> 15), 0x2c1b3c6d);
+  bits = Math.imul(bits ^ (bits >>> 12), 0x297a2d39);
+  return ((bits ^ (bits >>> 15)) >>> 0) / 4294967296;
+}
+
+/** The place in [shares] that the number [at] of [0, 1) falls into. */
+function shareAt(shares: readonly number[], at: number): number {
+  let end = 0;
+  for (const [index, share] of shares.entries()) {
+    end += share;
+    if (at < end) return index;
+  }
+  return shares.length - 1;
+}
+
+/**
+ * The groups of the `index`-th student of the crowd: one group of a faculty and a course drawn by
+ * the shares above (`P3211`, a master's `M4110`), or none.
+ */
+function crowdGroups(index: number): GroupData[] {
+  if (draw(index, 1) < GROUPLESS) return [];
+  const [letter, share] = pick(
+    FACULTY_SHARES,
+    shareAt(
+      FACULTY_SHARES.map(([, part]) => part),
+      draw(index, 2),
+    ),
+  );
+  const course = shareAt(COURSE_SHARES, draw(index, 3)) + 1;
+  const groups = Math.max(
+    1,
+    Math.round((CROWD * share * (COURSE_SHARES[course - 1] ?? 0)) / GROUP_SIZE),
+  );
+  const number = 10 + Math.floor(draw(index, 4) * groups);
+  const year = course > 4 ? `4${course - 4}` : `3${course}`;
+  return [groupOf(`${letter}${year}${number}`)];
+}
+
 function crowdName(index: number): string {
   const pair = Math.floor(index / 2);
   const isWoman = index % 2 === 0;
@@ -167,7 +232,7 @@ const students = Array.from({ length: CROWD }, (_, index) =>
   adminUserOf({
     isu: 420011 + index * 7,
     name: crowdName(index),
-    groups: [pick(GROUPS, index)],
+    groups: crowdGroups(index),
     roles: index === MODERATOR ? ['MODERATOR'] : [],
     createdAt: minutesAgo(5 * HOUR + index * CROWD_STEP + ((index * 47) % CROWD_STEP)),
   }),
@@ -462,7 +527,7 @@ const WEB_CLIENT: Partial<AdminClient> = {
 const rich = adminUserDetailOf(timur, {
   groups: [
     ...timur.groups,
-    pick(GROUPS, 2),
+    groupOf('K3140'),
     { name: 'R3138', course: 1, facultyShortName: 'ФСУиР' },
   ],
   devices: [
@@ -587,15 +652,19 @@ const details: AdminUserDetail[] = users.map((user, index) => {
 
 /**
  * The friendship network of the demo, invented over the users of the list: classmates of one group
- * befriend each other first. The one who registered and never came back has nobody. A user's card
- * counts its friends here, so the graph and the card agree.
+ * befriend each other first, then people of their course of the faculty, then of the faculty. The
+ * one who registered and never came back has nobody. A user's card counts its friends here, so the
+ * graph and the card agree, and a user of the graph has the first group of their card.
  */
-const circles = new Map(users.map((user) => [user.isu, user.groups[0]?.name ?? '']));
 const invented = networkOver(
   [...users]
     .sort((a, b) => a.isu - b.isu)
-    .map((user) => graphUserOf(user.isu, user.name, user.pictureUrl)),
-  (user) => circles.get(user.isu) ?? '',
+    .map((user) => graphUserOf(user.isu, user.name, user.pictureUrl, user.groups[0] ?? null)),
+  // Somebody without a group has no classmates: a circle of their own.
+  (user) => user.group?.name ?? `none ${user.isu}`,
+  2026,
+  ({ group }) =>
+    group ? [`${group.facultyShortName} ${group.course}`, group.facultyShortName] : [],
 );
 const isOfQuiet = (link: { from: number; to: number }) =>
   link.from === quiet.isu || link.to === quiet.isu;

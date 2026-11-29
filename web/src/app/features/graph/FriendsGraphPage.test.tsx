@@ -26,7 +26,36 @@ const graph = graphOf(
   [[gleb.isu, anna.isu]],
 );
 
+const P3212 = { name: 'P3212', course: 2, facultyShortName: 'ФПИиКТ' };
+const M3105 = { name: 'M3105', course: 1, facultyShortName: 'ФИТиП' };
+
+/**
+ * The same people and links as a Backend that names groups sends them: Анна and Борис are
+ * classmates, Вера and the one without a name are of another faculty and course, Глеб has no group.
+ */
+const studying = graphOf(
+  [
+    graphUserOf(anna.isu, anna.name, null, P3212),
+    graphUserOf(boris.isu, boris.name, null, P3212),
+    graphUserOf(vera.isu, vera.name, null, M3105),
+    graphUserOf(gleb.isu, gleb.name, null, null),
+    graphUserOf(nameless.isu, nameless.name, null, M3105),
+  ],
+  [
+    [anna.isu, boris.isu],
+    [anna.isu, vera.isu],
+  ],
+  [[gleb.isu, anna.isu]],
+);
+
 const picture = () => screen.findByRole('img', { name: /^Граф друзей:/ });
+const colors = () => screen.getByRole('radiogroup', { name: 'Цвет точек' });
+const colorBy = (name: string) => within(colors()).getByRole('radio', { name });
+/** What the legend of the colours says, an entry per colour: `ФПИиКТ2`. */
+const shades = (name: string) =>
+  within(screen.getByRole('list', { name }))
+    .getAllByRole('button')
+    .map((entry) => entry.textContent);
 const search = () => screen.getByRole('combobox', { name: 'Найти человека' });
 const lonely = () => screen.getByRole('switch', { name: /Показывать людей без друзей и заявок/ });
 
@@ -317,6 +346,194 @@ describe('FriendsGraphPage', () => {
 
     expect(location.pathname).toBe('/app/admin/graph');
     expect(location.search).toBe('');
+  });
+
+  it('has no colours to offer while Backend names no groups', async () => {
+    mockSession(userOf(['ADMIN']));
+    mockGraph(graph);
+
+    renderApp('/admin/graph?color=faculty&isu=500002');
+
+    const card = within(await picked());
+    expect(card.getByText('ИСУ 500002 · 1 друг')).toBeVisible();
+    expect(card.queryByText(/Без группы|курс/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Цвет точек' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Факультеты' })).not.toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Обозначения' })).toBeVisible();
+  });
+
+  it('colours the people by faculty or by course on request, kept in the address', async () => {
+    mockSession(userOf(['ADMIN']));
+    mockGraph(studying);
+    renderApp('/admin/graph');
+    await picture();
+
+    expect(within(colors()).getAllByRole('radio')).toHaveLength(3);
+    expect(colorBy('Без цвета')).toBeChecked();
+    expect(screen.queryByRole('list', { name: 'Факультеты' })).not.toBeInTheDocument();
+
+    await userEvent.click(colorBy('Факультеты'));
+
+    expect(location.search).toBe('?color=faculty');
+    expect(colorBy('Факультеты')).toBeChecked();
+    // Whoever is on screen: the one nobody is linked to is not counted until they are shown.
+    expect(shades('Факультеты')).toEqual(['ФПИиКТ2', 'ФИТиП1', 'Без группы1']);
+
+    await userEvent.click(lonely());
+
+    expect(shades('Факультеты')).toEqual(['ФИТиП2', 'ФПИиКТ2', 'Без группы1']);
+    expect(location.search).toBe('?color=faculty&all=1');
+
+    await userEvent.click(colorBy('Курсы'));
+
+    expect(location.search).toBe('?color=course&all=1');
+    expect(shades('Курсы')).toEqual(['1 курс2', '2 курс2', 'Без группы1']);
+    expect(screen.queryByRole('list', { name: 'Факультеты' })).not.toBeInTheDocument();
+
+    await userEvent.click(colorBy('Без цвета'));
+
+    expect(location.search).toBe('?all=1');
+    expect(screen.queryByRole('list', { name: 'Курсы' })).not.toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Обозначения' })).toBeVisible();
+  });
+
+  it('opens with the colouring of the address and ignores one it does not know', async () => {
+    mockSession(userOf(['ADMIN']));
+    mockGraph(studying);
+
+    const { unmount } = renderApp('/admin/graph?color=course');
+
+    await picture();
+    expect(colorBy('Курсы')).toBeChecked();
+    expect(shades('Курсы')).toEqual(['1 курс1', '2 курс2', 'Без группы1']);
+    unmount();
+
+    renderApp('/admin/graph?color=group');
+
+    await picture();
+    expect(colorBy('Без цвета')).toBeChecked();
+  });
+
+  it('says where the picked person and the person under the mouse study, in any colouring', async () => {
+    mockCanvasSize();
+    mockSession(userOf(['ADMIN']));
+    mockGraph(studying);
+    renderApp('/admin/graph?isu=500004');
+    const canvas = await picture();
+
+    expect(within(await picked()).getByText('Без группы')).toBeVisible();
+
+    findDot(canvas, 'Вера Лебедева');
+
+    expect(hovered()).toHaveTextContent('ФИТиП · 1 курс · M3105');
+
+    await userEvent.click(colorBy('Факультеты'));
+    await userEvent.type(search(), '{Backspace}ковалев');
+    await userEvent.click(await screen.findByRole('option', { name: /Борис Ковалёв/ }));
+
+    expect(within(await picked()).getByText('ФПИиКТ · 2 курс · P3212')).toBeVisible();
+  });
+
+  it('keeps a light on the people of a legend entry until it is clicked again or somebody is picked', async () => {
+    mockSession(userOf(['ADMIN']));
+    mockGraph(studying);
+    renderApp('/admin/graph?color=faculty');
+    await picture();
+    const entry = (name: RegExp) =>
+      within(screen.getByRole('list', { name: 'Факультеты' })).getByRole('button', { name });
+
+    await userEvent.click(entry(/ФПИиКТ/));
+
+    expect(entry(/ФПИиКТ/)).toHaveAttribute('aria-pressed', 'true');
+    expect(entry(/ФИТиП/)).toHaveAttribute('aria-pressed', 'false');
+
+    await userEvent.click(entry(/ФИТиП/));
+
+    expect(entry(/ФПИиКТ/)).toHaveAttribute('aria-pressed', 'false');
+    expect(entry(/ФИТиП/)).toHaveAttribute('aria-pressed', 'true');
+
+    await userEvent.click(entry(/ФИТиП/));
+
+    expect(entry(/ФИТиП/)).toHaveAttribute('aria-pressed', 'false');
+
+    await userEvent.click(entry(/Без группы/));
+    await userEvent.type(search(), 'вера');
+    await userEvent.click(await screen.findByRole('option', { name: /Вера Лебедева/ }));
+
+    await picked();
+    expect(entry(/Без группы/)).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('fills the screen on request and returns on the same button or on Esc', async () => {
+    mockSession(userOf(['ADMIN']));
+    mockGraph(studying);
+    renderApp('/admin/graph?color=faculty');
+    const canvas = await picture();
+    const whole = () => canvas.closest('.fg-root');
+    // jsdom, like an iPhone, has no full screen for an element: the page fills the viewport itself.
+    expect(whole()).not.toHaveAttribute('data-full');
+
+    await userEvent.click(screen.getByRole('button', { name: 'На весь экран' }));
+
+    expect(whole()).toHaveAttribute('data-full', 'css');
+    // What the graph is used with comes along.
+    const inside = within(whole() as HTMLElement);
+    expect(inside.getByRole('combobox', { name: 'Найти человека' })).toBeVisible();
+    expect(inside.getByRole('radiogroup', { name: 'Цвет точек' })).toBeVisible();
+    expect(inside.getByRole('list', { name: 'Факультеты' })).toBeVisible();
+    expect(inside.getByRole('button', { name: 'Приблизить' })).toBeVisible();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Выйти из полноэкранного режима' }));
+
+    expect(whole()).not.toHaveAttribute('data-full');
+
+    await userEvent.click(screen.getByRole('button', { name: 'На весь экран' }));
+    await userEvent.keyboard('{Escape}');
+
+    expect(whole()).not.toHaveAttribute('data-full');
+    expect(screen.getByRole('button', { name: 'На весь экран' })).toBeVisible();
+  });
+
+  it('asks the browser for its own full screen where it has one', async () => {
+    let shown: Element | null = null;
+    const change = (element: Element | null) => {
+      shown = element;
+      document.dispatchEvent(new Event('fullscreenchange'));
+      return Promise.resolve();
+    };
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => shown });
+    HTMLElement.prototype.requestFullscreen = function request(this: HTMLElement) {
+      return change(this);
+    };
+    document.exitFullscreen = () => change(null);
+    try {
+      mockSession(userOf(['ADMIN']));
+      mockGraph(graph);
+      renderApp('/admin/graph');
+      const canvas = await picture();
+      const whole = () => canvas.closest('.fg-root');
+
+      await userEvent.click(screen.getByRole('button', { name: 'На весь экран' }));
+
+      expect(shown).toBe(whole());
+      expect(whole()).toHaveAttribute('data-full', 'native');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Выйти из полноэкранного режима' }));
+
+      expect(shown).toBeNull();
+      expect(whole()).not.toHaveAttribute('data-full');
+
+      await userEvent.click(screen.getByRole('button', { name: 'На весь экран' }));
+      // The browser leaves its full screen itself on Esc and says so.
+      await waitFor(() => expect(whole()).toHaveAttribute('data-full', 'native'));
+      await change(null);
+
+      await waitFor(() => expect(whole()).not.toHaveAttribute('data-full'));
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen');
+      Reflect.deleteProperty(document, 'exitFullscreen');
+      Reflect.deleteProperty(document, 'fullscreenElement');
+    }
   });
 
   it('offers to show everybody when there are no friendships and no requests yet', async () => {

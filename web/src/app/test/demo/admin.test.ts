@@ -1,6 +1,7 @@
 import { getResponse, type RequestHandler } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuditEntry, AuditPage } from '../../features/audit/types';
+import type { FriendsGraph } from '../../features/graph/types';
 import type { TeacherPage } from '../../features/reviews/types';
 import type {
   AppVersion,
@@ -259,6 +260,54 @@ describe('the audit log of the demo', () => {
         }
       }
       if ((page + 1) * list.size >= list.total) break;
+    }
+  });
+});
+
+// The friends graph of the demo is what a colouring by faculty and by course is judged on.
+describe('the friends graph of the demo', () => {
+  it('spreads a few hundred linked people over more faculties than colours and six courses', async () => {
+    const demo = await freshDemo();
+
+    const graph = await demo.get<FriendsGraph>('/api/admin/friends/graph');
+
+    const groupOf = new Map(graph.users.map((user) => [user.isu, user.group ?? null]));
+    const linked = new Set(
+      [...graph.friendships, ...graph.requests].flatMap((link) => [link.from, link.to]),
+    );
+    const groups = [...linked].map((isu) => groupOf.get(isu) ?? null);
+    const faculties = new Set(groups.flatMap((group) => group?.facultyShortName ?? []));
+    const courses = new Set(groups.flatMap((group) => group?.course ?? []));
+    expect(linked.size).toBeGreaterThan(300);
+    // The palette has eight colours for faculties: the rest show how the others look.
+    expect(faculties.size).toBeGreaterThan(8);
+    expect([...courses].sort()).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(groups.filter((group) => group === null).length).toBeGreaterThan(0);
+
+    // Friends are mostly of one faculty and of one course: without that a colouring shows noise.
+    const both = graph.friendships.flatMap((link) => {
+      const from = groupOf.get(link.from);
+      const to = groupOf.get(link.to);
+      return from && to ? [[from, to] as const] : [];
+    });
+    const share = (same: (pair: (typeof both)[number]) => boolean) =>
+      both.filter(same).length / both.length;
+    expect(share(([from, to]) => from.facultyShortName === to.facultyShortName)).toBeGreaterThan(
+      0.8,
+    );
+    expect(share(([from, to]) => from.course === to.course)).toBeGreaterThan(0.7);
+  });
+
+  it('gives a person the first group of their card', async () => {
+    const demo = await freshDemo();
+    const graph = await demo.get<FriendsGraph>('/api/admin/friends/graph');
+
+    // The visitor, the one who never came back and a few of the crowd.
+    const some = [400001, 400004, ...graph.users.slice(100, 105).map((user) => user.isu)];
+    for (const isu of some) {
+      const card = await demo.get<AdminUserDetail>(`/api/admin/users/${isu}`);
+      const user = graph.users.find((item) => item.isu === isu);
+      expect(user?.group ?? null, `group of ${isu}`).toEqual(card.groups[0] ?? null);
     }
   });
 });

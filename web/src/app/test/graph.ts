@@ -1,14 +1,18 @@
 import { http, type RequestHandler } from 'msw';
-import type { FriendsGraph, GraphLink, GraphUser } from '../features/graph/types';
+import type { FriendsGraph, GraphGroup, GraphLink, GraphUser } from '../features/graph/types';
 import { ok, server } from './server';
 
-/** A user of the graph: invented, like everybody in the tests. */
+/**
+ * A user of the graph: invented, like everybody in the tests. Without [group] the user is as
+ * Backend sends them today, with no word about a group; null is a user known to have none.
+ */
 export function graphUserOf(
   isu: number,
   name: string,
   pictureUrl: string | null = null,
+  group?: GraphGroup | null,
 ): GraphUser {
-  return { isu, name, pictureUrl };
+  return group === undefined ? { isu, name, pictureUrl } : { isu, name, pictureUrl, group };
 }
 
 /** An answer of `GET /api/admin/friends/graph`; links are pairs of ISU numbers. */
@@ -62,21 +66,46 @@ function sequence(seed: number): () => number {
  * have no friends yet; the rest keep to companies of a few classmates (people of one [circleOf],
  * a group name, in the order given), with some friends elsewhere in the group and a few outside
  * it; one in forty knows people everywhere; some requests wait for an answer. Most people have one
- * or two friends.
+ * or two friends. With [widerOf] (wider circles of a user, the nearest first: the course of the
+ * faculty, the faculty) more friends are outside the company, and those outside the group are
+ * mostly from these circles and not from anywhere, so the network falls into the widest of them.
  */
 export function networkOver(
   users: readonly GraphUser[],
   circleOf: (user: GraphUser) => string,
   seed = 2026,
+  widerOf: (user: GraphUser) => readonly string[] = () => [],
 ): FriendsGraph {
   const next = sequence(seed);
   const pick = <T>(items: readonly T[]): T => items[Math.floor(next() * items.length)] as T;
   const social = users.filter(() => next() < 0.52);
   const groups = new Map<string, GraphUser[]>();
+  const wider = new Map<string, GraphUser[]>();
   for (const user of social) {
     const circle = circleOf(user);
     groups.set(circle, [...(groups.get(circle) ?? []), user]);
+    for (const wide of widerOf(user)) wider.set(wide, [...(wider.get(wide) ?? []), user]);
   }
+  const hubSet = new Set<GraphUser>();
+  /**
+   * Where somebody from outside the group comes from: a wider circle, the nearest most often;
+   * [anywhere] when the user has none or, now and then, all the same.
+   */
+  const outside = (user: GraphUser, anywhere: readonly GraphUser[]): readonly GraphUser[] => {
+    const circles = widerOf(user);
+    for (const [index, wide] of circles.entries()) {
+      const isLast = index === circles.length - 1;
+      if (next() < (isLast ? 0.94 : 0.55)) return wider.get(wide) ?? anywhere;
+    }
+    return anywhere;
+  };
+  /** The people of the widest circle of a user who know everybody, or else all such people. */
+  const hubsNear = (user: GraphUser, all: readonly GraphUser[]): readonly GraphUser[] => {
+    const widest = widerOf(user).at(-1);
+    if (widest === undefined || next() >= 0.85) return all;
+    const near = (wider.get(widest) ?? []).filter((other) => hubSet.has(other));
+    return near.length > 0 ? near : all;
+  };
   // Companies of three to seven inside a group.
   const companyOf = new Map<number, GraphUser[]>();
   for (const members of groups.values()) {
@@ -96,17 +125,26 @@ export function networkOver(
   const friendships: [number, number][] = [];
   const requests: [number, number][] = [];
   const hubs = social.filter(() => next() < 0.025);
+  for (const hub of hubs) hubSet.add(hub);
   for (const user of social) {
     const company = companyOf.get(user.isu) ?? [];
     const group = groups.get(circleOf(user)) ?? [];
+    const hasWider = widerOf(user).length > 0;
+    const [inCompany, inGroup] = hasWider ? [0.5, 0.72] : [0.78, 0.94];
     const wanted = next() < 0.7 ? 1 : 2 + Math.floor(next() * 2);
     for (let count = 0; count < wanted; count += 1) {
       const where = next();
-      const from = where < 0.78 && company.length > 1 ? company : where < 0.94 ? group : social;
+      const from =
+        where < inCompany && company.length > 1
+          ? company
+          : where < inGroup
+            ? group
+            : outside(user, social);
       pair(friendships, user, pick(from));
     }
-    if (hubs.length > 0 && next() < 0.07) pair(friendships, user, pick(hubs));
-    if (next() < 0.07) pair(requests, user, pick(users));
+    // Somebody who knows everybody is first of all known in their own circles.
+    if (hubs.length > 0 && next() < 0.07) pair(friendships, user, pick(hubsNear(user, hubs)));
+    if (next() < 0.07) pair(requests, user, pick(hasWider ? outside(user, users) : users));
   }
   return graphOf(users, friendships, requests);
 }
