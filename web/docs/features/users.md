@@ -43,8 +43,9 @@ filter is set, and `Пользователей пока нет` for an empty lis
 (`Пользователь` until it is known), with the ISU and the current group under it. Next to it
 (`titleEnd` of `PageHeader`) stand the roles and, when something limits the user now, the count of
 active restrictions (`2 ограничения`), counted from the restrictions of the card. `Пользователи`
-above leads back to the list (its `back`); `Записи в журнале` opens the audit log narrowed to the
-user (`/admin/audit?target=user:<isu>`).
+above leads back to the list (its `back`); `В графе друзей` opens the friends graph with the user
+picked (`/admin/graph?isu=<isu>`, [`graph.md`](graph.md)); `Записи в журнале` opens the audit log
+narrowed to the user (`/admin/audit?target=user:<isu>`).
 
 The panels follow the figures. `Ограничения` comes first when a restriction is active and last
 when the user has only ended ones or none.

@@ -19,6 +19,7 @@ export type Section =
   | 'restrictions'
   | 'dashboard'
   | 'users'
+  | 'graph'
   | 'reviews'
   | 'system'
   | 'audit'

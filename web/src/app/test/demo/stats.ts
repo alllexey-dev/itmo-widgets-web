@@ -3,7 +3,7 @@ import type { components } from '../../api/schema';
 import { minutesAgo } from '../admin';
 import { fail, ok } from '../server';
 import { dayBefore } from '../stats';
-import { handlers as admin } from './admin';
+import { FRIENDSHIPS, handlers as admin, WITH_FRIENDS } from './admin';
 import { handlers as moderation } from './moderation';
 import { POPULATION } from './people';
 import { handlers as system } from './system';
@@ -747,7 +747,7 @@ async function features(period: Period): Promise<Schemas['AdminFeatureStats']> {
     from: period.from,
     to: period.to,
     users: users.length,
-    usersWithFriends: 764,
+    usersWithFriends: WITH_FRIENDS,
     socialUsers: social,
     features: [
       ...Object.entries(events).map(([feature, count]) => ({
@@ -997,7 +997,7 @@ async function dashboardNow(): Promise<Schemas['AdminDashboard']> {
       activeDevices30d: active30d,
       devicesByPlatform: { ANDROID: 1510, IOS: 96 },
       webSessions7d: 23,
-      friendships: 1120,
+      friendships: FRIENDSHIPS,
       links: { PRIVATE: 120, PENDING: 4, PUBLISHED: 410, REJECTED: 31, HIDDEN: 9 },
       openCases: cases.total,
       activeAutoSignEntries: sportStatus.activeAutoSignEntries,

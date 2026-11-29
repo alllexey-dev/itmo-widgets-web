@@ -1,5 +1,6 @@
 import { getResponse, http, type RequestHandler } from 'msw';
 import type { AuditEntry } from '../../features/audit/types';
+import type { FriendsGraph } from '../../features/graph/types';
 import type { TeacherPage } from '../../features/reviews/types';
 import type {
   AdminClient,
@@ -17,6 +18,7 @@ import {
   usersBackend,
   type Audited,
 } from '../admin';
+import { graphUserOf, networkOver } from '../graph';
 import { ok } from '../server';
 import { restrictions } from './moderation';
 import { authorAt, AUTHORS, groupOf, POPULATION, STAFF, STUDENTS, type DemoPerson } from './people';
@@ -581,6 +583,39 @@ const details: AdminUserDetail[] = users.map((user, index) => {
   return ordinary(user, index);
 });
 
+// ---------------------------------------------------------------- the friends graph
+
+/**
+ * The friendship network of the demo, invented over the users of the list: classmates of one group
+ * befriend each other first. The one who registered and never came back has nobody. A user's card
+ * counts its friends here, so the graph and the card agree.
+ */
+const circles = new Map(users.map((user) => [user.isu, user.groups[0]?.name ?? '']));
+const invented = networkOver(
+  [...users]
+    .sort((a, b) => a.isu - b.isu)
+    .map((user) => graphUserOf(user.isu, user.name, user.pictureUrl)),
+  (user) => circles.get(user.isu) ?? '',
+);
+const isOfQuiet = (link: { from: number; to: number }) =>
+  link.from === quiet.isu || link.to === quiet.isu;
+const network: FriendsGraph = {
+  users: invented.users,
+  friendships: invented.friendships.filter((link) => !isOfQuiet(link)),
+  requests: invented.requests.filter((link) => !isOfQuiet(link)),
+};
+const friendsOf = new Map<number, number>();
+for (const { from, to } of network.friendships) {
+  friendsOf.set(from, (friendsOf.get(from) ?? 0) + 1);
+  friendsOf.set(to, (friendsOf.get(to) ?? 0) + 1);
+}
+
+/** The friendships of the demo and the people who have one: Статистика counts the same network. */
+export const FRIENDSHIPS = network.friendships.length;
+export const WITH_FRIENDS = friendsOf.size;
+
+const graph = http.get('*/api/admin/friends/graph', () => ok(network));
+
 /** Restrictions in force now, from the moderation demo that keeps them all. */
 function activeRestrictionsOf(isu: number): number {
   return restrictions.filter((item) => item.user.isu === isu && item.active).length;
@@ -599,12 +634,14 @@ const card = http.get('*/api/admin/users/:isu', async ({ params, request }) => {
   const { data } = (await answer.json()) as { data: AdminUserDetail };
   return ok({
     ...data,
+    friendsCount: friendsOf.get(data.user.isu) ?? 0,
     restrictions: restrictions.filter((item) => String(item.user.isu) === params.isu),
   } satisfies AdminUserDetail);
 });
 
 export const handlers: RequestHandler[] = [
   card,
+  graph,
   ...backend.handlers,
   namesTeachers,
   ...auditBackend(auditLog).handlers,

@@ -14,7 +14,9 @@ import { SessionProvider } from './lib/session';
 import { ThemeModeProvider } from './lib/themeMode';
 import { routes as appRoutes } from './routes';
 
-const MESSAGES = { 'ru-RU': ruRU };
+// The Russian catalog of Astryx 0.7.16 has no tooltip for the clear button of a field: without
+// this line it says "Clear".
+const MESSAGES = { 'ru-RU': { ...ruRU, '@astryx.inputClearButton.tooltip': 'Очистить' } };
 
 /**
  * Everything a piece of the cabinet needs around it: the theme in the user's mode, Astryx in

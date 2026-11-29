@@ -9,6 +9,7 @@ import {
   ShieldBan,
   UserCog,
   Users,
+  Waypoints,
   type LucideIcon,
 } from 'lucide-react';
 import type { Access, Section } from './router';
@@ -62,6 +63,7 @@ export const NAV: readonly NavGroup[] = [
     items: [
       { section: 'dashboard', href: '/admin/dashboard', label: 'Статистика', icon: BarChart3 },
       { section: 'users', href: '/admin/users', label: 'Пользователи', icon: UserCog },
+      { section: 'graph', href: '/admin/graph', label: 'Граф друзей', icon: Waypoints },
       { section: 'reviews', href: '/admin/reviews', label: 'Отзывы', icon: MessageSquareText },
       { section: 'system', href: '/admin/system', label: 'Система', icon: Settings },
       { section: 'audit', href: '/admin/audit', label: 'Журнал', icon: History },

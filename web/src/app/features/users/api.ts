@@ -43,6 +43,11 @@ export function caseHref(caseId: string): string {
   return `/admin/moderation?case=${encodeURIComponent(caseId)}`;
 }
 
+/** The user in the friends graph, picked and with their circle in view. */
+export function graphHref(isu: number): string {
+  return `/admin/graph?isu=${isu}`;
+}
+
 /** Everything the audit log says about the user: the changes of their roles and access. */
 export function auditHref(isu: number): string {
   return `/admin/audit?target=user:${isu}`;

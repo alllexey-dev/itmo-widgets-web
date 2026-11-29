@@ -54,7 +54,7 @@ One theme for the whole site, `widgetsTheme` (`src/themes/widgets`), applied by 
 - the heading `ITMO.Widgets` with the app icon links to Главная;
 - groups by role (`src/app/lib/nav.ts`): Моё (header hidden) with Главная, Друзья, Спорт; Модерация
   (moderator) with Очередь, Ограничения; Управление (administrator) with Статистика, Пользователи,
-  Отзывы, Система, Журнал;
+  Граф друзей, Отзывы, Система, Журнал;
 - a `Badge` with a count on Друзья (incoming requests) and Очередь (open cases), nothing when zero;
 - the account item at the bottom (avatar from `pictureUrl`, name, role badge) opens a `DropdownMenu`:
   Профиль и приватность, Устройства, the Оформление radio group, Выйти;
