@@ -1,6 +1,5 @@
 import { api } from '../../api/client';
 import type { Role } from '../../lib/session';
-import type { AdminAgentAccess } from './types';
 
 export const USERS_PATH = '/api/admin/users';
 export const PAGE_SIZE = 20;
@@ -22,11 +21,6 @@ export const MODERATION_PATH = '/api/admin/moderation';
 export function setModerator(isu: number, grant: boolean): Promise<Role[]> {
   const path = `${userPath(isu)}/roles/MODERATOR`;
   return grant ? api.put<Role[]>(path) : api.delete<Role[]>(path);
-}
-
-/** Lets the user connect self-hosted agents, or stops that; connected agents stay either way. */
-export function setAgentAccess(isu: number, enabled: boolean): Promise<AdminAgentAccess> {
-  return api.put<AdminAgentAccess>(`${userPath(isu)}/agent-access`, { enabled });
 }
 
 export function revokeRestriction(id: string): Promise<null> {

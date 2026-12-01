@@ -312,8 +312,9 @@ const summary = (
 /**
  * The year behind the demo, fixed when the module loads: every entry has its time and its values
  * from here on, whatever the visitor changes later. It agrees with the demo as it starts:
- * - the roles and agent access the cards show are the ones granted here and not taken away, and
- *   nobody is named before they registered;
+ * - the roles the cards show are the ones granted here and not taken away, and nobody is named
+ *   before they registered; the agent access entries are from the closed beta of agents, before
+ *   they were opened to everyone;
  * - the entries about Система and Отзывы end at what `system.ts` starts with: the Android version
  *   2.2.1 with the minimum 2.1, saved 9 days ago (iOS and the auto-sign limit were never changed),
  *   the cookie of ISU an administrator replaced 21 days ago, the rules of moderation, and the
@@ -578,7 +579,6 @@ const rich = adminUserDetailOf(timur, {
   friendsCount: 38,
   linksCount: 1204,
   lastSeen: minutesAgo(3),
-  agentAccess: true,
   restrictions: [],
 });
 
@@ -626,7 +626,6 @@ function ordinary(user: AdminUserItem, index: number): AdminUserDetail {
     friendsCount: (index * 7) % 23,
     linksCount: (index * 13) % 40,
     lastSeen: seen,
-    agentAccess: false,
     restrictions: [],
   });
 }

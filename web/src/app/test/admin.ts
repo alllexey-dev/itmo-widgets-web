@@ -260,7 +260,6 @@ export function adminUserDetailOf(
     linksCount: 5,
     restrictions: [userRestrictionOf(user)],
     lastSeen: minutesAgo(15),
-    agentAccess: false,
     ...overrides,
   };
 }
@@ -366,21 +365,6 @@ export function usersBackend(
       if (had !== grant)
         audited(grant ? 'ROLE_GRANTED' : 'ROLE_REVOKED', `user:${isu}`, 'role MODERATOR');
       return ok(roles);
-    }),
-    http.put('*/api/admin/users/:isu/agent-access', async ({ params, request }) => {
-      const body = (await record(request)) as Schemas['AdminAgentAccess'];
-      const isu = String(params.isu);
-      const detail = state.get(isu);
-      if (!detail) return fail(404, 'not_found');
-      if (detail.agentAccess !== body.enabled) {
-        audited(
-          body.enabled ? 'AGENT_ACCESS_GRANTED' : 'AGENT_ACCESS_REVOKED',
-          `user:${isu}`,
-          null,
-        );
-      }
-      state.set(isu, { ...detail, agentAccess: body.enabled });
-      return ok({ enabled: body.enabled } satisfies Schemas['AdminAgentAccess']);
     }),
     http.post('*/api/admin/moderation/restrictions/:id/revoke', async ({ params, request }) => {
       await record(request);

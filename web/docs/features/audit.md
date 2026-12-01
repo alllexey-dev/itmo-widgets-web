@@ -21,7 +21,7 @@ objects and the fields of a change are named as the forms that make them name th
   | Action                                  | Name                                                 |
   | --------------------------------------- | ---------------------------------------------------- |
   | `ROLE_GRANTED`, `ROLE_REVOKED`          | `Выдана роль`, `Снята роль`                          |
-  | `AGENT_ACCESS_GRANTED`, `..._REVOKED`   | `Открыт доступ к агентам`, `Закрыт доступ к агентам` |
+  | `AGENT_ACCESS_GRANTED`, `..._REVOKED`   | `Открыт доступ к агентам`, `Закрыт доступ к агентам` (rows from the closed agent beta) |
   | `MODERATION_SETTINGS_CHANGED`           | `Изменены правила модерации`                         |
   | `SPORT_SETTINGS_CHANGED`                | `Изменён лимит автозаписи`                           |
   | `APP_VERSION_CHANGED`                   | `Изменена версия приложения`                         |
