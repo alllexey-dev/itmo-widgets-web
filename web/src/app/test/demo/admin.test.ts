@@ -111,7 +111,7 @@ describe('the audit log of the demo', () => {
   it('is newest first, the changes of the visitor included', async () => {
     const demo = await freshDemo();
     await demo.changeSettings();
-    await demo.put('/api/admin/users/400005/agent-access', { enabled: true });
+    await demo.put('/api/admin/users/400005/roles/MODERATOR', undefined);
 
     const times = (await demo.log()).map(timeOf);
 
@@ -225,10 +225,10 @@ describe('the audit log of the demo', () => {
     for (const target of teachers) expect(known, target).toContain(target);
   });
 
-  it('grants the roles and the agent access the cards show, to people who had registered', async () => {
+  it('grants the roles the cards show, to people who had registered', async () => {
     const demo = await freshDemo();
     const log = await demo.log();
-    const about = (isu: number, kind: 'ROLE' | 'AGENT_ACCESS') =>
+    const about = (isu: number, kind: 'ROLE') =>
       latest(log, (entry) => entry.target === `user:${isu}` && entry.action.startsWith(kind));
 
     const named = new Set(
@@ -241,9 +241,6 @@ describe('the audit log of the demo', () => {
         expect(card.roles.includes('MODERATOR'), `role of ${isu}`).toBe(
           role.action === 'ROLE_GRANTED',
         );
-      const access = about(isu, 'AGENT_ACCESS');
-      if (access)
-        expect(card.agentAccess, `agents of ${isu}`).toBe(access.action === 'AGENT_ACCESS_GRANTED');
       for (const entry of log.filter((item) => item.target === `user:${isu}`)) {
         expect(timeOf(entry), `${entry.action} of ${isu}`).toBeGreaterThan(
           Date.parse(card.createdAt),

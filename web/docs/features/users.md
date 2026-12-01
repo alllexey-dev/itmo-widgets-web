@@ -58,9 +58,9 @@ when the user has only ended ones or none.
     only after Backend's answer. For an administrator it is on and locked: they can do everything
     already. Afterwards `/api/admin/users` (the list shows roles) and `/api/admin/audit` are
     forgotten.
-  - `Свои агенты` sends `PUT /api/admin/users/{isu}/agent-access {enabled}` at once: the beta of
-    self-hosted agents, which keeps the agents already connected either way. Afterwards the user
-    and `/api/admin/audit` are forgotten.
+  - Self-hosted agents are open to every user, so there is no switch for them. The card neither
+    reads `agentAccess` nor calls `PUT /api/admin/users/{isu}/agent-access`, the deprecated grant
+    of the former closed beta.
 - **Группы**: every group Backend has stored.
 - **Устройства** and **Клиенты** are two records Backend keeps apart, and the same phone is in
   both: as a device it signed in on, and as the app that talks to the server from it. Nothing in
@@ -115,8 +115,8 @@ restrictions and where their panel stands, what the devices and the clients are,
 name, the way back, devices
 (without a reported build, with one, an unknown platform), clients (custom builds, an unknown
 kind, none), every empty panel, granting and taking away the moderator role with the confirmation
-and what it forgets, a cancelled and a refused change, the locked switch of an administrator, agent
-access both ways, revoking a restriction on a wide screen and on a phone, who lifted a restriction
+and what it forgets, a cancelled and a refused change, the locked switch of an administrator and no
+switch for agents, revoking a restriction on a wide screen and on a phone, who lifted a restriction
 (by name, by ISU, right after a revoke), restriction states and links, the link to the user's
 audit entries, an unknown user and a failed load with a retry.
 

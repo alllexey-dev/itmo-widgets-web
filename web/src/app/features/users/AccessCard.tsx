@@ -1,17 +1,16 @@
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
-import { Divider } from '@astryxdesign/core/Divider';
 import { VStack } from '@astryxdesign/core/Stack';
 import { Switch } from '@astryxdesign/core/Switch';
 import { useState } from 'react';
 import { useApiMutation } from '../../lib/data';
 import { Panel } from '../../lib/Panel';
-import { AUDIT_PATH, setAgentAccess, setModerator, userPath, USERS_PATH } from './api';
+import { AUDIT_PATH, setModerator, USERS_PATH } from './api';
 import { subjectOf } from './labels';
 import type { AdminUserDetail } from './types';
 
 /**
- * What the administrator grants the user: the moderator role, behind a confirmation, and the beta
- * of self-hosted agents. Both switches move only after Backend's answer.
+ * What the administrator grants the user: the moderator role, behind a confirmation. The switch
+ * moves only after Backend's answer.
  */
 export function AccessCard({ detail }: { detail: AdminUserDetail }) {
   const { isu } = detail.user;
@@ -30,13 +29,6 @@ export function AccessCard({ detail }: { detail: AdminUserDetail }) {
     failed: 'Не удалось изменить роль',
   });
 
-  const agents = useApiMutation({
-    run: (enabled: boolean) => setAgentAccess(isu, enabled),
-    forgets: [userPath(isu), AUDIT_PATH],
-    done: ({ enabled }) => (enabled ? 'Доступ к агентам открыт' : 'Доступ к агентам закрыт'),
-    failed: 'Не удалось изменить доступ к агентам',
-  });
-
   async function apply() {
     await role.mutateAsync(asked.grant).catch(() => undefined);
     setAsked((current) => ({ ...current, isOpen: false }));
@@ -44,7 +36,7 @@ export function AccessCard({ detail }: { detail: AdminUserDetail }) {
 
   return (
     <Panel title="Доступ">
-      {/* The panel's body is laid out for rows; the switches get the rows' inset. */}
+      {/* The panel's body is laid out for rows; the switch gets the rows' inset. */}
       <VStack gap={4} paddingInline={3} paddingBlockStart={1} paddingBlockEnd={3}>
         <Switch
           label="Модератор"
@@ -57,16 +49,6 @@ export function AccessCard({ detail }: { detail: AdminUserDetail }) {
           isDisabled={admin}
           isLoading={role.isPending}
           onChange={(grant) => setAsked({ grant, isOpen: true })}
-        />
-        <Divider />
-        <Switch
-          label="Свои агенты"
-          description="Может подключать к аккаунту агентов на своём сервере — пока это бета"
-          labelPosition="start"
-          labelSpacing="spread"
-          value={detail.agentAccess}
-          isLoading={agents.isPending}
-          onChange={(next) => agents.mutate(next)}
         />
       </VStack>
       <AlertDialog

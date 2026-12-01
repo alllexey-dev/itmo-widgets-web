@@ -480,38 +480,8 @@ describe('UserPage', () => {
     expect(screen.getByText('Администратор уже может всё')).toBeInTheDocument();
     await userEvent.click(moderator);
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-  });
-
-  it('opens and closes the access to agents at once', async () => {
-    mockSession(userOf(['ADMIN']));
-    const { calls } = mockUsers([oleg]);
-    renderApp('/admin/users/322222');
-    const agents = await screen.findByRole('switch', { name: 'Свои агенты' });
-    expect(agents).not.toBeChecked();
-
-    await userEvent.click(agents);
-
-    expect(await findToast('Доступ к агентам открыт')).toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: 'Свои агенты' })).toBeChecked();
-
-    await userEvent.click(screen.getByRole('switch', { name: 'Свои агенты' }));
-
-    expect(await findToast('Доступ к агентам закрыт')).toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: 'Свои агенты' })).not.toBeChecked();
-    expect(calls).toEqual([
-      {
-        method: 'PUT',
-        path: '/api/admin/users/322222/agent-access',
-        csrf: '1',
-        body: { enabled: true },
-      },
-      {
-        method: 'PUT',
-        path: '/api/admin/users/322222/agent-access',
-        csrf: '1',
-        body: { enabled: false },
-      },
-    ]);
+    // Agents are open to everyone: there is no per-user switch for them.
+    expect(screen.queryByRole('switch', { name: 'Свои агенты' })).not.toBeInTheDocument();
   });
 
   it('revokes an active restriction after confirmation', async () => {
