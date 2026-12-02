@@ -191,7 +191,7 @@ const ru: LandingCopy = {
       },
       {
         title: 'Без рекламы',
-        text: 'Рекламы и сторонней аналитики нет. Аккаунт на сервере можно удалить.',
+        text: 'Рекламы и сервисов аналитики нет. Аккаунт на сервере можно удалить.',
       },
     ],
     policy: 'Политика конфиденциальности',
@@ -315,7 +315,7 @@ const en: LandingCopy = {
       },
       {
         title: 'No ads',
-        text: 'No ads and no third-party analytics. You can delete your server account.',
+        text: 'No ads and no analytics services. You can delete your server account.',
       },
     ],
     policy: 'Privacy policy (in Russian)',
