@@ -17,10 +17,11 @@ export const GOOGLE_PLAY = 'https://play.google.com/store/apps/details?id=dev.al
 /** The App Store record of the iPhone app (`APP_STORE_ID` in the app's `Base.xcconfig`). */
 export const APP_STORE = 'https://apps.apple.com/app/id6838850366';
 /**
- * The iPhone app is not in the App Store yet, so the landing shows no App Store button and
- * TestFlight takes its place as the main iPhone button. `true` brings the App Store button back.
+ * The iPhone app is in the App Store since 2.3.8 (December 2026): the landing and the link pages
+ * show the App Store button, and TestFlight is the secondary iPhone button. `false` hides the
+ * App Store button and makes TestFlight the main one.
  */
-export const IS_IN_APP_STORE: boolean = false;
+export const IS_IN_APP_STORE: boolean = true;
 /**
  * The app is published in Google Play since 2.3.0 (24 November 2026): the landing and the link
  * pages show the Play button. `false` hides it and brings back the "скоро" notes.
