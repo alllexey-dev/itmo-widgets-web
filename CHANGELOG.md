@@ -4,6 +4,7 @@ Dates are production deploys; before 2026-10-02 they are commit dates.
 
 ## Unreleased
 
+- The iPhone app is in the App Store: `IS_IN_APP_STORE` is on. The landing shows the App Store button first and TestFlight as the secondary iPhone button, the iPhone card says beta builds come out in TestFlight, and the link pages (`/u`, `/sport`, `/pair`) offer App Store instead of TestFlight. Goes out when 2.3.8 is live in the store.
 - The new app icon replaces the old one: the favicon, the logo in the header, on the sign-in page, in the cabinet and on the link pages, the preview image of shared links (`web/public/img/favicon.png`, `icon.webp`) and the README.
 - `/delete-account` and the policy describe deleting the account in the app (`Настройки -> Сервер ITMO.Widgets -> Удалить аккаунт ITMO.Widgets`, a fresh ITMO.ID sign-in, immediate deletion, sign-out on the phone) next to the request by Telegram or e-mail, which stays for versions where that row opens the page and for people without the app. The policy date moves to 4 December 2026.
 - Privacy policy and account deletion follow app 2.3.6 and Backend 1.21.0: sport booking attempt reports (what is stored, 30 days, deleted with the account), push notifications on iPhone through FCM and APNs, Firebase on iPhone among the Google libraries, moderation decisions in the push contents, the notification permission on iPhone, the wider daily counters, and "no analytics services" instead of "no third-party analytics" (also on the landing). The policy date moves to 2 December 2026.
