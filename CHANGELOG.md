@@ -4,6 +4,7 @@ Dates are production deploys; before 2026-10-02 they are commit dates.
 
 ## Unreleased
 
+- The policy and `/delete-account` describe birthdays: Backend stores the day and month of the ITMO.ID date of birth without the year, only friends see it and only after the owner chose `Друзья` in `Кто видит -> День рождения`, there is no birthday push, and it is deleted with the account. The policy date moves to 7 December 2026. Goes out before the Backend with birthdays (alllexey-dev/itmo-widgets-backend#88) reaches production.
 - The iPhone app is in the App Store: `IS_IN_APP_STORE` is on. The landing shows the App Store button first and TestFlight as the secondary iPhone button, the iPhone card says beta builds come out in TestFlight, and the link pages (`/u`, `/sport`, `/pair`) offer App Store instead of TestFlight. Goes out when 2.3.8 is live in the store.
 - The new app icon replaces the old one: the favicon, the logo in the header, on the sign-in page, in the cabinet and on the link pages, the preview image of shared links (`web/public/img/favicon.png`, `icon.webp`) and the README.
 - `/delete-account` and the policy describe deleting the account in the app (`Настройки -> Сервер ITMO.Widgets -> Удалить аккаунт ITMO.Widgets`, a fresh ITMO.ID sign-in, immediate deletion, sign-out on the phone) next to the request by Telegram or e-mail, which stays for versions where that row opens the page and for people without the app. The policy date moves to 4 December 2026.
