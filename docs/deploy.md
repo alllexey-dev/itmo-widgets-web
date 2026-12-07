@@ -3,81 +3,71 @@
 Домены обслуживает общий Caddy (`stacks/edge/Caddyfile` в `srvscripts`):
 `/api/*` уходит в бэкенд (`itmowidgets:8080` и `itmowidgets-dev:8080`), все
 остальное - в контейнер сайта (`itmowidgets-web:80` и `itmowidgets-web-dev:80`)
-в сети `web`. Сжатие ответов делает Caddy. Серверные compose-файлы лежат в
-`srvscripts/stacks/itmowidgets-web{,-dev}/`; там же в `docs/architecture.md`
-записывается каждая выкладка. CI (`ci.yml`) только проверяет PR и `main`,
-автоматической выкладки нет. Сначала dev, потом prod той же сборкой.
+в сети `web`. Сжатие ответов делает Caddy.
+
+Оба контейнера запускают один и тот же образ
+`ghcr.io/alllexey-dev/itmo-widgets-web:sha-<12 символов коммита>` из корневого
+`Dockerfile`: nginx с `deploy/site.nginx.conf` и сборкой `web/`. Образ собирает CI,
+на сервер его ставит `platform deploy` (`srvscripts`): скачивает образ, переключает
+контейнер, ждет, пока адреса из `SMOKE_URLS` ответят 200, и при неудаче сам
+возвращает прежний образ. Серверные `compose.yaml` и `deploy.conf` лежат в
+`srvscripts/stacks/itmowidgets-web{,-dev}/`, образ стека записан в `.env`
+(`WEB_IMAGE`) в `/mnt/raid/srv/web/itmowidgets-web{,-dev}/`.
 
 ## Dev - `dev.widgets.alllexey.dev`
 
-Каталог `/mnt/raid/srv/web/itmowidgets-web-dev`: распакованный `git archive`
-этого репозитория и серверный `compose.dev.yml`, который собирает образ
-`itmowidgets-web:dev` из корневого `Dockerfile`.
+Каждый push в `main` запускает `deliver.yml`:
 
-```bash
-SHA=$(git rev-parse --short=7 origin/main)
-DIR=/mnt/raid/srv/web/itmowidgets-web-dev
-ssh alllexey.dev "tar -czf /mnt/raid/backups/archive/itmowidgets-web-dev-$(date +%Y%m%d).tar.gz -C /mnt/raid/srv/web itmowidgets-web-dev"
-ssh alllexey.dev "rm -rf $DIR/web $DIR/deploy $DIR/scripts"
-git archive "$SHA" | ssh alllexey.dev "tar -x -C $DIR"
-ssh alllexey.dev "echo '$(date -u +%FT%TZ) git archive of $SHA' > $DIR/DEPLOYED_FROM"
-ssh alllexey.dev "cd $DIR && docker compose -f compose.dev.yml build --build-arg REVISION=$SHA && docker compose -f compose.dev.yml up -d"
-```
+1. `build`: `scripts/verify.sh full`, сборка образа и публикация в GHCR. Теги
+   неизменяемы: повторный запуск берет уже опубликованный образ.
+2. `deploy-dev`: `platform deploy itmowidgets-web-dev sha-<...>` по ключу, которому
+   на сервере разрешена только эта команда, потом
+   `scripts/check-site.sh https://dev.widgets.alllexey.dev`.
 
-`tar -x` не удаляет файлы, которых больше нет в репозитории, а образ собирается из всего
-каталога `web/`: лишний файл в `web/public/` попадет на сайт, устаревший исходник может
-сломать сборку. Поэтому `web/`, `deploy/` и `scripts/` перед распаковкой удаляются; другие
-удаленные из репозитория файлы и каталоги нужно убрать из каталога руками.
+Смерженный PR оказывается на dev без ручных шагов. PR проверяет `ci.yml`.
 
 ## Prod - `widgets.alllexey.dev`
 
-Каталог `/mnt/raid/srv/web/itmowidgets-web`: контейнер `nginx:alpine` с
-`./site` и `./deploy/site.nginx.conf`, смонтированными с диска. Prod получает
-ровно то, что уже проверено на dev: содержимое сайта (`/usr/share/nginx/html` образа, то
-есть `web/dist`) и конфиг nginx копируются из образа `itmowidgets-web:dev`. На сервере:
+Prod получает ровно тот образ, который уже работает на dev:
 
 ```bash
-cd /mnt/raid/srv/web
-tar -czf /mnt/raid/backups/archive/itmowidgets-web-$(date +%Y%m%d).tar.gz itmowidgets-web
-stage=$(mktemp -d)
-id=$(docker create itmowidgets-web:dev)
-docker cp "$id:/usr/share/nginx/html" "$stage/site"
-docker cp "$id:/etc/nginx/conf.d/default.conf" "$stage/site.nginx.conf"
-docker rm "$id"
-docker run --rm -v "$stage/site:/usr/share/nginx/html:ro" \
-  -v "$stage/site.nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:alpine nginx -t
-cd itmowidgets-web
-rsync -a --delete "$stage/site/" site/
-cp "$stage/site.nginx.conf" deploy/site.nginx.conf
-docker compose up -d --force-recreate
+gh workflow run production.yml --repo alllexey-dev/itmo-widgets-web --ref main
 ```
 
-`--force-recreate` обязателен: при простом reload nginx остается старый
-смонтированный файл конфига. Ревизию запишите в `DEPLOYED_FROM`.
+`production.yml` проверяет, что для этого коммита прошел `deploy-dev`, ждет
+подтверждения владельца в окружении `production`, запускает
+`platform deploy itmowidgets-web sha-<...>` и
+`scripts/check-site.sh https://widgets.alllexey.dev`. Запуск берет вершину `main`
+на момент запуска; повторный запуск того же прогона выкатывает тот же коммит.
+
+Выкладка на prod делается только по просьбе владельца.
 
 ## Проверка после выкладки
 
-На обоих хостах: `/`, `/privacy.html`, `/delete-account`,
-`/.well-known/assetlinks.json` (`application/json`), `/u/<isu>`, `/sport/<id>`, `/pair`,
-`/app` (301 на `/app/`), `/app/`, `/app/login` (QR создается),
-`/api/app/version-info`; в консоли браузера нет ошибок CSP; `platform doctor`
-без изменений. Адреса, заголовки и правила страниц разом проверяет
-`scripts/check-site.sh https://dev.widgets.alllexey.dev`.
+`check-site.sh` в обоих workflow проверяет адреса, заголовки и правила страниц.
+Руками остается: `/app/login` (QR создается), `/api/app/version-info`, в консоли
+браузера нет ошибок CSP; `platform doctor` без изменений.
 
-## Откат
-
-Каталог восстанавливается из архива, сделанного перед выкладкой:
+## История и откат
 
 ```bash
-cd /mnt/raid/srv/web
-mv itmowidgets-web itmowidgets-web.bad
-tar -xzf /mnt/raid/backups/archive/itmowidgets-web-<дата>.tar.gz
-cd itmowidgets-web && docker compose up -d --force-recreate
+ssh alllexey.dev platform history itmowidgets-web       # что и когда выкатывалось
+ssh alllexey.dev platform rollback itmowidgets-web      # вернуть предыдущий образ
 ```
 
-Для dev то же с `itmowidgets-web-dev` и
-`docker compose -f compose.dev.yml up -d --build`. После проверки
-`*.bad` удаляется.
+Для dev то же с `itmowidgets-web-dev`. Откат меняет состояние сервера и делается
+по просьбе владельца. Чтобы вернуть более старую сборку:
+`platform deploy itmowidgets-web sha-<12 символов>` с тегом нужного коммита.
+
+## Доступ CI
+
+- Окружения GitHub `development` и `production` (у `production` обязательное
+  подтверждение владельца, ветка `main`). В каждом секрет `DEPLOY_SSH_KEY`; общая
+  переменная репозитория `DEPLOY_KNOWN_HOSTS`.
+- На сервере ключи записаны в `authorized_keys` с
+  `restrict,command="/usr/local/bin/platform ssh-gate <стек>"`: они могут только
+  `deploy <стек> <тег>` и `status <стек>` своего стека.
+- Пакет GHCR публичный: сервер скачивает образ без входа в реестр.
 
 ## Локальный образ
 

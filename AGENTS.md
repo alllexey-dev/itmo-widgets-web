@@ -16,4 +16,5 @@ changes to public pages, `deploy/` or `Dockerfile` also `scripts/verify.sh site`
 a line in `CHANGELOG.md` under `## Unreleased`.
 
 Never commit or push unless asked. Commit messages: one short line, no body, no AI attribution.
-Deploys happen only on request and follow [docs/deploy.md](docs/deploy.md).
+A push to `main` deploys dev by itself (`deliver.yml`); production is deployed only on request
+([docs/deploy.md](docs/deploy.md)).

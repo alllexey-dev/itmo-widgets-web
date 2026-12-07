@@ -1,0 +1,67 @@
+# Manual production deploy, run from `main`: the image that `deliver` built and put on
+# development for the dispatched commit goes to production after the owner's approval.
+name: production
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Re-runs keep github.sha, so every job works on the commit that was dispatched,
+  # even if main has moved since.
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      checks: read
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Check the branch
+        run: |
+          if [[ $GITHUB_REF != refs/heads/main ]]; then
+            echo "::error::run the production deploy from main"
+            exit 1
+          fi
+
+      # Production takes only what development already runs: the commit's deploy-dev job passed.
+      - name: Check that the commit was delivered
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=deploy-dev" \
+            --jq '[.check_runs[] | select(.conclusion == "success")] | length')
+          if [[ $passed -lt 1 ]]; then
+            echo "::error::deploy-dev has not passed for $GITHUB_SHA; wait for deliver or fix it"
+            exit 1
+          fi
+
+      - id: tag
+        run: echo "tag=sha-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://widgets.alllexey.dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/deploy
+        with:
+          stack: itmowidgets-web
+          tag: ${{ needs.prepare.outputs.tag }}
+          ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
+          known-hosts: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+      - name: Check the deployed site
+        run: scripts/check-site.sh https://widgets.alllexey.dev
