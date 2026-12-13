@@ -1903,6 +1903,65 @@ describe('ModerationPage', () => {
       );
     });
 
+    /** A new link the author showed to everyone although it is for one of [FLOWS]. */
+    function publicCase(): ModerationCase {
+      const target = linkTarget({ id: 'case-1', title: 'Записи лекций' });
+      target.revision.visibility = 'ALL';
+      target.revision.flowId = null;
+      target.revision.flowOptions = FLOWS;
+      return moderationCase({ id: 'case-1', title: 'Записи лекций' }, {}, target);
+    }
+
+    it('lists the options of a public link with none marked', async () => {
+      moderatorOnWideScreen();
+      mockModeration([publicCase()]);
+
+      renderApp('/admin/moderation');
+
+      await openedCase('Математический анализ');
+      const items = within(flows()).getAllByRole('listitem');
+      expect(items.map((item) => item.textContent)).toEqual([
+        'ФИЗ ПИИКТ 3.2',
+        'ФИЗ ПИИКТ 3.2.1',
+        'ФИЗ ПИИКТ 3.2.2',
+      ]);
+      expect(flows()).toHaveTextContent('Автор показал ссылку всем');
+      expect(screen.queryByRole('button', { name: /другого потока/ })).toBeNull();
+    });
+
+    it('narrows a public link to one flow, then shows it as that flow', async () => {
+      moderatorOnWideScreen();
+      const { decisions } = mockModeration([publicCase(), second]);
+      renderApp('/admin/moderation');
+      await openedCase('Математический анализ');
+
+      await userEvent.click(
+        within(flows()).getByRole('button', { name: 'Одобрить для одного потока' }),
+      );
+      const dialog = screen.getByRole('dialog', { name: 'Одобрить для одного потока' });
+      const submit = within(dialog).getByRole('button', { name: 'Одобрить' });
+      // Nothing is picked for a public link: every flow narrows it.
+      expect(submit).toHaveAttribute('aria-disabled', 'true');
+      await choose(dialog, 'Поток', 'ФИЗ ПИИКТ 3.2.1');
+      await userEvent.click(submit);
+
+      expect(await findToast('Ссылка одобрена для потока ФИЗ ПИИКТ 3.2.1')).toBeInTheDocument();
+      expect(decisions.map((decision) => decision.body)).toEqual([
+        { action: 'APPROVE', flowId: 3201 },
+      ]);
+
+      await openedCase('Физика');
+      await userEvent.click(screen.getByRole('radio', { name: 'Решённые' }));
+      expect(await openedCase('Математический анализ')).toBeInTheDocument();
+      expect(within(detail()).getByRole('region', { name: 'Решения' })).toHaveTextContent(
+        'Одобрено для потока ФИЗ ПИИКТ 3.2.1',
+      );
+      expect(within(detail()).getByRole('region', { name: 'Ссылка' })).toHaveTextContent(
+        'ФИЗ ПИИКТ 3.2.1',
+      );
+      expect(within(flows()).getAllByRole('listitem')[1]).toHaveTextContent('Сейчас');
+    });
+
     it('lists the flows of a closed case without offering to move it', async () => {
       moderatorOnWideScreen();
       const item = flowCase();

@@ -306,6 +306,12 @@ export function visibilityLabel(visibility: LinkVisibility, audienceLabel: strin
   }
 }
 
+/** The button and dialog title: moving a FLOW link to another flow, or narrowing an ALL one. */
+export const FLOW_ACTION = {
+  move: 'Одобрить для другого потока',
+  narrow: 'Одобрить для одного потока',
+} as const;
+
 /**
  * The name of a flow of a link: what students see when it is the link's flow, else its name among
  * the revision's flow options; null when neither knows it.

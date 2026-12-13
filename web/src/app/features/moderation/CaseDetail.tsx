@@ -43,6 +43,7 @@ import {
 import {
   CASE_STATUSES,
   doneText,
+  FLOW_ACTION,
   flowLabelOf,
   OUTCOME_COLORS,
   periodLabel,
@@ -459,11 +460,19 @@ export function CaseDetail({
                           action={
                             canMoveFlow ? (
                               <Button
-                                label="Одобрить для другого потока"
+                                label={
+                                  link.revision.flowId === null
+                                    ? FLOW_ACTION.narrow
+                                    : FLOW_ACTION.move
+                                }
                                 icon={<ArrowRightLeft size={16} />}
                                 variant="ghost"
                                 size="sm"
-                                tooltip="Ссылку увидят студенты другого потока из этого списка. Заявка закроется."
+                                tooltip={
+                                  link.revision.flowId === null
+                                    ? 'Ссылку увидят только студенты одного потока из этого списка, а не все. Заявка закроется.'
+                                    : 'Ссылку увидят студенты другого потока из этого списка. Заявка закроется.'
+                                }
                                 isDisabled={pending}
                                 onClick={() => setDialog('flow')}
                               />
