@@ -97,9 +97,10 @@ export function LinkPreview({ target, hasKeys }: { target: SubjectLinkTarget; ha
 }
 
 /**
- * The flows the author could show a FLOW link to, in the order the author's picker listed them,
- * with the link's flow marked.
- * `action` is what a moderator can do with them: approve the link for another one.
+ * The flows the author could show a FLOW or ALL link to, in the order the author's picker listed
+ * them, with the link's flow marked; an ALL link has none.
+ * `action` is what a moderator can do with them: approve the link for another one, or for one of
+ * them instead of everyone.
  */
 export function LinkFlows({
   options,
@@ -112,7 +113,11 @@ export function LinkFlows({
 }) {
   return (
     <Section title="Потоки на выбор" count={options.length}>
-      <p className="mod-muted mod-empty">Из них автор выбирал, кому показать ссылку.</p>
+      <p className="mod-muted mod-empty">
+        {current === null
+          ? 'Автор показал ссылку всем, но мог выбрать один из этих потоков.'
+          : 'Из них автор выбирал, кому показать ссылку.'}
+      </p>
       <ul className="mod-flows">
         {options.map((option) => (
           <li key={option.flowId}>

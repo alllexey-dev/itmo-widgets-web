@@ -41,17 +41,19 @@ queue. `ModerationPage` shows the queue and the open case.
   the title (the link's subject, or the teacher's name as in the row, `ИСУ <teacher>` when nobody
   knows it) over what it is (`Ссылка · 2026/27, осень`,
   `Отзыв о преподавателе · ИСУ <teacher> · <subject>`, with `имя не найдено` in place of the ISU
-  when the title is the ISU); the decisions; the preview; the flows of a FLOW link; the changes; the
+  when the title is the ISU); the decisions; the preview; the flows of a FLOW or ALL link; the changes; the
   author; the reports; the history of decisions.
   - Link preview (`LinkPreview`): category, title, the address with the host standing out,
     `Открыть` (a new tab), who sees it, the revision number and time, the rating, `Скрыта`. The name
     of a flow is the link's `audienceLabel` for the link's flow, else its label among the revision's
     `flowOptions` (`flowLabelOf`).
-  - Flows (`LinkFlows`, `Потоки на выбор`), for a FLOW link whose revision has `flowOptions`: the
-    flows the author could pick from, in the order the author's picker listed them, the revision's flow
-    (the author's pick, or the one a moderator approved it for) marked `Сейчас`. An open case that offers `Одобрить` / `Оставить` has
-    `Одобрить для другого потока` here (see [Decisions](#decisions)). Without the list (`null`, or no
-    field from an older Backend; an older app sends none) there is no section and no flow change.
+  - Flows (`LinkFlows`, `Потоки на выбор`), for a FLOW or ALL link whose revision has `flowOptions`:
+    the flows the author could pick from, in the order the author's picker listed them, the revision's
+    flow (the author's pick, or the one a moderator approved it for) marked `Сейчас`; an ALL link has
+    none marked and says the author showed it to everyone. An open case that offers `Одобрить` /
+    `Оставить` has `Одобрить для другого потока` here, `Одобрить для одного потока` for an ALL link
+    (see [Decisions](#decisions)). Without the list (`null`, or no field from an older Backend; an
+    older app sends none) there is no section and no flow change.
   - Review preview (`ReviewPreview`): `Анонимно` / `С именем`, the ISU check (`Преподавал у автора`,
     `Занятий у автора не найдено`, `Сверка с ИСУ идёт`, each explained in a tooltip: the check
     never decides the case; a review verified because the teacher has a lesson in the sport catalog,
@@ -114,7 +116,7 @@ request: `Ссылка оставлена как есть` for `Оставить
 | `Скрыть`                                                          | `HIDE`             | -                                                              |
 | `Вернуть`                                                         | `RESTORE`          | -                                                              |
 | `Отклонить жалобы`                                                | `DISMISS`          | -                                                              |
-| `Одобрить для другого потока` (flows section)                     | `APPROVE`          | another flow of `flowOptions`, an optional note                |
+| `Одобрить для другого потока` / `... одного потока` (flows)       | `APPROVE`          | another flow of `flowOptions`, an optional note                |
 | `Ограничить` (author section)                                     | `RESTRICT_USER`    | what to forbid, the term (1 to 90 days or forever), a reason   |
 | `Скрыть все ссылки автора` / `... отзывы автора` (author section) | `HIDE_ALL_BY_USER` | the author's name, typed in any case                           |
 
@@ -129,6 +131,10 @@ request: `Ссылка оставлена как есть` for `Оставить
   and sends no `flowId`. It sends `{action: "APPROVE", flowId, note?}`; Backend shows the link to
   that flow instead, and an undo puts the flow back too. The toast names the flow
   (`Ссылка одобрена для потока ...`, `оставлена` for an approved revision). It has no key.
+- An ALL link whose revision lists `flowOptions` has the same action as `Одобрить для одного
+  потока`: the dialog starts with no flow picked, and the same request narrows the link to that
+  flow, so Backend makes it a FLOW link and only that flow sees it; an undo makes it public again.
+  The plain `Одобрить` still shows it to everyone.
 - The restrict dialog warns when the author already has an active restriction of the chosen kind, or
   of every kind: Backend adds the new one next to it.
 - Hiding everything by an author (Backend `hideAllBy`) hides what they have published and rejects

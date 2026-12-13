@@ -4,6 +4,7 @@ Dates are production deploys; before 2026-10-02 they are commit dates.
 
 ## Unreleased
 
+- Модерация: a public link whose revision lists the author's flows shows `Потоки на выбор` too, with no flow marked, and `Одобрить для одного потока` narrows it to one of them: only that flow sees it, an undo makes it public again. Needs Backend that takes `flowId` for an ALL revision (alllexey-dev/itmo-widgets-backend, subject-links narrowing); an older Backend answers 400 and nothing changes.
 - The policy and `/delete-account` describe birthdays: Backend stores the day and month of the ITMO.ID date of birth without the year, only friends see it and only after the owner chose `Друзья` in `Кто видит -> День рождения`, there is no birthday push, and it is deleted with the account. The policy date moves to 7 December 2026. Goes out before the Backend with birthdays (alllexey-dev/itmo-widgets-backend#88) reaches production.
 - The iPhone app is in the App Store: `IS_IN_APP_STORE` is on. The landing shows the App Store button first and TestFlight as the secondary iPhone button, the iPhone card says beta builds come out in TestFlight, and the link pages (`/u`, `/sport`, `/pair`) offer App Store instead of TestFlight. Goes out when 2.3.8 is live in the store.
 - The new app icon replaces the old one: the favicon, the logo in the header, on the sign-in page, in the cabinet and on the link pages, the preview image of shared links (`web/public/img/favicon.png`, `icon.webp`) and the README.

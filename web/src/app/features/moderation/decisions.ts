@@ -40,19 +40,21 @@ export function hasApprovedVersion(target: CaseTarget): boolean {
 }
 
 /**
- * The flows the author could show a FLOW link to, as the revision lists them; null for any other
- * target and for a revision without the list (an older app or Backend).
+ * The flows the author could show a FLOW or ALL link to, as the revision lists them; null for any
+ * other target and for a revision without the list (an older app or Backend).
  */
 export function flowOptionsOf(target: CaseTarget): LinkAudience[] | null {
   if (target.targetType !== 'SUBJECT_RESOURCE') return null;
   const { visibility, flowOptions } = target.revision;
-  return visibility === 'FLOW' && flowOptions && flowOptions.length > 0 ? flowOptions : null;
+  const narrowable = visibility === 'FLOW' || visibility === 'ALL';
+  return narrowable && flowOptions && flowOptions.length > 0 ? flowOptions : null;
 }
 
 /**
- * Whether an approval may move the link to another of its flow options: Backend takes `flowId` with
- * an `APPROVE` of a FLOW revision that has the list, so the case must offer approving and the list
- * must name some other flow.
+ * Whether an approval may show the link to another of its flow options: Backend takes `flowId` with
+ * an `APPROVE` of a FLOW revision that has the list (another flow) or of an ALL one (narrowed to
+ * that flow), so the case must offer approving and the list must name a flow the link is not
+ * shown to already.
  */
 export function canApproveForAnotherFlow(target: CaseTarget, options: DecisionOption[]): boolean {
   if (target.targetType !== 'SUBJECT_RESOURCE') return false;

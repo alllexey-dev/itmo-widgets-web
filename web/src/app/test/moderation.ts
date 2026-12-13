@@ -343,8 +343,8 @@ function linkStatus(
 /**
  * What a decision does to the thing the case is about, the way Backend applies it: approving
  * touches only a revision that waits, and neither approving nor rejecting shows what is hidden. An
- * approval with [flowId] moves the link revision to that flow, and the link with it when the
- * revision is what students see.
+ * approval with [flowId] moves the link revision to that flow (an ALL one becomes FLOW), and the
+ * link with it when the revision is what students see.
  */
 function decidedTarget(
   target: ModerationCase['target'],
@@ -377,7 +377,10 @@ function decidedTarget(
     }
   }
   const { link } = target;
-  const revision = flowId === undefined ? target.revision : { ...target.revision, flowId };
+  const revision =
+    flowId === undefined
+      ? target.revision
+      : { ...target.revision, flowId, visibility: 'FLOW' as const };
   const audienceLabel =
     revision.flowOptions?.find((option) => option.flowId === revision.flowId)?.label ??
     (revision.flowId === link.flowId ? link.audienceLabel : null);
@@ -389,7 +392,7 @@ function decidedTarget(
         return {
           ...target,
           revision,
-          link: { ...link, flowId: revision.flowId, audienceLabel },
+          link: { ...link, visibility: revision.visibility, flowId: revision.flowId, audienceLabel },
         };
       }
       return {
@@ -464,14 +467,16 @@ function hiddenByAuthorSweep(target: Target): Target {
 }
 
 /**
- * Whether Backend takes the `flowId` of a decision: only with an `APPROVE` of a FLOW link revision
- * that lists flow options, and only one of them. Anything else is 400 `invalid_request_data`.
+ * Whether Backend takes the `flowId` of a decision: only with an `APPROVE` of a FLOW or ALL link
+ * revision that lists flow options, and only one of them. Anything else is 400
+ * `invalid_request_data`.
  */
 function isValidFlow(target: Target | null, body: DecisionRequest): boolean {
   if (body.flowId === undefined || body.flowId === null) return true;
   if (body.action !== 'APPROVE' || target?.targetType !== 'SUBJECT_RESOURCE') return false;
   const { visibility, flowOptions } = target.revision;
-  return visibility === 'FLOW' && (flowOptions ?? []).some((o) => o.flowId === body.flowId);
+  const narrowable = visibility === 'FLOW' || visibility === 'ALL';
+  return narrowable && (flowOptions ?? []).some((o) => o.flowId === body.flowId);
 }
 
 /**

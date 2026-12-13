@@ -220,6 +220,22 @@ function editedLink(): ModerationCase {
   return moderationCase(seed, { openedAt: minutesAgo(12) }, target);
 }
 
+/** A score sheet of one group sent to everyone: a moderator may narrow it to that group's flow. */
+function publicGroupSheet(): ModerationCase {
+  const seed = {
+    id: 'demo-link-public-sheet',
+    title: 'Баллы группы P3212',
+    url: 'https://docs.google.com/spreadsheets/d/1dEmOgRoUpShEeT/edit#gid=0',
+    subjectName: 'Физика',
+    ...author(3),
+  };
+  const target = linkTarget(seed);
+  target.revision.visibility = 'ALL';
+  target.revision.flowId = null;
+  target.revision.flowOptions = flowsOf('ФИЗ ПИИКТ', 7301, '3.2', ['3.2.1', '3.2.2']);
+  return moderationCase(seed, { openedAt: minutesAgo(7) }, target);
+}
+
 function reportedChat(): ModerationCase {
   const seed = {
     id: 'demo-link-reports',
@@ -752,6 +768,7 @@ function withdrawn(): ModerationCase[] {
 const cases: ModerationCase[] = [
   newReview(),
   editedLink(),
+  publicGroupSheet(),
   editedReview(),
   untitledLongLink(),
   reportedReview(),

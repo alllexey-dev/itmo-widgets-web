@@ -11,7 +11,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { ToggleButton, ToggleButtonGroup } from '@astryxdesign/core/ToggleButton';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { formatDate } from '../../lib/format';
-import { CAPABILITIES } from './labels';
+import { CAPABILITIES, FLOW_ACTION } from './labels';
 import type {
   DecisionRequest,
   LinkAudience,
@@ -296,9 +296,9 @@ export function HideAllDialog({
 }
 
 /**
- * Approving a FLOW link for another of the flows its author could pick from. The link's flow is
- * chosen at first and cannot be sent: approving for it is the plain `Одобрить`. The note is
- * optional and stays in the case's history.
+ * Approving a FLOW link for another of the flows its author could pick from, or an ALL link for one
+ * of them only ([current] is null then). The link's flow is chosen at first and cannot be sent:
+ * approving for it is the plain `Одобрить`. The note is optional and stays in the case's history.
  */
 export function FlowDialog({
   options,
@@ -309,10 +309,15 @@ export function FlowDialog({
   const [note, setNote] = useState('');
   const trimmed = note.trim();
   const chosen = options.find((option) => String(option.flowId) === flow);
+  const narrowing = current === null;
   return (
     <FormDialog
-      title="Одобрить для другого потока"
-      text="Ссылку увидят студенты выбранного потока вместо того, что выбрал автор. Заявка закроется."
+      title={narrowing ? FLOW_ACTION.narrow : FLOW_ACTION.move}
+      text={
+        narrowing
+          ? 'Ссылку увидят только студенты выбранного потока, а не все. Заявка закроется.'
+          : 'Ссылку увидят студенты выбранного потока вместо того, что выбрал автор. Заявка закроется.'
+      }
       submitLabel="Одобрить"
       isValid={chosen !== undefined && chosen.flowId !== current && trimmed.length <= NOTE_LIMIT}
       isSaving={dialog.isSaving}
