@@ -453,10 +453,10 @@ export function CaseDetail({
                       ) : (
                         <ReviewPreview target={target} />
                       )}
-                      {link && flows ? (
+                      {link ? (
                         <LinkFlows
                           options={flows}
-                          current={link.revision.flowId}
+                          revision={link.revision}
                           action={
                             canMoveFlow ? (
                               <Button
@@ -563,6 +563,7 @@ export function CaseDetail({
         <FlowDialog
           options={flows}
           current={link.revision.flowId}
+          match={link.revision.match}
           isSaving={pending}
           onSubmit={approveForFlow}
           onClose={() => setDialog(null)}

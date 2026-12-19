@@ -15,7 +15,7 @@ import {
 import { findToast, renderApp } from '../../test/render';
 import { mockScreenWidth } from '../../test/screen';
 import { fail, mockSession, server, userOf } from '../../test/server';
-import type { ModerationCase, SubjectLinkTarget } from './types';
+import type { LinkMatchOption, ModerationCase, SubjectLinkTarget } from './types';
 
 const first = moderationCase({ id: 'case-1', title: 'Баллы по матанализу' });
 const second = moderationCase({
@@ -1868,9 +1868,9 @@ describe('ModerationPage', () => {
       expect(decisions[0]?.body).toEqual({ action: 'APPROVE', flowId: 3202 });
     });
 
-    it('keeps the plain approval one click, without a flow', async () => {
+    it('keeps plain approval one click, without applying a suggested flow', async () => {
       moderatorOnWideScreen();
-      const { decisions } = mockModeration([flowCase()]);
+      const { decisions } = mockModeration([withMatch(flowCase(), [suggested])]);
       renderApp('/admin/moderation');
       await openedCase('Математический анализ');
 
@@ -1912,9 +1912,156 @@ describe('ModerationPage', () => {
       return moderationCase({ id: 'case-1', title: 'Записи лекций' }, {}, target);
     }
 
-    it('lists the options of a public link with none marked', async () => {
+    const suggested: LinkMatchOption = {
+      flowId: 3202,
+      sheetPeople: 36,
+      matched: 34,
+      audienceSize: 41,
+      level: 'STRONG',
+      reason: null,
+      suggested: true,
+      tie: false,
+    };
+
+    function withMatch(item: ModerationCase, match: LinkMatchOption[] | null) {
+      if (item.target?.targetType !== 'SUBJECT_RESOURCE') throw new Error('Expected a link');
+      item.target.revision.match = match;
+      return item;
+    }
+
+    it('matches by flow id, shows the saved counts and lets the moderator override the suggestion', async () => {
       moderatorOnWideScreen();
-      mockModeration([publicCase()]);
+      const { decisions } = mockModeration([
+        withMatch(publicCase(), [
+          { ...suggested, tie: true },
+          { ...suggested, flowId: null, level: 'PARTIAL', audienceSize: 105, suggested: false },
+          { ...suggested, flowId: 3200, level: 'NONE', matched: 0, suggested: false },
+        ]),
+      ]);
+      renderApp('/admin/moderation');
+      await openedCase('Математический анализ');
+
+      const section = flows();
+      const rows = within(section).getAllByRole('listitem');
+      expect(rows[0]).toHaveTextContent('Все потоки');
+      expect(rows[0]).toHaveTextContent('Частично');
+      expect(rows[0]).toHaveTextContent('около 105');
+      expect(rows[1]).toHaveTextContent('Не похоже');
+      expect(rows[1]).toHaveTextContent('Совпадений: 0');
+      expect(rows[2]).not.toHaveTextContent('Совпадений');
+      expect(rows[3]).toHaveTextContent('ФИЗ ПИИКТ 3.2.2');
+      expect(rows[3]).toHaveTextContent('Подходит');
+      expect(section).toHaveTextContent('В таблице 36 человек');
+      expect(rows[3]).toHaveTextContent('Совпадений: 34');
+      expect(rows[3]).toHaveTextContent('В потоке: 41');
+      expect(rows[3]).toHaveTextContent('одинаковый состав');
+      expect(rows[3]).toHaveTextContent('Рекомендуем');
+
+      await userEvent.click(
+        within(section).getByRole('button', { name: 'Одобрить для одного потока' }),
+      );
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).getByRole('combobox', { name: 'Поток' })).toHaveTextContent(
+        'ФИЗ ПИИКТ 3.2.2',
+      );
+      expect(decisions).toEqual([]);
+      await choose(dialog, 'Поток', 'ФИЗ ПИИКТ 3.2');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Одобрить' }));
+      await findToast('Ссылка одобрена для потока ФИЗ ПИИКТ 3.2');
+      expect(decisions[0]?.body).toEqual({ action: 'APPROVE', flowId: 3200 });
+    });
+
+    it('preselects another flow for a FLOW link and submits it only on confirmation', async () => {
+      moderatorOnWideScreen();
+      const { decisions } = mockModeration([withMatch(flowCase(), [suggested])]);
+      renderApp('/admin/moderation');
+      await openedCase('Математический анализ');
+      await userEvent.click(
+        within(flows()).getByRole('button', { name: 'Одобрить для другого потока' }),
+      );
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).getByRole('combobox', { name: 'Поток' })).toHaveTextContent(
+        'ФИЗ ПИИКТ 3.2.2',
+      );
+      expect(decisions).toEqual([]);
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Одобрить' }));
+      await findToast('Ссылка одобрена для потока ФИЗ ПИИКТ 3.2.2');
+      expect(decisions[0]?.body).toEqual({ action: 'APPROVE', flowId: 3202 });
+    });
+
+    it('explains unavailable comparisons without inventing counts or exposing a server code', async () => {
+      moderatorOnWideScreen();
+      const unknown: LinkMatchOption = {
+        ...suggested,
+        level: 'UNKNOWN',
+        sheetPeople: null,
+        matched: null,
+        audienceSize: null,
+        reason: 'PRIVATE',
+        suggested: false,
+      };
+      mockModeration([
+        withMatch(publicCase(), [unknown, { ...unknown, flowId: 3201, reason: 'NEW_CODE' }]),
+      ]);
+      renderApp('/admin/moderation');
+      await openedCase('Математический анализ');
+      expect(flows()).toHaveTextContent('Нет доступа к таблице');
+      expect(flows()).toHaveTextContent('Не удалось сверить таблицу');
+      expect(flows()).not.toHaveTextContent(/NEW_CODE|PRIVATE|Совпадений: 0|В таблице 0/);
+    });
+
+    it.each([null, 9999])(
+      'never preselects ALL or a flow missing from the author options (%s)',
+      async (flowId) => {
+        moderatorOnWideScreen();
+        mockModeration([withMatch(publicCase(), [{ ...suggested, flowId }])]);
+        renderApp('/admin/moderation');
+        await openedCase('Математический анализ');
+        await userEvent.click(
+          within(flows()).getByRole('button', { name: 'Одобрить для одного потока' }),
+        );
+        const dialog = screen.getByRole('dialog');
+        expect(within(dialog).getByRole('button', { name: 'Одобрить' })).toHaveAttribute(
+          'aria-disabled',
+          'true',
+        );
+        await userEvent.click(within(dialog).getByRole('combobox', { name: 'Поток' }));
+        expect(await screen.findAllByRole('option')).toHaveLength(FLOWS.length);
+      },
+    );
+
+    it('keeps approval disabled when the suggestion is the current flow', async () => {
+      moderatorOnWideScreen();
+      mockModeration([withMatch(flowCase(), [{ ...suggested, flowId: 3201 }])]);
+      renderApp('/admin/moderation');
+      await openedCase('Математический анализ');
+      await userEvent.click(
+        within(flows()).getByRole('button', { name: 'Одобрить для другого потока' }),
+      );
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).getByRole('combobox', { name: 'Поток' })).toHaveTextContent(
+        'ФИЗ ПИИКТ 3.2.1',
+      );
+      expect(within(dialog).getByRole('button', { name: 'Одобрить' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+    });
+
+    it('shows a stored comparison without granting new options to an older revision', async () => {
+      moderatorOnWideScreen();
+      mockModeration([withMatch(flowCase(null), [suggested])]);
+      renderApp('/admin/moderation');
+      await openedCase('Математический анализ');
+      const section = within(detail()).getByRole('region', { name: 'Сверка с таблицей' });
+      expect(section).toHaveTextContent('Поток № 3202');
+      expect(section).toHaveTextContent('Совпадений: 34');
+      expect(screen.queryByRole('button', { name: 'Одобрить для другого потока' })).toBeNull();
+    });
+
+    it('lists the options of a public link with none marked when match is null', async () => {
+      moderatorOnWideScreen();
+      mockModeration([withMatch(publicCase(), null)]);
 
       renderApp('/admin/moderation');
 

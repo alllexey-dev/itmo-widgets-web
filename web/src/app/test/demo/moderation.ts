@@ -233,6 +233,48 @@ function publicGroupSheet(): ModerationCase {
   target.revision.visibility = 'ALL';
   target.revision.flowId = null;
   target.revision.flowOptions = flowsOf('ФИЗ ПИИКТ', 7301, '3.2', ['3.2.1', '3.2.2']);
+  target.revision.match = [
+    {
+      flowId: null,
+      audienceSize: 106,
+      sheetPeople: 25,
+      matched: 24,
+      level: 'PARTIAL',
+      reason: null,
+      suggested: false,
+      tie: false,
+    },
+    {
+      flowId: 7301,
+      audienceSize: 54,
+      sheetPeople: 25,
+      matched: 24,
+      level: 'PARTIAL',
+      reason: null,
+      suggested: false,
+      tie: false,
+    },
+    {
+      flowId: 7302,
+      audienceSize: 26,
+      sheetPeople: 25,
+      matched: 0,
+      level: 'NONE',
+      reason: null,
+      suggested: false,
+      tie: false,
+    },
+    {
+      flowId: 7303,
+      audienceSize: 28,
+      sheetPeople: 25,
+      matched: 24,
+      level: 'STRONG',
+      reason: null,
+      suggested: true,
+      tie: false,
+    },
+  ];
   return moderationCase(seed, { openedAt: minutesAgo(7) }, target);
 }
 

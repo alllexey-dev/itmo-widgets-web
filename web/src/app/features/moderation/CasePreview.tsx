@@ -1,20 +1,28 @@
 import { Button } from '@astryxdesign/core/Button';
+import { HStack, VStack } from '@astryxdesign/core/Stack';
+import { Text } from '@astryxdesign/core/Text';
 import { Token } from '@astryxdesign/core/Token';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { BadgeCheck, Check, ExternalLink, EyeOff, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { formatDateTime, formatRelative } from '../../lib/format';
+import { counted, formatDateTime, formatRelative } from '../../lib/format';
 import {
   CATEGORIES,
   flowLabelOf,
   hostOf,
+  matchLabel,
   scoreText,
   SPORT_VERIFICATION,
   VERIFICATION,
   visibilityLabel,
 } from './labels';
 import { Section } from './Section';
-import type { LinkAudience, SubjectLinkTarget, TeacherReviewTarget } from './types';
+import type {
+  LinkAudience,
+  SubjectLinkRevision,
+  SubjectLinkTarget,
+  TeacherReviewTarget,
+} from './types';
 
 /** A short label over its value; a row of them wraps into as many columns as fit. */
 export function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -96,37 +104,62 @@ export function LinkPreview({ target, hasKeys }: { target: SubjectLinkTarget; ha
   );
 }
 
-/**
- * The flows the author could show a FLOW or ALL link to, in the order the author's picker listed
- * them, with the link's flow marked; an ALL link has none.
- * `action` is what a moderator can do with them: approve the link for another one, or for one of
- * them instead of everyone.
- */
+/** Show the original choices in order. A match for an extra flow is evidence, not a new choice. */
 export function LinkFlows({
   options,
-  current,
+  revision,
   action,
 }: {
-  options: LinkAudience[];
-  current: number | null;
+  options: LinkAudience[] | null;
+  revision: SubjectLinkRevision;
   action?: ReactNode;
 }) {
+  const { match, flowId: current, visibility } = revision;
+  if (visibility !== 'FLOW' && visibility !== 'ALL') return null;
+  if (!options && !match?.length) return null;
+  const byId = new Map(match?.map((row) => [row.flowId, row]));
+  const people = match?.find((row) => row.sheetPeople != null)?.sheetPeople;
+  const rows = [
+    ...(byId.has(null) ? [{ flowId: null, label: 'Все потоки', extra: false }] : []),
+    ...(options ?? []).map(({ flowId, label }) => ({ flowId, label, extra: false })),
+    ...(match ?? [])
+      .filter(({ flowId }) => flowId !== null && !options?.some((o) => o.flowId === flowId))
+      .map(({ flowId }) => ({ flowId, label: `Поток № ${flowId}`, extra: true })),
+  ];
+
   return (
-    <Section title="Потоки на выбор" count={options.length}>
-      <p className="mod-muted mod-empty">
-        {current === null
-          ? 'Автор показал ссылку всем, но мог выбрать один из этих потоков.'
-          : 'Из них автор выбирал, кому показать ссылку.'}
-      </p>
-      <ul className="mod-flows">
-        {options.map((option) => (
-          <li key={option.flowId}>
-            <span>{option.label}</span>
-            {option.flowId === current ? (
-              <Token label="Сейчас" color="blue" size="sm" icon={<Check size={14} />} />
-            ) : null}
-          </li>
-        ))}
+    <Section title={options ? 'Потоки на выбор' : 'Сверка с таблицей'} count={options?.length}>
+      {options ? (
+        <p className="mod-muted mod-empty">
+          {current === null
+            ? 'Автор показал ссылку всем, но мог выбрать один из этих потоков.'
+            : 'Из них автор выбирал, кому показать ссылку.'}
+        </p>
+      ) : null}
+      {people != null ? (
+        <Text type="label">В таблице {counted(people, ['человек', 'человека', 'человек'])}</Text>
+      ) : null}
+      <ul className="mod-flows" data-matched={byId.size > 0}>
+        {rows.map(({ flowId, label, extra }) => {
+          const saved = byId.get(flowId);
+          const verdict = saved && matchLabel(saved);
+          return (
+            <li key={flowId ?? 'all'}>
+              <VStack gap={1}>
+                <HStack gap={2} vAlign="center" wrap="wrap">
+                  <Text>{label}</Text>
+                  {flowId === current ? (
+                    <Token label="Сейчас" color="blue" size="sm" icon={<Check size={14} />} />
+                  ) : null}
+                  {verdict ? <Token label={verdict.label} color={verdict.color} size="sm" /> : null}
+                  {saved?.suggested ? <Text type="label">Рекомендуем</Text> : null}
+                  {extra && options ? <Text type="supporting">Нет в списке автора</Text> : null}
+                </HStack>
+                {verdict?.details ? <Text type="supporting">{verdict.details}</Text> : null}
+              </VStack>
+            </li>
+          );
+        })}
       </ul>
       {action ? <div className="mod-flows-actions">{action}</div> : null}
     </Section>

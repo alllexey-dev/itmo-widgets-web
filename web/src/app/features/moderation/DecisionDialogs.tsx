@@ -11,10 +11,11 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { ToggleButton, ToggleButtonGroup } from '@astryxdesign/core/ToggleButton';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { formatDate } from '../../lib/format';
-import { CAPABILITIES, FLOW_ACTION } from './labels';
+import { CAPABILITIES, FLOW_ACTION, matchLabel } from './labels';
 import type {
   DecisionRequest,
   LinkAudience,
+  SubjectLinkRevision,
   RestrictionCapability,
   UserRestriction,
 } from './types';
@@ -297,19 +298,29 @@ export function HideAllDialog({
 
 /**
  * Approving a FLOW link for another of the flows its author could pick from, or an ALL link for one
- * of them only ([current] is null then). The link's flow is chosen at first and cannot be sent:
- * approving for it is the plain `Одобрить`. The note is optional and stays in the case's history.
+ * of them only ([current] is null then). The suggestion can only seed the picker, never approve the
+ * link or override an edit. Approving for the current flow is still the plain `Одобрить`.
  */
 export function FlowDialog({
   options,
   current,
+  match,
   ...dialog
-}: DecisionDialogProps & { options: LinkAudience[]; current: number | null }) {
-  const [flow, setFlow] = useState(String(current ?? ''));
+}: DecisionDialogProps & {
+  options: LinkAudience[];
+  current: number | null;
+  match: SubjectLinkRevision['match'];
+}) {
+  const suggested = match?.find(
+    (row) => row.suggested && row.flowId !== null && options.some((o) => o.flowId === row.flowId),
+  );
+  const [flow, setFlow] = useState(String(suggested?.flowId ?? current ?? ''));
   const [note, setNote] = useState('');
   const trimmed = note.trim();
   const chosen = options.find((option) => String(option.flowId) === flow);
   const narrowing = current === null;
+  const saved = match?.find((row) => row.flowId === chosen?.flowId);
+  const verdict = saved && matchLabel(saved);
   return (
     <FormDialog
       title={narrowing ? FLOW_ACTION.narrow : FLOW_ACTION.move}
@@ -336,13 +347,25 @@ export function FlowDialog({
         options={options.map((option) => ({
           value: String(option.flowId),
           label: option.label,
-          description: option.flowId === current ? 'Сейчас' : undefined,
+          description:
+            option.flowId === current
+              ? 'Сейчас'
+              : option.flowId === suggested?.flowId
+                ? 'Рекомендуем'
+                : undefined,
         }))}
         value={flow}
         data-autofocus="true"
         hasSearch={options.length > 8}
         onChange={setFlow}
       />
+      {verdict ? (
+        <Text type="supporting">
+          {[saved?.suggested && 'Рекомендуем', verdict.label, verdict.people, verdict.details]
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
+      ) : null}
       <TextArea
         label="Комментарий"
         description="Останется в истории заявки"
