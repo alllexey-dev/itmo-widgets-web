@@ -49,11 +49,17 @@ queue. `ModerationPage` shows the queue and the open case.
     `flowOptions` (`flowLabelOf`).
   - Flows (`LinkFlows`, `Потоки на выбор`), for a FLOW or ALL link whose revision has `flowOptions`:
     the flows the author could pick from, in the order the author's picker listed them, the revision's
-    flow (the author's pick, or the one a moderator approved it for) marked `Сейчас`; an ALL link has
-    none marked and says the author showed it to everyone. An open case that offers `Одобрить` /
+    flow (the author's pick, or the one a moderator approved it for) marked `Сейчас`. An ALL link
+    says the author showed it to everyone. An open case that offers `Одобрить` /
     `Оставить` has `Одобрить для другого потока` here, `Одобрить для одного потока` for an ALL link
-    (see [Decisions](#decisions)). Without the list (`null`, or no field from an older Backend; an
-    older app sends none) there is no section and no flow change.
+    (see [Decisions](#decisions)). Only this list can supply choices for a flow change.
+  - A saved `revision.match` adds Backend's comparison to those rows, by `flowId`, not by position.
+    The sheet's headcount appears once above the list. The row for everyone (`flowId: null`)
+    comes first and its audience is approximate. Each row gives the level, the matches and the
+    audience size when known. Missing counts are not zeroes. An unknown verdict explains why, without showing raw codes;
+    a tie notes identical rosters. Extra flows are read-only, named by number. If there are no
+    `flowOptions`, the section becomes `Сверка с таблицей` with no action. Without either field the
+    section is absent. The cabinet never requests the sheet or the roster and never runs a new match.
   - Review preview (`ReviewPreview`): `Анонимно` / `С именем`, the ISU check (`Преподавал у автора`,
     `Занятий у автора не найдено`, `Сверка с ИСУ идёт`, each explained in a tooltip: the check
     never decides the case; a review verified because the teacher has a lesson in the sport catalog,
@@ -126,15 +132,17 @@ request: `Ссылка оставлена как есть` for `Оставить
   `Отзывы` for a review, for 7 days.
 - `Одобрить для другого потока` (`canApproveForAnotherFlow`) is offered on an open case of a FLOW
   link whose revision lists `flowOptions` with some other flow, when the case offers `APPROVE`. Its
-  dialog lists the flows as radios with the link's flow selected (`Сейчас`) and waits for another
-  one: approving for the link's own flow is the plain `Одобрить`, which stays one click (and `A`)
+  selector starts on the suggested flow if it is in the list, otherwise on the current flow.
+  The current flow cannot be submitted: approving for it is the plain `Одобрить`, which stays one click (and `A`)
   and sends no `flowId`. It sends `{action: "APPROVE", flowId, note?}`; Backend shows the link to
   that flow instead, and an undo puts the flow back too. The toast names the flow
   (`Ссылка одобрена для потока ...`, `оставлена` for an approved revision). It has no key.
 - An ALL link whose revision lists `flowOptions` has the same action as `Одобрить для одного
-  потока`: the dialog starts with no flow picked, and the same request narrows the link to that
-  flow, so Backend makes it a FLOW link and only that flow sees it; an undo makes it public again.
-  The plain `Одобрить` still shows it to everyone.
+  потока`: the dialog starts with the suggested flow if it is in the list, otherwise with none
+  picked. The same request narrows the link to that flow, so Backend makes it a FLOW link and only
+  that flow sees it; an undo makes it public again. The plain `Одобрить` still shows it to everyone.
+  In both dialogs a suggestion only seeds the selector: the moderator can pick any listed flow,
+  inspect its verdict and must confirm. Old revisions without a match keep the previous defaults.
 - The restrict dialog warns when the author already has an active restriction of the chosen kind, or
   of every kind: Backend adds the new one next to it.
 - Hiding everything by an author (Backend `hideAllBy`) hides what they have published and rejects

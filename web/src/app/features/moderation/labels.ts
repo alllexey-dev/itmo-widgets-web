@@ -21,10 +21,12 @@ import {
   Video,
   type LucideIcon,
 } from 'lucide-react';
+import { formatNumber } from '../../lib/format';
 import type {
   CaseReason,
   CaseStatus,
   LinkCategory,
+  LinkMatchOption,
   LinkVisibility,
   ModerationAction,
   ModerationCase,
@@ -304,6 +306,46 @@ export function visibilityLabel(visibility: LinkVisibility, audienceLabel: strin
     case 'ALL':
       return 'Все';
   }
+}
+
+const MATCH_LEVELS = new Map<string, { label: string; color: TokenColor }>([
+  ['STRONG', { label: 'Подходит', color: 'green' }],
+  ['PARTIAL', { label: 'Частично', color: 'orange' }],
+  ['NONE', { label: 'Не похоже', color: 'red' }],
+]);
+
+const MATCH_REASONS = new Map([
+  ['NOT_GOOGLE', 'Это не Google Таблица'],
+  ['PRIVATE', 'Нет доступа к таблице'],
+  ['UNAVAILABLE', 'Таблица недоступна'],
+  ['TOO_LARGE', 'Таблица слишком большая'],
+  ['TIMEOUT', 'Таблица не успела загрузиться'],
+  ['NOT_TABLE', 'По ссылке нет таблицы'],
+  ['NO_PEOPLE', 'В таблице не нашлись студенты'],
+  ['TOO_FEW_PEOPLE', 'Для сверки слишком мало студентов'],
+  ['NO_AUDIENCE', 'Нет данных о составе потока'],
+  ['NO_NAMES', 'В списке потока нет имён для сверки'],
+  ['RATE_LIMITED', 'Превышен лимит проверок'],
+]);
+
+/** The verdict belongs to Backend. A missing count is not zero; ALL is an estimate. */
+export function matchLabel(match: LinkMatchOption) {
+  const level = MATCH_LEVELS.get(match.level);
+  const counts = [];
+
+  if (match.matched != null) counts.push(`Совпадений: ${formatNumber(match.matched)}`);
+  if (match.audienceSize != null) {
+    const size = formatNumber(match.audienceSize);
+    counts.push(match.flowId === null ? `Всего в потоках: около ${size}` : `В потоке: ${size}`);
+  }
+  if (!level) counts.push(MATCH_REASONS.get(match.reason ?? '') ?? 'Не удалось сверить таблицу');
+  if (match.tie) counts.push('У нескольких потоков одинаковый состав');
+  return {
+    people: match.sheetPeople != null ? `В таблице: ${formatNumber(match.sheetPeople)}` : null,
+    label: level?.label ?? 'Нет оценки',
+    color: level?.color ?? 'gray',
+    details: counts.join(' · '),
+  };
 }
 
 /** The button and dialog title: moving a FLOW link to another flow, or narrowing an ALL one. */

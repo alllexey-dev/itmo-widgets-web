@@ -566,6 +566,10 @@
   gap: var(--spacing-1);
 }
 
+.mod-flows[data-matched='true'] {
+  gap: var(--spacing-3);
+}
+
 .mod-flows li {
   display: flex;
   flex-wrap: wrap;

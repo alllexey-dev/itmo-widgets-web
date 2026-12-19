@@ -19,16 +19,30 @@ export type ReportReason = Schemas['ModerationReport']['reason'];
 export type ReviewVerification = Schemas['ModeratedTeacherReview']['verification'];
 export type ModerationAction = Schemas['ModerationDecision']['action'];
 export type LinkAudience = Schemas['LinkAudience'];
+
+/** A revision's stored comparison, never the sheet rows or the members of a flow. Null flowId is ALL. */
+export interface LinkMatchOption {
+  flowId: number | null;
+  audienceSize: number | null;
+  sheetPeople: number | null;
+  matched: number | null;
+  level: 'STRONG' | 'PARTIAL' | 'NONE' | 'UNKNOWN';
+  reason: string | null;
+  suggested: boolean;
+  tie: boolean;
+}
+
 /**
- * `flowOptions` of a link revision, `flowId` of a decision and of its request are not in the OpenAPI
+ * `flowOptions`, `match` and the decision's `flowId` are not in the OpenAPI
  * snapshot yet: once a Backend master has them, refresh it and drop these additions. An older
- * Backend sends neither field, which means the same as null.
+ * Backend may omit any of these fields, which means the same as null.
  *
  * `flowOptions`: the flows the author could pick from, in the order the author's picker listed them;
  * null when the client sent none.
  */
 export type SubjectLinkRevision = Schemas['SubjectLinkRevision'] & {
   flowOptions?: LinkAudience[] | null;
+  match?: LinkMatchOption[] | null;
 };
 export type AdminCaseItem = Schemas['AdminCaseItem'];
 export type AdminCaseOutcome = Schemas['AdminCaseOutcome'];
