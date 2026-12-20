@@ -4,6 +4,7 @@ Dates are production deploys; before 2026-10-02 they are commit dates.
 
 ## Unreleased
 
+- The privacy policy and account deletion page cover the new-account birthday default in Backend 1.25.0, sport retries, sheet checks before saving a link, automatic sheet settings sync and optional agent checks. Existing accounts keep their birthday settings.
 - Модерация: a link revision shows how many people in its sheet match each flow, the audience size and Backend's verdict. The flow selector starts on the suggestion when the author could choose that flow. A moderator can change it before approving. Older revisions and Backend versions work without the comparison (alllexey-dev/ITMO.Widgets#731).
 
 - Модерация: a public link whose revision lists the author's flows shows `Потоки на выбор` too, with no flow marked, and `Одобрить для одного потока` narrows it to one of them: only that flow sees it, an undo makes it public again. Needs Backend that takes `flowId` for an ALL revision (alllexey-dev/itmo-widgets-backend#91); an older Backend answers 400 and nothing changes.

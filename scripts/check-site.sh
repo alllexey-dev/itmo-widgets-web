@@ -162,10 +162,15 @@ ASSET=$(grep -o '/assets/[^"]*\.css' "$TMP/body" | head -n 1)
 # The policy and account deletion are legal texts served as HTML and CSS only.
 public_page /privacy.html privacy
 has /privacy.html 'Действует с'
+has /privacy.html 'по умолчанию видят день и месяц рождения'
+has /privacy.html 'до сохранения, даже если выбрано «Только я»'
+has /privacy.html 'Синхронизация настроек между вашими устройствами'
+lacks /privacy.html 'очередь этот отчёт не влияет'
 [ -z "$(scripts)" ] || fail '/privacy.html must load no script'
 
 public_page /delete-account delete-account
 has /delete-account 'Удаление аккаунта ITMO.Widgets'
+has /delete-account 'Настройки подключённых таблиц на сервере'
 [ -z "$(scripts)" ] || fail '/delete-account must load no script'
 
 # Shared app links: one static page per kind, the identifier never in the text, no API requests,
