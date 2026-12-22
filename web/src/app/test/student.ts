@@ -35,6 +35,7 @@ export function profileOf(
       familyName: null,
       givenName: null,
       gender: null,
+      birthday: null,
     },
   };
 }
@@ -121,6 +122,7 @@ export function privacyOf(
     scheduleVisibility: 'FRIENDS',
     sportVisibility: 'FRIENDS',
     friendsVisibility: 'ALL',
+    birthdayVisibility: 'FRIENDS',
     ...overrides,
   };
 }

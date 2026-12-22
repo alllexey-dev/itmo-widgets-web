@@ -12,7 +12,7 @@
   overflow-wrap: anywhere;
 }
 
-/* One audience: its name and the choice. On a phone every choice sits under its name, so the three
+/* One audience: its name and the choice. On a phone every choice sits under its name, so the
    rows look alike whatever fits in one line. */
 .profile-audience {
   display: flex;

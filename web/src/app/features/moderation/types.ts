@@ -21,29 +21,17 @@ export type ModerationAction = Schemas['ModerationDecision']['action'];
 export type LinkAudience = Schemas['LinkAudience'];
 
 /** A revision's stored comparison, never the sheet rows or the members of a flow. Null flowId is ALL. */
-export interface LinkMatchOption {
-  flowId: number | null;
-  audienceSize: number | null;
-  sheetPeople: number | null;
-  matched: number | null;
-  level: 'STRONG' | 'PARTIAL' | 'NONE' | 'UNKNOWN';
-  reason: string | null;
-  suggested: boolean;
-  tie: boolean;
-}
+export type LinkMatchOption = Schemas['LinkMatchOption'];
 
 /**
- * `flowOptions`, `match`, the target's `published` and the decision's `flowId` are not in the OpenAPI
- * snapshot yet: once a Backend master has them, refresh it and drop these additions. An older
- * Backend may omit any of these fields, which means the same as null.
+ * An older Backend may omit `flowOptions`, `match`, the target's `published` and the decision's
+ * `flowId`, which means the same as null.
  *
  * `flowOptions`: the flows the author could pick from, in the order the author's picker listed them;
  * null when the client sent none.
  */
-export type SubjectLinkRevision = Schemas['SubjectLinkRevision'] & {
-  flowOptions?: LinkAudience[] | null;
-  match?: LinkMatchOption[] | null;
-};
+export type SubjectLinkRevision = Omit<Schemas['SubjectLinkRevision'], 'flowOptions' | 'match'> &
+  Partial<Pick<Schemas['SubjectLinkRevision'], 'flowOptions' | 'match'>>;
 /** Another published link of the same subject and period, `sameUrl` when it is the address under review. */
 export interface PublishedSubjectLink {
   link: SubjectLink;
@@ -51,13 +39,16 @@ export interface PublishedSubjectLink {
   /** The case the link can be hidden through; null for none, absent from an older Backend. */
   caseId?: string | null;
 }
-export type AdminCaseItem = Schemas['AdminCaseItem'];
+export type AdminCaseItem = Omit<Schemas['AdminCaseItem'], 'revision'> & {
+  revision: SubjectLinkRevision | null;
+};
 export type AdminCaseOutcome = Schemas['AdminCaseOutcome'];
 export type ModerationReport = Schemas['ModerationReport'];
 export type UserRestriction = Schemas['UserRestriction'];
 export type SubmitterHistory = Schemas['SubmitterHistory'];
 /** `flowId`: the flow an `APPROVE` moved a link to, one of its revision's `flowOptions`. */
-export type ModerationDecision = Schemas['ModerationDecision'] & { flowId?: number | null };
+export type ModerationDecision = Omit<Schemas['ModerationDecision'], 'flowId'> &
+  Partial<Pick<Schemas['ModerationDecision'], 'flowId'>>;
 export type TeacherReviewTarget = Omit<Schemas['TeacherReviewTarget'], 'author'> & {
   author: ModerationAuthor;
 };
@@ -70,7 +61,7 @@ export type SubjectLink = Omit<
   };
 export type SubjectLinkTarget = Omit<
   Schemas['SubjectLinkTarget'],
-  'link' | 'author' | 'revision'
+  'link' | 'author' | 'revision' | 'published'
 > & {
   revision: SubjectLinkRevision;
   link: SubjectLink;

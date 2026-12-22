@@ -42,6 +42,7 @@ const session: RequestHandler[] = [
       givenName: user.givenName,
       familyName: null,
       gender: null,
+      birthday: null,
       pictureUrl: user.pictureUrl,
       groups: user.groups,
       capabilities: { canViewFriends: true, canViewSchedule: true, canViewSport: true },

@@ -12,14 +12,34 @@ export const AUDIENCES: readonly { value: Audience; label: string }[] = [
   { value: 'NOBODY', label: 'Никто' },
 ];
 
+const EVERY: readonly Audience[] = ['ALL', 'FRIENDS', 'NOBODY'];
+
+/** Backend refuses `ALL` for the birthday: it is never for everyone. */
 export const AUDIENCE_ROWS: readonly {
   key: keyof PrivacySettings;
   title: string;
   label: string;
+  audiences: readonly Audience[];
 }[] = [
-  { key: 'scheduleVisibility', title: 'Расписание', label: 'Кто видит расписание' },
-  { key: 'sportVisibility', title: 'Спорт', label: 'Кто видит спорт' },
-  { key: 'friendsVisibility', title: 'Список друзей', label: 'Кто видит список друзей' },
+  {
+    key: 'scheduleVisibility',
+    title: 'Расписание',
+    label: 'Кто видит расписание',
+    audiences: EVERY,
+  },
+  { key: 'sportVisibility', title: 'Спорт', label: 'Кто видит спорт', audiences: EVERY },
+  {
+    key: 'friendsVisibility',
+    title: 'Список друзей',
+    label: 'Кто видит список друзей',
+    audiences: EVERY,
+  },
+  {
+    key: 'birthdayVisibility',
+    title: 'День рождения',
+    label: 'Кто видит день рождения',
+    audiences: ['FRIENDS', 'NOBODY'],
+  },
 ];
 
 /**

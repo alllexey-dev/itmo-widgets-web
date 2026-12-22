@@ -61,6 +61,48 @@ describe('ProfilePage', () => {
     await checked('Кто видит расписание', 'Друзья');
     await checked('Кто видит спорт', 'Никто');
     await checked('Кто видит список друзей', 'Все');
+    await checked('Кто видит день рождения', 'Друзья');
+  });
+
+  it('offers the birthday to friends or to nobody', async () => {
+    mockSession(userOf([]));
+    const calls = mockProfile();
+    renderApp('/me');
+    const birthday = await audience('Кто видит день рождения');
+    expect(
+      within(birthday)
+        .getAllByRole('radio')
+        .map((option) => option.textContent),
+    ).toEqual(['Друзья', 'Никто']);
+
+    await userEvent.click(within(birthday).getByRole('radio', { name: 'Никто' }));
+
+    expect(await findToast('Настройка сохранена')).toBeInTheDocument();
+    expect(calls.map((call) => call.body)).toEqual([privacyOf({ birthdayVisibility: 'NOBODY' })]);
+    expect(within(birthday).getByRole('radio', { name: 'Никто' })).toBeChecked();
+  });
+
+  it('says when the birthday audience was never chosen and keeps it so', async () => {
+    mockSession(userOf([]));
+    const calls = mockProfile([], privacyOf({ birthdayVisibility: null }));
+    renderApp('/me');
+    const birthday = await audience('Кто видит день рождения');
+    const unset = 'Не выбрано, пока не видит никто';
+    expect(screen.getByText(unset)).toBeInTheDocument();
+    for (const option of within(birthday).getAllByRole('radio')) expect(option).not.toBeChecked();
+
+    // Another choice does not answer for the owner.
+    const sport = await audience('Кто видит спорт');
+    await userEvent.click(within(sport).getByRole('radio', { name: 'Никто' }));
+    expect(await findToast('Настройка сохранена')).toBeInTheDocument();
+    expect(calls[0]?.body).toEqual(
+      privacyOf({ sportVisibility: 'NOBODY', birthdayVisibility: null }),
+    );
+    expect(screen.getByText(unset)).toBeInTheDocument();
+
+    await userEvent.click(within(birthday).getByRole('radio', { name: 'Друзья' }));
+    await waitFor(() => expect(screen.queryByText(unset)).toBeNull());
+    expect(within(birthday).getByRole('radio', { name: 'Друзья' })).toBeChecked();
   });
 
   it('says who each audience is', async () => {
@@ -75,7 +117,7 @@ describe('ProfilePage', () => {
     );
   });
 
-  it('saves an audience at once with all three fields', async () => {
+  it('saves an audience at once with all the audiences', async () => {
     mockSession(userOf([]));
     const calls = mockProfile();
     renderApp('/me');
@@ -89,7 +131,12 @@ describe('ProfilePage', () => {
         method: 'PUT',
         path: '/api/users/me/privacy',
         csrf: '1',
-        body: { scheduleVisibility: 'ALL', sportVisibility: 'FRIENDS', friendsVisibility: 'ALL' },
+        body: {
+          scheduleVisibility: 'ALL',
+          sportVisibility: 'FRIENDS',
+          friendsVisibility: 'ALL',
+          birthdayVisibility: 'FRIENDS',
+        },
       },
     ]);
     expect(within(schedule).getByRole('radio', { name: 'Все' })).toBeChecked();
@@ -118,8 +165,18 @@ describe('ProfilePage', () => {
 
     await waitFor(() => expect(calls).toHaveLength(2));
     expect(calls.map((call) => call.body)).toEqual([
-      { scheduleVisibility: 'NOBODY', sportVisibility: 'FRIENDS', friendsVisibility: 'ALL' },
-      { scheduleVisibility: 'NOBODY', sportVisibility: 'ALL', friendsVisibility: 'ALL' },
+      {
+        scheduleVisibility: 'NOBODY',
+        sportVisibility: 'FRIENDS',
+        friendsVisibility: 'ALL',
+        birthdayVisibility: 'FRIENDS',
+      },
+      {
+        scheduleVisibility: 'NOBODY',
+        sportVisibility: 'ALL',
+        friendsVisibility: 'ALL',
+        birthdayVisibility: 'FRIENDS',
+      },
     ]);
     await waitFor(() => expect(screen.getAllByText('Настройка сохранена')).toHaveLength(2));
     expect(within(schedule).getByRole('radio', { name: 'Никто' })).toBeChecked();
@@ -150,7 +207,12 @@ describe('ProfilePage', () => {
 
     expect(await findToast('Настройка сохранена')).toBeInTheDocument();
     expect(calls.map((call) => call.body)).toEqual([
-      { scheduleVisibility: 'FRIENDS', sportVisibility: 'ALL', friendsVisibility: 'ALL' },
+      {
+        scheduleVisibility: 'FRIENDS',
+        sportVisibility: 'ALL',
+        friendsVisibility: 'ALL',
+        birthdayVisibility: 'FRIENDS',
+      },
     ]);
     expect(within(schedule).getByRole('radio', { name: 'Друзья' })).toBeChecked();
     expect(within(sport).getByRole('radio', { name: 'Все' })).toBeChecked();

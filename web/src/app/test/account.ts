@@ -87,7 +87,7 @@ export function restrictionOf(overrides: Partial<Restriction> = {}): Restriction
   };
 }
 
-/** Privacy and the restrictions in force of the signed-in user; a PUT saves the three audiences. */
+/** Privacy and the restrictions in force of the signed-in user; a PUT without a birthday audience keeps it. */
 export function profileBackend(restrictions: Restriction[] = [], saved = privacyOf()): Backend {
   let current = saved;
   const { calls, record } = recorder();
@@ -95,7 +95,11 @@ export function profileBackend(restrictions: Restriction[] = [], saved = privacy
     http.get('*/api/users/me/privacy', () => ok(current)),
     http.put('*/api/users/me/privacy', async ({ request }) => {
       await record(request);
-      current = (await request.json()) as Privacy;
+      const next = (await request.json()) as Privacy;
+      current = {
+        ...next,
+        birthdayVisibility: next.birthdayVisibility ?? current.birthdayVisibility,
+      };
       return ok(current);
     }),
     http.get('*/api/users/me/restrictions', () => ok(restrictions)),

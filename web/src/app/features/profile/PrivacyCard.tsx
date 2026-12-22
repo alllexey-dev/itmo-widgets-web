@@ -14,8 +14,9 @@ import type { Audience, PrivacySettings } from './types';
 type Key = keyof PrivacySettings;
 
 /**
- * "Кто видит": three audiences, each saved at once with all three in the PUT. The choice shows
- * before Backend answers; a failed save puts the saved one back.
+ * "Кто видит": four audiences, each saved at once with all of them in the PUT. The choice shows
+ * before Backend answers; a failed save puts the saved one back. A birthday audience of null is one
+ * the owner never chose: nothing is selected, and Backend shows the birthday to nobody.
  */
 export function PrivacyCard() {
   const settings = useApiQuery<PrivacySettings>(PRIVACY_PATH);
@@ -30,7 +31,7 @@ export function PrivacyCard() {
     failed: 'Не удалось сохранить настройку',
   });
 
-  // Saves go one at a time: every PUT carries all three audiences, so two in flight could land
+  // Saves go one at a time: every PUT carries all the audiences, so two in flight could land
   // in the wrong order and drop the later choice. A queued save builds on the answer to the one
   // before it, so a choice that failed is not saved along with the next.
   const queue = useRef<Promise<PrivacySettings | null>>(Promise.resolve(null));
@@ -64,7 +65,8 @@ export function PrivacyCard() {
           </Heading>
           <Text color="secondary">
             Применяется сразу — на сайте и в приложении. «Все» — любой пользователь ITMO.Widgets,
-            «Друзья» — только принятые друзья, «Никто» — только вы.
+            «Друзья» — только принятые друзья, «Никто» — только вы. День рождения показывается без
+            года.
           </Text>
         </VStack>
         <Loadable
@@ -75,28 +77,39 @@ export function PrivacyCard() {
         >
           {(saved) => (
             <VStack gap={3}>
-              {AUDIENCE_ROWS.map((row) => (
-                <div key={row.key} className="profile-audience">
-                  <Text>{row.title}</Text>
-                  <SegmentedControl
-                    label={row.label}
-                    size="sm"
-                    value={chosen[row.key]?.value ?? saved[row.key]}
-                    onChange={(value) => {
-                      const audience = AUDIENCES.find((item) => item.value === value);
-                      if (audience) choose(saved, row.key, audience.value);
-                    }}
-                  >
-                    {AUDIENCES.map((item) => (
-                      <SegmentedControlItem
-                        key={item.value}
-                        value={item.value}
-                        label={item.label}
-                      />
-                    ))}
-                  </SegmentedControl>
-                </div>
-              ))}
+              {AUDIENCE_ROWS.map((row) => {
+                const value = chosen[row.key]?.value ?? saved[row.key];
+                const offered = AUDIENCES.filter((item) => row.audiences.includes(item.value));
+                return (
+                  <div key={row.key} className="profile-audience">
+                    <VStack>
+                      <Text>{row.title}</Text>
+                      {value ? null : (
+                        <Text type="supporting" color="secondary">
+                          Не выбрано, пока не видит никто
+                        </Text>
+                      )}
+                    </VStack>
+                    <SegmentedControl
+                      label={row.label}
+                      size="sm"
+                      value={value ?? ''}
+                      onChange={(next) => {
+                        const audience = offered.find((item) => item.value === next);
+                        if (audience) choose(saved, row.key, audience.value);
+                      }}
+                    >
+                      {offered.map((item) => (
+                        <SegmentedControlItem
+                          key={item.value}
+                          value={item.value}
+                          label={item.label}
+                        />
+                      ))}
+                    </SegmentedControl>
+                  </div>
+                );
+              })}
             </VStack>
           )}
         </Loadable>

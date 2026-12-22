@@ -46,6 +46,7 @@ function authorOf(name: string, isu = 311111) {
     familyName: null,
     givenName: null,
     gender: null,
+    birthday: null,
   };
 }
 

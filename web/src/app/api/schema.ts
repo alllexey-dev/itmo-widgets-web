@@ -20,6 +20,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/connection-clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["adminConnectionClients_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/connection-clients/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["adminConnectionClients_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/dashboard": {
         parameters: {
             query?: never;
@@ -28,6 +60,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["adminDashboard_dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/friends/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["adminFriends_graph"];
         put?: never;
         post?: never;
         delete?: never;
@@ -254,6 +302,86 @@ export interface paths {
         get: operations["adminReviews_verification"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["adminServices_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/services/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["adminServices_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/services/{id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["adminServices_access"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/services/{id}/access/{isu}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["adminServices_grant"];
+        post?: never;
+        delete: operations["adminServices_revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/services/{id}/secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["adminServices_replaceSecret"];
         delete?: never;
         options?: never;
         head?: never;
@@ -508,6 +636,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** @deprecated */
         put: operations["adminUsers_setAgentAccess"];
         post?: never;
         delete?: never;
@@ -580,6 +709,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/client/itmo-delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Self-hosted agent connection bearer only. Read the pending offer without consuming it. Never returns a cleanup session. No query parameters. See docs/contracts/session-delivery.md. */
+        get: operations["client_agentDelivery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/itmo-delivery/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Self-hosted agent connection bearer only. Acknowledge after local verification or reject the exact pending generation. No query parameters. See docs/contracts/session-delivery.md. */
+        post: operations["client_decideDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/itmo-delivery/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Self-hosted agent connection bearer only. Confirm local retention within two minutes of this connection's latest protocol-2 ITMO claim. No query parameters. See docs/contracts/session-delivery.md. */
+        post: operations["client_registerDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/client/me": {
         parameters: {
             query?: never;
@@ -623,6 +803,71 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["client_revokeSelf"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/sheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["client_sheets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["client_signals"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/sport/attempts/rejected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A self-hosted agent with sport reports a confirmed My ITMO refusal for one reserved AGENT attempt. Never send a reason. Repeated or superseded attempts make no change. */
+        post: operations["client_reportAgentSportRejection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/sso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["client_sso"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -804,6 +1049,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/links/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["subjectLink_match"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/links/{id}": {
         parameters: {
             query?: never;
@@ -948,6 +1209,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/nav": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["site_nav"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pair/challenges": {
         parameters: {
             query?: never;
@@ -974,6 +1251,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["pairing_claim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pair/jwks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pairing_jwks"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1070,6 +1363,57 @@ export interface paths {
         get: operations["schedule_friendsOnLesson"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sheets/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Owner ITMO.ID bearer only. No query parameters. The first read with a claimed self-hosted agent creates an empty generation. A final disconnect erases it. See docs/contracts/sheet-connections.md. */
+        get: operations["sheetConnection_sheetConnections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sheets/connections/{subjectId}/{periodKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description App ITMO.ID bearer only. No query parameters. See docs/contracts/sheet-connections.md. */
+        put: operations["sheetConnection_putSheetConnection"];
+        post?: never;
+        /** @description App ITMO.ID bearer only. No query parameters. See docs/contracts/sheet-connections.md. No request body. */
+        delete: operations["sheetConnection_deleteSheetConnection"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sport/attempts/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sportAttempt_reportSportAttempt"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1572,6 +1916,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/me/connections/{id}/itmo-closed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["connections_itmoClosed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/me/connections/{id}/itmo-delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Enrolled owner ITMO.ID bearer only. Read pairing id, outcome and any session awaiting logout. Never returns sealed data. No query parameters. See docs/contracts/session-delivery.md. */
+        get: operations["connections_ownerDelivery"];
+        put?: never;
+        /** @description Enrolled owner ITMO.ID bearer only. Publish one offer without changing the active login, even on an identical retry. No query parameters. See docs/contracts/session-delivery.md. */
+        post: operations["connections_publishDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/me/connections/{id}/itmo-delivery/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Enrolled owner ITMO.ID bearer only. Cancel the matching offer without changing the active session. No query parameters. See docs/contracts/session-delivery.md. */
+        post: operations["connections_cancelDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/me/connections/{id}/itmo-delivery/closed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Enrolled owner ITMO.ID bearer only. Report logout of the exact active or cleanup session. No fallback to itmo-closed. No query parameters. See docs/contracts/session-delivery.md. */
+        post: operations["connections_closeDeliverySession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/me/connections/{id}/itmo-ended": {
         parameters: {
             query?: never;
@@ -1694,6 +2106,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["connections_signOutInstall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/me/moderation-notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["moderationNotice_notices"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2172,6 +2600,24 @@ export interface components {
             /** Format: int64 */
             users: number;
         };
+        AdminFriendsGraph: {
+            friendships: components["schemas"]["AdminGraphLink"][];
+            requests: components["schemas"]["AdminGraphLink"][];
+            users: components["schemas"]["AdminGraphUser"][];
+        };
+        AdminGraphLink: {
+            /** Format: int32 */
+            from: number;
+            /** Format: int32 */
+            to: number;
+        };
+        AdminGraphUser: {
+            group: components["schemas"]["GroupData"] | null;
+            /** Format: int32 */
+            isu: number;
+            name: string;
+            pictureUrl: string | null;
+        };
         AdminLinkSummary: {
             hidden: boolean;
             /** Format: uuid */
@@ -2268,7 +2714,7 @@ export interface components {
             /** Format: int64 */
             claimed: number;
             /** @enum {string} */
-            client: "agent" | "mcp" | "web";
+            client: "agent" | "mcp" | "web" | "app";
             /** Format: int64 */
             created: number;
             /** Format: int64 */
@@ -2652,6 +3098,10 @@ export interface components {
             operation: string;
         };
         AdminUserDetail: {
+            /**
+             * @deprecated
+             * @description The stored grant of the closed agent beta; decides nothing
+             */
             agentAccess: boolean;
             clients: components["schemas"]["AdminClient"][];
             /** Format: date-time */
@@ -2686,6 +3136,10 @@ export interface components {
             isu: number;
             name: string;
             pictureUrl: string | null;
+        };
+        AgentDelivery: {
+            receipt: components["schemas"]["DeliveryReceipt"];
+            offer: components["schemas"]["DeliveryOffer"] | null;
         };
         ApiResponseAdminAgentAccess: {
             data: components["schemas"]["AdminAgentAccess"] | null;
@@ -2724,6 +3178,11 @@ export interface components {
         };
         ApiResponseAdminFeatureStats: {
             data: components["schemas"]["AdminFeatureStats"] | null;
+            error: components["schemas"]["ErrorDetails"] | null;
+            success: boolean;
+        };
+        ApiResponseAdminFriendsGraph: {
+            data: components["schemas"]["AdminFriendsGraph"] | null;
             error: components["schemas"]["ErrorDetails"] | null;
             success: boolean;
         };
@@ -2802,6 +3261,11 @@ export interface components {
             error: components["schemas"]["ErrorDetails"] | null;
             success: boolean;
         };
+        ApiResponseAgentDelivery: {
+            success: boolean;
+            data: components["schemas"]["AgentDelivery"] | null;
+            error: components["schemas"]["ErrorDetails"] | null;
+        };
         ApiResponseAppVersionInfo: {
             data: components["schemas"]["AppVersionInfo"] | null;
             error: components["schemas"]["ErrorDetails"] | null;
@@ -2822,6 +3286,11 @@ export interface components {
             error: components["schemas"]["ErrorDetails"] | null;
             success: boolean;
         };
+        ApiResponseConnectionClientAdmin: {
+            data: components["schemas"]["ConnectionClientAdmin"] | null;
+            error: components["schemas"]["ErrorDetails"] | null;
+            success: boolean;
+        };
         ApiResponseConnectionInfo: {
             data: components["schemas"]["ConnectionInfo"] | null;
             error: components["schemas"]["ErrorDetails"] | null;
@@ -2832,6 +3301,11 @@ export interface components {
             error: components["schemas"]["ErrorDetails"] | null;
             success: boolean;
         };
+        ApiResponseDeliveryReceipt: {
+            success: boolean;
+            data: components["schemas"]["DeliveryReceipt"] | null;
+            error: components["schemas"]["ErrorDetails"] | null;
+        };
         ApiResponseFriendsSportBookingsResponse: {
             data: components["schemas"]["FriendsSportBookingsResponse"] | null;
             error: components["schemas"]["ErrorDetails"] | null;
@@ -2839,6 +3313,11 @@ export interface components {
         };
         ApiResponseListAdminServiceCredential: {
             data: components["schemas"]["AdminServiceCredential"][] | null;
+            error: components["schemas"]["ErrorDetails"] | null;
+            success: boolean;
+        };
+        ApiResponseListConnectionClientAdmin: {
+            data: components["schemas"]["ConnectionClientAdmin"][] | null;
             error: components["schemas"]["ErrorDetails"] | null;
             success: boolean;
         };
@@ -2852,8 +3331,18 @@ export interface components {
             error: components["schemas"]["ErrorDetails"] | null;
             success: boolean;
         };
+        ApiResponseListLinkMatchOption: {
+            data: components["schemas"]["LinkMatchOption"][] | null;
+            error: components["schemas"]["ErrorDetails"] | null;
+            success: boolean;
+        };
         ApiResponseListModerationCase: {
             data: components["schemas"]["ModerationCase"][] | null;
+            error: components["schemas"]["ErrorDetails"] | null;
+            success: boolean;
+        };
+        ApiResponseListModerationNotice: {
+            data: components["schemas"]["ModerationNotice"][] | null;
             error: components["schemas"]["ErrorDetails"] | null;
             success: boolean;
         };
@@ -2907,6 +3396,11 @@ export interface components {
             error: components["schemas"]["ErrorDetails"] | null;
             success: boolean;
         };
+        ApiResponseListWatchedSheet: {
+            data: components["schemas"]["WatchedSheet"][] | null;
+            error: components["schemas"]["ErrorDetails"] | null;
+            success: boolean;
+        };
         ApiResponseModerationCase: {
             data: components["schemas"]["ModerationCase"] | null;
             error: components["schemas"]["ErrorDetails"] | null;
@@ -2922,6 +3416,11 @@ export interface components {
             error: components["schemas"]["ErrorDetails"] | null;
             success: boolean;
         };
+        ApiResponseOwnerDelivery: {
+            success: boolean;
+            data: components["schemas"]["OwnerDelivery"] | null;
+            error: components["schemas"]["ErrorDetails"] | null;
+        };
         ApiResponsePairingClaimResponse: {
             data: components["schemas"]["PairingClaimResponse"] | null;
             error: components["schemas"]["ErrorDetails"] | null;
@@ -2929,6 +3428,11 @@ export interface components {
         };
         ApiResponsePairingPreview: {
             data: components["schemas"]["PairingPreview"] | null;
+            error: components["schemas"]["ErrorDetails"] | null;
+            success: boolean;
+        };
+        ApiResponseSheetConnections: {
+            data: components["schemas"]["SheetConnections"] | null;
             error: components["schemas"]["ErrorDetails"] | null;
             success: boolean;
         };
@@ -3017,16 +3521,35 @@ export interface components {
             note: string;
         };
         ApprovePairingRequest: {
+            granted?: string[] | null;
             itmo: components["schemas"]["ItmoSession"] | null;
-            scopes: ("sport" | "friends:read" | "schedule:write" | "reviews:read" | "links:read" | "sport:queue" | "user")[] | null;
+            /** @description Protocol 1 only: a watch approval must use granted and watch=1. */
+            scopes: ("sport" | "friends:read" | "schedule:write" | "reviews:read" | "links:read" | "sport:queue" | "user" | "watch:schedule" | "watch:marks" | "watch:bars" | "watch:qr")[] | null;
             sealedBundle: string | null;
         };
         ApprovedPairing: {
             /** Format: uuid */
             connectionId: string;
         };
+        CancelDeliveryRequest: {
+            /** Format: uuid */
+            deliveryId: string;
+            /** Format: int64 */
+            version: number;
+        };
         ClaimPairingRequest: {
             claimSecret: string;
+            clientAssertion?: string | null;
+        };
+        ClientAppInfo: {
+            /** @enum {string} */
+            deployment: "self_hosted" | "hosted";
+            homepage: string | null;
+            iconUrl: string | null;
+            id: string;
+            name: string;
+            returnUrl: string | null;
+            verified: boolean;
         };
         ClientEvent: {
             /** Format: date-time */
@@ -3054,21 +3577,57 @@ export interface components {
             /** Format: int32 */
             isu: number;
         };
+        ClientSignalsRequest: {
+            kinds: ("schedule" | "marks" | "bars" | "sheets" | "qr")[];
+        };
         ClientStatusRequest: {
             /** @enum {string} */
             itmo: "ok" | "closed" | "none";
             version?: string | null;
         };
+        ConnectionClientAdmin: {
+            /** @enum {string} */
+            auth: "public" | "confidential";
+            /** @enum {string} */
+            deployment: "self_hosted" | "hosted";
+            grants: components["schemas"]["ConnectionClientGrantAdmin"][];
+            homepage: string | null;
+            iconUrl: string | null;
+            id: string;
+            keys: components["schemas"]["ConnectionClientKeyAdmin"][];
+            /** @enum {string} */
+            kind: "agent" | "mcp" | "web" | "app";
+            /** Format: int32 */
+            maxPerUser: number | null;
+            name: string;
+            returnUrl: string | null;
+            /** @enum {string} */
+            status: "active" | "suspended";
+        };
+        ConnectionClientGrantAdmin: {
+            id: string;
+            purpose: string | null;
+            requestedByDefault: boolean;
+            required: boolean;
+        };
+        ConnectionClientKeyAdmin: {
+            kid: string;
+            publicKey: string;
+        };
         ConnectionInfo: {
+            app: components["schemas"]["ClientAppInfo"];
             /** Format: date-time */
             approvedAt: string;
             /** @enum {string} */
-            client: "agent" | "mcp" | "web";
+            client: "agent" | "mcp" | "web" | "app";
+            clientId: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: uuid */
             id: string;
+            identity: boolean;
             itmo: components["schemas"]["ItmoSession"] | null;
+            itmoGrants: string[];
             /** @enum {string} */
             itmoStatus: "ok" | "closed" | "none";
             /** Format: date-time */
@@ -3086,14 +3645,18 @@ export interface components {
             version: number;
         };
         CreateChallengeRequest: {
-            /** @enum {string} */
-            client: "agent" | "mcp" | "web";
+            /** @enum {string|null} */
+            client?: "agent" | "mcp" | "web" | "app" | null;
+            clientAssertion?: string | null;
+            clientId?: string | null;
+            grants?: components["schemas"]["GrantRequest"][] | null;
             keyCommitment: string;
             /** @enum {string} */
             kind: "CONNECT" | "RENEW";
             name: string;
             platform?: string | null;
-            scopes?: ("sport" | "friends:read" | "schedule:write" | "reviews:read" | "links:read" | "sport:queue" | "user")[] | null;
+            /** @description Protocol 1 only: watch scopes are not allowed here. Request explicit widgets:watch:* grants via grants. */
+            scopes?: ("sport" | "friends:read" | "schedule:write" | "reviews:read" | "links:read" | "sport:queue" | "user" | "watch:schedule" | "watch:marks" | "watch:bars" | "watch:qr")[] | null;
             version?: string | null;
         };
         CreatedChallenge: {
@@ -3110,9 +3673,47 @@ export interface components {
             /** Format: int32 */
             days: number | null;
         };
+        DeliveryClosedRequest: {
+            sid: string;
+        };
+        DeliveryDecisionRequest: {
+            /** Format: uuid */
+            deliveryId: string;
+            /** Format: int64 */
+            version: number;
+            /** @enum {string} */
+            decision: "ACK" | "REJECT";
+        };
+        /** @description Owner-approved ITMO grants only within the current registry. No grant is enabled by these routes. The session ends within 91 days. One offer waits up to 7 days and never past the session end. */
+        DeliveryOffer: {
+            /** Format: uuid */
+            deliveryId: string;
+            /** Format: uuid */
+            pairingId: string;
+            /** Format: int64 */
+            expectedVersion: number;
+            /** Format: date-time */
+            expectedApprovedAt: string;
+            itmo: components["schemas"]["ItmoSession"] & {
+                sid: string;
+                /** Format: date-time */
+                expiresAt: string;
+            };
+            itmoGrants: ("itmo:refresh:student-personal-cabinet" | "itmo:sso")[];
+            /** @description Opaque 48 to 16384 bytes, canonical base64url without padding. */
+            sealedBlob: string;
+        };
+        /** @description EMPTY has a null deliveryId and version 0. Otherwise the id and positive version identify the latest delivery, not the current login. */
+        DeliveryReceipt: {
+            deliveryId: string | null;
+            /** Format: int64 */
+            version: number;
+            /** @enum {string} */
+            phase: "EMPTY" | "PENDING" | "ACKED" | "CANCELLED";
+        };
         ErrorDetails: {
             /** @enum {string} */
-            code: "invalid_request" | "invalid_request_data" | "validation_error" | "unauthorized" | "reauth_required" | "permission_denied" | "access_denied" | "restricted" | "csrf" | "client_session" | "not_enrolled" | "recent_sign_in_required" | "not_found" | "business_rule_violation" | "conflict" | "rate_limited" | "internal_server_error";
+            code: "invalid_request" | "invalid_request_data" | "validation_error" | "unauthorized" | "reauth_required" | "invalid_client" | "permission_denied" | "access_denied" | "restricted" | "csrf" | "client_session" | "not_enrolled" | "recent_sign_in_required" | "not_found" | "business_rule_violation" | "conflict" | "update_required" | "identity_unavailable" | "rate_limited" | "internal_server_error";
             message: string;
         };
         FriendDay: {
@@ -3128,6 +3729,10 @@ export interface components {
         };
         FriendsSportBookingsResponse: {
             bookings: components["schemas"]["FriendSportBooking"][];
+        };
+        GrantRequest: {
+            id: string;
+            required?: boolean | null;
         };
         GroupData: {
             /** Format: int32 */
@@ -3160,6 +3765,17 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
             sid: string;
+        };
+        Jwk: {
+            alg: string;
+            crv: string;
+            kid: string;
+            kty: string;
+            use: string;
+            x: string;
+        };
+        Jwks: {
+            keys: components["schemas"]["Jwk"][];
         };
         LessonDto: {
             building: string | null;
@@ -3211,6 +3827,27 @@ export interface components {
             /** Format: int32 */
             typeId: number;
         };
+        LinkMatchOption: {
+            /** Format: int32 */
+            audienceSize: number | null;
+            /** Format: int64 */
+            flowId: number | null;
+            /** @enum {string} */
+            level: "STRONG" | "PARTIAL" | "NONE" | "UNKNOWN";
+            /** Format: int32 */
+            matched: number | null;
+            reason: string | null;
+            /** Format: int32 */
+            sheetPeople: number | null;
+            suggested: boolean;
+            tie: boolean;
+        };
+        LinkMatchRequest: {
+            periodKey: string;
+            /** Format: int64 */
+            subjectId: number;
+            url: string;
+        };
         ModeratedTeacherReview: {
             anonymous: boolean;
             hidden: boolean;
@@ -3254,6 +3891,8 @@ export interface components {
             actor: "MODERATOR" | "POLICY";
             /** Format: date-time */
             createdAt: string;
+            /** Format: int64 */
+            flowId: number | null;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -3268,8 +3907,39 @@ export interface components {
         ModerationDecisionRequest: {
             /** @enum {string} */
             action: "APPROVE" | "REJECT" | "HIDE" | "RESTORE" | "DISMISS" | "RESTRICT_USER" | "HIDE_ALL_BY_USER";
+            /** Format: int64 */
+            flowId?: number | null;
             note?: string | null;
             restriction?: components["schemas"]["RestrictionRequest"] | null;
+        };
+        ModerationNotice: {
+            /** Format: date-time */
+            decidedAt: string;
+            /** Format: uuid */
+            id: string;
+            link: components["schemas"]["ModerationNoticeLink"] | null;
+            note: string | null;
+            /** @enum {string} */
+            outcome: "APPROVED" | "REJECTED" | "HIDDEN" | "RESTORED";
+            review: components["schemas"]["ModerationNoticeReview"] | null;
+        };
+        ModerationNoticeLink: {
+            host: string;
+            /** Format: uuid */
+            id: string;
+            periodKey: string;
+            /** Format: int64 */
+            subjectId: number;
+            subjectName: string;
+            title: string | null;
+        };
+        ModerationNoticeReview: {
+            /** Format: uuid */
+            id: string;
+            subjectTitle: string | null;
+            /** Format: int32 */
+            teacherIsu: number;
+            teacherName: string | null;
         };
         ModerationPolicy: {
             /** Format: int32 */
@@ -3326,27 +3996,46 @@ export interface components {
             /** Format: date */
             writtenOn: string;
         };
+        OwnerDelivery: {
+            /** Format: uuid */
+            pairingId: string;
+            receipt: components["schemas"]["DeliveryReceipt"];
+            cleanup: components["schemas"]["ItmoSession"] | null;
+        };
         PairingClaimResponse: {
             connection: components["schemas"]["ConnectionInfo"] | null;
+            identity: string | null;
             sealedBundle: string | null;
             /** @enum {string} */
             status: "PENDING" | "OPENED" | "CLAIMED";
             token: string | null;
         };
+        PairingGrant: {
+            description: string | null;
+            granted: boolean | null;
+            id: string;
+            purpose: string | null;
+            required: boolean;
+            title: string | null;
+        };
         PairingPreview: {
+            app?: components["schemas"]["ClientAppInfo"] | null;
             /** Format: uuid */
             challengeId: string;
             /** @enum {string} */
-            client: "agent" | "mcp" | "web";
+            client: "agent" | "mcp" | "web" | "app";
             /** Format: uuid */
             connectionId: string | null;
             /** Format: date-time */
             expiresAt: string;
+            grants?: components["schemas"]["PairingGrant"][] | null;
             keyCommitment: string;
             /** @enum {string} */
             kind: "CONNECT" | "RENEW";
             name: string;
             platform: string | null;
+            /** Format: int32 */
+            protocol?: number | null;
             requestedScopes: components["schemas"]["ScopeInfo"][];
             version: string | null;
         };
@@ -3354,6 +4043,13 @@ export interface components {
             /** Format: uuid */
             linkId?: string | null;
             periodKey: string;
+        };
+        PutSheetConnectionRequest: {
+            connection: components["schemas"]["SheetConnection"];
+        };
+        RegisterDeliveryRequest: {
+            /** Format: uuid */
+            pairingId: string;
         };
         RegisterDeviceRequest: {
             alertsAllowed?: boolean | null;
@@ -3364,6 +4060,8 @@ export interface components {
             platform?: "ANDROID" | "IOS" | null;
         };
         RenewChallengeRequest: {
+            clientAssertion?: string | null;
+            grants?: components["schemas"]["GrantRequest"][] | null;
             keyCommitment: string;
         };
         ResourceVoteRequest: {
@@ -3381,6 +4079,7 @@ export interface components {
             category: "SCORES" | "QUEUE" | "MATERIALS" | "TASKS" | "RECORDINGS" | "NOTES" | "EXAM" | "CHAT" | "OTHER";
             /** Format: int64 */
             flowId?: number | null;
+            flowOptions?: components["schemas"]["LinkAudience"][] | null;
             periodKey: string;
             /** Format: int64 */
             subjectId: number;
@@ -3403,11 +4102,104 @@ export interface components {
         ScopeInfo: {
             description: string;
             /** @enum {string} */
-            id: "sport" | "friends:read" | "schedule:write" | "reviews:read" | "links:read" | "sport:queue" | "user";
+            id: "sport" | "friends:read" | "schedule:write" | "reviews:read" | "links:read" | "sport:queue" | "user" | "watch:schedule" | "watch:marks" | "watch:bars" | "watch:qr";
             title: string;
         };
         ServiceCredentialRequest: {
             value: string;
+        };
+        /** @description Own ISU only. Both formulas together: 256 nodes, depth 12, 50 tabs including tabGid. Each formula must reference a cell. */
+        SheetConnection: {
+            /** @constant */
+            format: 2;
+            sheetId: string;
+            linkId?: string | null;
+            /** Format: int64 */
+            tabGid: number;
+            /** Format: int64 */
+            keyColumn: number;
+            /** @enum {string} */
+            choice: "AUTO" | "AUTO_CHECK" | "MANUAL" | "AI";
+            formula: components["schemas"]["SheetConnectionFormula"];
+            official?: components["schemas"]["SheetConnectionFormula"] | null;
+        };
+        SheetConnectionCell: {
+            /** @enum {string} */
+            op: "cell";
+            /** Format: int64 */
+            gid: number;
+            headerHash: string;
+            /** Format: int64 */
+            column: number;
+            value?: null;
+            digits?: null;
+            args?: null;
+        };
+        SheetConnectionEntry: {
+            /** Format: int64 */
+            subjectId: number;
+            periodKey: string;
+            connection: components["schemas"]["SheetConnection"] | {
+                format: number;
+            };
+        };
+        SheetConnectionFormula: {
+            /** @enum {string} */
+            kind: "direct";
+            node: components["schemas"]["SheetConnectionCell"];
+            blanks?: null;
+        } | {
+            /** @enum {string} */
+            kind: "computed";
+            node: components["schemas"]["SheetConnectionNode"];
+            /** @enum {string} */
+            blanks: "PRESERVE" | "IGNORE_BLANK_INPUTS";
+        };
+        SheetConnectionNode: components["schemas"]["SheetConnectionCell"] | {
+            /** @enum {string} */
+            op: "number";
+            value: number;
+            gid?: null;
+            headerHash?: null;
+            column?: null;
+            digits?: null;
+            args?: null;
+        } | {
+            /** @enum {string} */
+            op: "sum" | "min" | "max" | "multiply";
+            args: components["schemas"]["SheetConnectionNode"][];
+            gid?: null;
+            headerHash?: null;
+            column?: null;
+            value?: null;
+            digits?: null;
+        } | {
+            /** @enum {string} */
+            op: "subtract" | "divide";
+            args: components["schemas"]["SheetConnectionNode"][];
+            gid?: null;
+            headerHash?: null;
+            column?: null;
+            value?: null;
+            digits?: null;
+        } | {
+            /** @enum {string} */
+            op: "round";
+            /** Format: int64 */
+            digits: number;
+            args: components["schemas"]["SheetConnectionNode"][];
+            gid?: null;
+            headerHash?: null;
+            column?: null;
+            value?: null;
+        };
+        /** @description One account snapshot for owners with a claimed self-hosted agent. Without one: enabled false, generation null, revision 0 and entries empty. Otherwise all active entries ordered by subject and period. */
+        SheetConnections: {
+            enabled: boolean;
+            generation: string | null;
+            /** Format: int64 */
+            revision: number;
+            entries: components["schemas"]["SheetConnectionEntry"][];
         };
         SheetRuleResponse: {
             /** Format: date-time */
@@ -3419,6 +4211,24 @@ export interface components {
             } | null;
             /** @enum {string} */
             status: "NONE" | "PENDING" | "RUNNING" | "READY" | "INSUFFICIENT" | "FAILED";
+        };
+        SportAttemptReportRequest: {
+            attempt: string;
+            /** Format: date-time */
+            finishedAt: string;
+            /** Format: int64 */
+            lessonId: number;
+            /** @enum {string|null} */
+            originalPriority?: "HIGH" | "NORMAL" | "UNKNOWN" | null;
+            /** @enum {string} */
+            outcome: "BOOKED" | "REJECTED" | "FULL" | "FAILED" | "SKIPPED";
+            /** @enum {string|null} */
+            priority?: "HIGH" | "NORMAL" | "UNKNOWN" | null;
+            reason?: string | null;
+            /** Format: date-time */
+            receivedAt: string;
+            /** Format: date-time */
+            startedAt?: string | null;
         };
         SportAutoSignEntry: {
             /** Format: date-time */
@@ -3634,10 +4444,12 @@ export interface components {
             decidedAt: string | null;
             /** Format: int64 */
             flowId: number | null;
+            flowOptions: components["schemas"]["LinkAudience"][] | null;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
             linkId: string;
+            match: components["schemas"]["LinkMatchOption"][] | null;
             note: string | null;
             /** Format: int32 */
             number: number;
@@ -3653,6 +4465,7 @@ export interface components {
         SubjectLinkTarget: {
             author: components["schemas"]["UserData"];
             link: components["schemas"]["SubjectLink"];
+            published: components["schemas"]["PublishedSubjectLink"][];
             reports: components["schemas"]["ModerationReport"][];
             revision: components["schemas"]["SubjectLinkRevision"];
             submitterHistory: components["schemas"]["SubmitterHistory"];
@@ -3780,7 +4593,8 @@ export interface components {
             fcmToken: string;
         };
         UpdateScopesRequest: {
-            scopes: ("sport" | "friends:read" | "schedule:write" | "reviews:read" | "links:read" | "sport:queue" | "user")[];
+            /** @description Without watch=1, omit watch scopes; stored watch scopes are preserved. */
+            scopes: ("sport" | "friends:read" | "schedule:write" | "reviews:read" | "links:read" | "sport:queue" | "user" | "watch:schedule" | "watch:marks" | "watch:bars" | "watch:qr")[];
         };
         UserCapabilities: {
             canViewFriends: boolean;
@@ -3788,6 +4602,7 @@ export interface components {
             canViewSport: boolean;
         };
         UserData: {
+            birthday: string | null;
             capabilities: components["schemas"]["UserCapabilities"];
             familyName: string | null;
             gender: string | null;
@@ -3809,6 +4624,18 @@ export interface components {
             users: components["schemas"]["UserProfile"][];
         };
         UserPrivacySettings: {
+            /** @enum {string|null} */
+            birthdayVisibility: "ALL" | "FRIENDS" | "NOBODY" | null;
+            /** @enum {string} */
+            friendsVisibility: "ALL" | "FRIENDS" | "NOBODY";
+            /** @enum {string} */
+            scheduleVisibility: "ALL" | "FRIENDS" | "NOBODY";
+            /** @enum {string} */
+            sportVisibility: "ALL" | "FRIENDS" | "NOBODY";
+        };
+        UserPrivacyUpdate: {
+            /** @enum {string|null} */
+            birthdayVisibility?: "ALL" | "FRIENDS" | "NOBODY" | null;
             /** @enum {string} */
             friendsVisibility: "ALL" | "FRIENDS" | "NOBODY";
             /** @enum {string} */
@@ -3838,6 +4665,121 @@ export interface components {
             entries: components["schemas"]["SportQueueEntry"][];
             lessonIds: number[];
         };
+        WatchedCell: {
+            column: number;
+            /** Format: int64 */
+            gid: number;
+            headerHash: string;
+        };
+        WatchedSheet: {
+            cells: components["schemas"]["WatchedCell"][];
+            sheetId: string;
+        };
+        SportRejectedAttemptRequest: {
+            attempt: string;
+            /** Format: int64 */
+            lessonId: number;
+        };
+        AdminService: {
+            clientId: string | null;
+            icon: string;
+            id: string;
+            name: string;
+            path: string;
+            /** Format: int32 */
+            people: number;
+            roles: string[];
+            /** @enum {string} */
+            visibility: "public" | "closed";
+        };
+        AdminServiceRequest: {
+            clientId?: string | null;
+            icon: string;
+            name: string;
+            path: string;
+            roles: string[];
+            /** @enum {string} */
+            visibility: "public" | "closed";
+        };
+        AdminServiceSaved: {
+            secret: string | null;
+            service: components["schemas"]["AdminService"];
+        };
+        AdminServiceSecret: {
+            secret: string;
+        };
+        AdminServiceAccess: {
+            /** Format: date-time */
+            grantedAt: string;
+            grantedBy: components["schemas"]["AdminUserSummary"] | null;
+            /** Format: int32 */
+            isu: number;
+            role: string;
+            user: components["schemas"]["AdminUserSummary"] | null;
+        };
+        AdminServiceAccessRequest: {
+            role: string;
+        };
+        AdminServiceRevocation: {
+            /** Format: int32 */
+            revokedConnections: number;
+        };
+        SiteNav: {
+            services: components["schemas"]["SiteNavService"][];
+            user: components["schemas"]["SiteNavUser"] | null;
+        };
+        SiteNavUser: {
+            /** Format: int32 */
+            isu: number;
+            name: string | null;
+        };
+        SiteNavService: {
+            icon: string;
+            id: string;
+            name: string;
+            path: string;
+        };
+        ApiResponseAdminServiceSaved: {
+            data: components["schemas"]["AdminServiceSaved"] | null;
+            error: components["schemas"]["ErrorDetails"] | null;
+            success: boolean;
+        };
+        ApiResponseAdminServiceSecret: {
+            data: components["schemas"]["AdminServiceSecret"] | null;
+            error: components["schemas"]["ErrorDetails"] | null;
+            success: boolean;
+        };
+        ApiResponseAdminServiceAccess: {
+            data: components["schemas"]["AdminServiceAccess"] | null;
+            error: components["schemas"]["ErrorDetails"] | null;
+            success: boolean;
+        };
+        ApiResponseAdminServiceRevocation: {
+            data: components["schemas"]["AdminServiceRevocation"] | null;
+            error: components["schemas"]["ErrorDetails"] | null;
+            success: boolean;
+        };
+        ApiResponseSiteNav: {
+            data: components["schemas"]["SiteNav"] | null;
+            error: components["schemas"]["ErrorDetails"] | null;
+            success: boolean;
+        };
+        ApiResponseListAdminService: {
+            data: components["schemas"]["AdminService"][] | null;
+            error: components["schemas"]["ErrorDetails"] | null;
+            success: boolean;
+        };
+        ApiResponseListAdminServiceAccess: {
+            data: components["schemas"]["AdminServiceAccess"][] | null;
+            error: components["schemas"]["ErrorDetails"] | null;
+            success: boolean;
+        };
+        PublishedSubjectLink: {
+            link: components["schemas"]["SubjectLink"];
+            sameUrl: boolean;
+            /** Format: uuid */
+            caseId: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -3851,7 +4793,7 @@ export interface operations {
         parameters: {
             query?: {
                 actorIsu?: number;
-                action?: "ROLE_GRANTED" | "ROLE_REVOKED" | "MODERATION_SETTINGS_CHANGED" | "APP_VERSION_CHANGED" | "SPORT_SETTINGS_CHANGED" | "REVIEWS_SYNC_STARTED" | "SERVICE_CREDENTIAL_REPLACED" | "AI_SUMMARIES_RUN_STARTED" | "AI_SUMMARY_HIDDEN" | "AI_SUMMARY_SHOWN" | "AI_SUMMARY_REGENERATION_REQUESTED" | "AGENT_ACCESS_GRANTED" | "AGENT_ACCESS_REVOKED";
+                action?: "ROLE_GRANTED" | "ROLE_REVOKED" | "MODERATION_SETTINGS_CHANGED" | "APP_VERSION_CHANGED" | "SPORT_SETTINGS_CHANGED" | "REVIEWS_SYNC_STARTED" | "SERVICE_CREDENTIAL_REPLACED" | "AI_SUMMARIES_RUN_STARTED" | "AI_SUMMARY_HIDDEN" | "AI_SUMMARY_SHOWN" | "AI_SUMMARY_REGENERATION_REQUESTED" | "AGENT_ACCESS_GRANTED" | "AGENT_ACCESS_REVOKED" | "CONNECTION_CLIENT_CHANGED" | "SERVICE_CHANGED" | "SERVICE_SECRET_REPLACED" | "SERVICE_ACCESS_GRANTED" | "SERVICE_ACCESS_REVOKED";
                 targetType?: string;
                 target?: string;
                 from?: string;
@@ -3876,6 +4818,52 @@ export interface operations {
             };
         };
     };
+    adminConnectionClients_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListConnectionClientAdmin"];
+                };
+            };
+        };
+    };
+    adminConnectionClients_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionClientAdmin"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseConnectionClientAdmin"];
+                };
+            };
+        };
+    };
     adminDashboard_dashboard: {
         parameters: {
             query?: never;
@@ -3892,6 +4880,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseAdminDashboard"];
+                };
+            };
+        };
+    };
+    adminFriends_graph: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAdminFriendsGraph"];
                 };
             };
         };
@@ -4252,6 +5260,146 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseAdminReviewVerification"];
+                };
+            };
+        };
+    };
+    adminServices_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListAdminService"];
+                };
+            };
+        };
+    };
+    adminServices_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminServiceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAdminServiceSaved"];
+                };
+            };
+        };
+    };
+    adminServices_access: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListAdminServiceAccess"];
+                };
+            };
+        };
+    };
+    adminServices_grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                isu: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminServiceAccessRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAdminServiceAccess"];
+                };
+            };
+        };
+    };
+    adminServices_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                isu: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAdminServiceRevocation"];
+                };
+            };
+        };
+    };
+    adminServices_replaceSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAdminServiceSecret"];
                 };
             };
         };
@@ -4775,6 +5923,98 @@ export interface operations {
             };
         };
     };
+    client_agentDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseAgentDelivery"];
+                };
+            };
+            /** @description The operation conflicts with the current pairing, delivery, registry or session. Reconcile from the receipt. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    client_decideDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseUnit"];
+                };
+            };
+            /** @description The operation conflicts with the current pairing, delivery, registry or session. Reconcile from the receipt. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    client_registerDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterDeliveryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseUnit"];
+                };
+            };
+            /** @description The operation conflicts with the current pairing, delivery, registry or session. Reconcile from the receipt. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     client_me: {
         parameters: {
             query?: never;
@@ -4820,6 +6060,94 @@ export interface operations {
         };
     };
     client_revokeSelf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseUnit"];
+                };
+            };
+        };
+    };
+    client_sheets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListWatchedSheet"];
+                };
+            };
+        };
+    };
+    client_signals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientSignalsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseUnit"];
+                };
+            };
+        };
+    };
+    client_reportAgentSportRejection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SportRejectedAttemptRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseUnit"];
+                };
+            };
+        };
+    };
+    client_sso: {
         parameters: {
             query?: never;
             header?: never;
@@ -5077,6 +6405,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseUserProfile"];
+                };
+            };
+        };
+    };
+    subjectLink_match: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkMatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListLinkMatchOption"];
                 };
             };
         };
@@ -5361,6 +6713,26 @@ export interface operations {
             };
         };
     };
+    site_nav: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSiteNav"];
+                };
+            };
+        };
+    };
     pairing_createChallenge: {
         parameters: {
             query?: never;
@@ -5407,6 +6779,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePairingClaimResponse"];
+                };
+            };
+        };
+    };
+    pairing_jwks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Jwks"];
                 };
             };
         };
@@ -5554,6 +6946,130 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListUserProfile"];
+                };
+            };
+        };
+    };
+    sheetConnection_sheetConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Full snapshot */
+            200: {
+                headers: {
+                    /** @description Current generation and revision in quotes. Present only while enabled. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseSheetConnections"];
+                };
+            };
+        };
+    };
+    sheetConnection_putSheetConnection: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description One strong ETag of the whole current snapshot. No wildcard, weak tags or lists. */
+                "If-Match": string;
+            };
+            path: {
+                subjectId: number;
+                periodKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PutSheetConnectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Full snapshot */
+            200: {
+                headers: {
+                    /** @description Current generation and revision in quotes. Present only while enabled. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseSheetConnections"];
+                };
+            };
+            /** @description conflict: sheet_sync_revision (no eligible agent or stale tag), sheet_sync_format or sheet_sync_limit. Fetch the current snapshot before any new edit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseSheetConnections"];
+                };
+            };
+        };
+    };
+    sheetConnection_deleteSheetConnection: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description One strong ETag of the whole current snapshot. No wildcard, weak tags or lists. */
+                "If-Match": string;
+            };
+            path: {
+                subjectId: number;
+                periodKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Full snapshot */
+            200: {
+                headers: {
+                    /** @description Current generation and revision in quotes. Present only while enabled. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseSheetConnections"];
+                };
+            };
+            /** @description conflict: sheet_sync_revision (no eligible agent or stale tag), sheet_sync_format or sheet_sync_limit. Fetch the current snapshot before any new edit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseSheetConnections"];
+                };
+            };
+        };
+    };
+    sportAttempt_reportSportAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SportAttemptReportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseString"];
                 };
             };
         };
@@ -6270,6 +7786,160 @@ export interface operations {
             };
         };
     };
+    connections_itmoClosed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseUnit"];
+                };
+            };
+        };
+    };
+    connections_ownerDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseOwnerDelivery"];
+                };
+            };
+            /** @description The operation conflicts with the current pairing, delivery, registry or session. Reconcile from the receipt. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    connections_publishDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryOffer"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseDeliveryReceipt"];
+                };
+            };
+            /** @description The operation conflicts with the current pairing, delivery, registry or session. Reconcile from the receipt. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    connections_cancelDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelDeliveryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseUnit"];
+                };
+            };
+            /** @description The operation conflicts with the current pairing, delivery, registry or session. Reconcile from the receipt. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    connections_closeDeliverySession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryClosedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseUnit"];
+                };
+            };
+            /** @description The operation conflicts with the current pairing, delivery, registry or session. Reconcile from the receipt. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     connections_itmoEnded: {
         parameters: {
             query?: never;
@@ -6316,7 +7986,10 @@ export interface operations {
     };
     connections_updateScopes: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Set to 1 only when the phone understands watch scopes and separate BARS access. */
+                watch?: 1;
+            };
             header?: never;
             path: {
                 id: string;
@@ -6386,7 +8059,10 @@ export interface operations {
     };
     connections_devices: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Set to 1 only when the phone understands watch scopes and separate BARS access. */
+                watch?: 1;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -6450,9 +8126,32 @@ export interface operations {
             };
         };
     };
-    pairing_approve: {
+    moderationNotice_notices: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListModerationNotice"];
+                };
+            };
+        };
+    };
+    pairing_approve: {
+        parameters: {
+            query?: {
+                /** @description Set to 1 only when the phone understands watch scopes and separate BARS access. */
+                watch?: 1;
+            };
             header?: never;
             path: {
                 challengeId: string;
@@ -6478,7 +8177,11 @@ export interface operations {
     };
     pairing_open: {
         parameters: {
-            query?: never;
+            query?: {
+                protocol?: number;
+                /** @description Set to 1 only when the phone understands watch scopes and separate BARS access. */
+                watch?: 1;
+            };
             header?: never;
             path: {
                 code: string;
@@ -6527,7 +8230,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UserPrivacySettings"];
+                "application/json": components["schemas"]["UserPrivacyUpdate"];
             };
         };
         responses: {
