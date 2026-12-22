@@ -4,6 +4,7 @@ Dates are production deploys; before 2026-10-02 they are commit dates.
 
 ## Unreleased
 
+- The home page of the cabinet opens for people who connected an app to their account: it stayed empty on a connection type it did not know. Such a connection is `Приложение` there and in Устройства.
 - The cabinet has the header of the site: the app icon, the menu of the web services from `GET /api/nav` and the account menu, which moved there from the bottom of the side navigation. The menu of the last answer is kept in the tab until a sign-out, so the header is there at once. Moving between services is a short transition with the header standing still. An older Backend without the route leaves only `Кабинет` in the menu (alllexey-dev/ITMO.Widgets#890).
 - The landing links to the map and the ideas board and has `Войти` in the header.
 - `web/frame` is the theme, the header and the transition as a package for the other web services.

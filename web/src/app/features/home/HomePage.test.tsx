@@ -498,6 +498,30 @@ describe('HomePage for a student', () => {
     );
   });
 
+  it('shows connections of types this build does not know', async () => {
+    mockSession(userOf([]));
+    const typed = (id: string, client: string, name: string) =>
+      connectionOf({ id, name, client: client as 'web' });
+    mockHomeSources({
+      devices: userDevicesOf({
+        connections: [
+          connectionOf(),
+          typed('00000000-0000-4000-8000-000000000613', 'app', 'Example app'),
+          typed('00000000-0000-4000-8000-000000000614', 'watch', 'Example watch'),
+        ],
+        installs: [],
+      }),
+    });
+
+    renderApp('/');
+
+    const devices = await panel('Устройства');
+    expect(await within(devices).findByText('Example app')).toBeInTheDocument();
+    expect(within(devices).getByText('Приложение')).toBeInTheDocument();
+    expect(within(devices).getByText('Example watch')).toBeInTheDocument();
+    expect(within(devices).getByText('Устройство')).toBeInTheDocument();
+  });
+
   it('offers a retry in a panel whose source failed and keeps the others', async () => {
     mockSession(userOf([]));
     mockHomeSources({ entries: null });

@@ -1,5 +1,5 @@
-import { Smartphone, type LucideIcon } from 'lucide-react';
-import { CLIENT_KINDS, osLabel, phoneName, type ClientKind } from '../../lib/clients';
+import { AppWindow, MonitorSmartphone, Smartphone, type LucideIcon } from 'lucide-react';
+import { CLIENT_KINDS, osLabel, phoneName } from '../../lib/clients';
 import { formatDate, formatRelative } from '../../lib/format';
 import type { Connection, Devices, Install } from './types';
 
@@ -14,20 +14,24 @@ export interface DeviceRow {
   seen?: string;
 }
 
-const KIND: Record<Connection['client'], ClientKind> = { web: 'WEB', agent: 'AGENT', mcp: 'MCP' };
+interface ClientType {
+  label: string;
+  icon: LucideIcon;
+}
 
-/** What a connected client is for the student first, its technical name second. */
-const ROLE: Record<Connection['client'], string> = {
-  web: 'Браузер',
-  agent: 'Программа на компьютере (агент)',
-  mcp: 'ИИ-помощник (MCP)',
+// What a connected client is for the student first, its technical name second. Backend may add
+// client types; an unknown one shows as a generic device.
+const CLIENTS: Partial<Record<string, ClientType>> = {
+  web: { label: 'Браузер', icon: CLIENT_KINDS.WEB.icon },
+  agent: { label: 'Программа на компьютере (агент)', icon: CLIENT_KINDS.AGENT.icon },
+  mcp: { label: 'ИИ-помощник (MCP)', icon: CLIENT_KINDS.MCP.icon },
+  app: { label: 'Приложение', icon: AppWindow },
 };
+const DEVICE: ClientType = { label: 'Устройство', icon: MonitorSmartphone };
 
 function connectionRow(connection: Connection, own: boolean, now: Date): DeviceRow {
-  const base = {
-    id: `connection-${connection.id}`,
-    icon: CLIENT_KINDS[KIND[connection.client]].icon,
-  };
+  const { label, icon } = CLIENTS[connection.client] ?? DEVICE;
+  const base = { id: `connection-${connection.id}`, icon };
   if (own) {
     return {
       ...base,
@@ -39,7 +43,7 @@ function connectionRow(connection: Connection, own: boolean, now: Date): DeviceR
   return {
     ...base,
     title: connection.name,
-    text: ROLE[connection.client],
+    text: label,
     isOnline: connection.live,
     seen: connection.lastUsedAt ? formatRelative(connection.lastUsedAt, now) : undefined,
   };

@@ -1,5 +1,5 @@
 import type { TokenColor } from '@astryxdesign/core/Token';
-import { Bot, Globe, MonitorSmartphone, Terminal, type LucideIcon } from 'lucide-react';
+import { AppWindow, Bot, Globe, MonitorSmartphone, Terminal, type LucideIcon } from 'lucide-react';
 import { osLabel, phoneName } from '../../lib/clients';
 import { formatDate, formatRelative } from '../../lib/format';
 import type { Connection, Install, ScopeGrant, ScopeId } from './types';
@@ -26,6 +26,7 @@ const CLIENTS: Partial<Record<string, ClientType>> = {
   agent: { label: 'Программа на компьютере (агент)', icon: Terminal },
   mcp: { label: 'ИИ-помощник (MCP)', icon: Bot },
   web: { label: 'Браузер', icon: Globe },
+  app: { label: 'Приложение', icon: AppWindow },
 };
 const DEVICE: ClientType = { label: 'Устройство', icon: MonitorSmartphone };
 
