@@ -116,6 +116,20 @@ export const routes: readonly RouteSpec[] = [
     page: lazyPage(() => import('./features/reviews/ReviewsPage')),
   },
   {
+    name: 'services',
+    path: '/admin/services',
+    access: 'admin',
+    section: 'services',
+    page: lazyPage(() => import('./features/services/ServicesPage')),
+  },
+  {
+    name: 'service',
+    path: '/admin/services/:service',
+    access: 'admin',
+    section: 'services',
+    page: lazyPage(() => import('./features/services/ServicePage')),
+  },
+  {
     name: 'audit',
     path: '/admin/audit',
     access: 'admin',

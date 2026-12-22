@@ -1,0 +1,42 @@
+/* Сервисы. Layout only; every colour, space and radius is a token. */
+
+.services-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-element);
+  background: var(--color-background-muted);
+}
+
+.services-icon img {
+  display: block;
+  object-fit: contain;
+}
+
+/* The number, the role and the button in a row; on a phone each on its own line. */
+.services-grant {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--spacing-3);
+  align-items: end;
+}
+
+.services-icon-field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--spacing-3);
+  align-items: end;
+}
+
+.services-secret {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+@media (max-width: 640px) {
+  .services-grant {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

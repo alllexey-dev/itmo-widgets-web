@@ -104,25 +104,27 @@ are. Section documents list their parameters.
 
 Every address of the earlier web versions keeps working.
 
-| Path under `/app`        | Route name     | Navigation item | Role                       | Page module                                         | Document                                  |
-| ------------------------ | -------------- | --------------- | -------------------------- | --------------------------------------------------- | ----------------------------------------- |
-| `/login`, `/login?next=` | `login`        | -               | signed out, or re-approval | `features/auth/LoginPage.tsx`                       | [`auth.md`](features/auth.md)             |
-| `/`                      | `home`         | Главная         | everyone                   | `features/home/HomePage.tsx`                        | [`home.md`](features/home.md)             |
-| `/friends`               | `friends`      | Друзья          | everyone                   | `features/friends/FriendsPage.tsx`                  | [`friends.md`](features/friends.md)       |
-| `/u/:isu`                | `person`       | Друзья          | everyone                   | `features/people/PersonPage.tsx`                    | [`people.md`](features/people.md)         |
-| `/sport`                 | `sport`        | Спорт           | everyone                   | `features/sport/SportPage.tsx`                      | [`sport.md`](features/sport.md)           |
-| `/me`                    | `me`           | account menu    | everyone                   | `features/profile/ProfilePage.tsx`                  | [`profile.md`](features/profile.md)       |
-| `/me/devices`            | `devices`      | account menu    | everyone                   | `features/devices/DevicesPage.tsx`                  | [`devices.md`](features/devices.md)       |
-| `/admin/moderation`      | `moderation`   | Очередь         | moderator                  | `features/moderation/ModerationPage.tsx`            | [`moderation.md`](features/moderation.md) |
-| `/admin/restrictions`    | `restrictions` | Ограничения     | moderator                  | `features/moderation/RestrictionsPage.tsx`          | [`moderation.md`](features/moderation.md) |
-| `/admin/dashboard`       | `dashboard`    | Статистика      | administrator              | `features/stats/StatsPage.tsx`                      | [`stats.md`](features/stats.md)           |
-| `/admin/users`           | `users`        | Пользователи    | administrator              | `features/users/UsersPage.tsx`                      | [`users.md`](features/users.md)           |
-| `/admin/users/:isu`      | `user`         | Пользователи    | administrator              | `features/users/UserPage.tsx`                       | [`users.md`](features/users.md)           |
-| `/admin/graph`           | `graph`        | Граф друзей     | administrator              | `features/graph/FriendsGraphPage.tsx`               | [`graph.md`](features/graph.md)           |
-| `/admin/system`          | `system`       | Система         | administrator              | `features/system/SystemPage.tsx`                    | [`system.md`](features/system.md)         |
-| `/admin/sport`           | `adminSport`   | Система         | administrator              | `features/system/SystemPage.tsx` (at its Спорт tab) | [`system.md`](features/system.md)         |
-| `/admin/reviews`         | `reviews`      | Отзывы          | administrator              | `features/reviews/ReviewsPage.tsx`                  | [`reviews.md`](features/reviews.md)       |
-| `/admin/audit`           | `audit`        | Журнал          | administrator              | `features/audit/AuditPage.tsx`                      | [`audit.md`](features/audit.md)           |
+| Path under `/app`          | Route name     | Navigation item | Role                       | Page module                                         | Document                                  |
+| -------------------------- | -------------- | --------------- | -------------------------- | --------------------------------------------------- | ----------------------------------------- |
+| `/login`, `/login?next=`   | `login`        | -               | signed out, or re-approval | `features/auth/LoginPage.tsx`                       | [`auth.md`](features/auth.md)             |
+| `/`                        | `home`         | Главная         | everyone                   | `features/home/HomePage.tsx`                        | [`home.md`](features/home.md)             |
+| `/friends`                 | `friends`      | Друзья          | everyone                   | `features/friends/FriendsPage.tsx`                  | [`friends.md`](features/friends.md)       |
+| `/u/:isu`                  | `person`       | Друзья          | everyone                   | `features/people/PersonPage.tsx`                    | [`people.md`](features/people.md)         |
+| `/sport`                   | `sport`        | Спорт           | everyone                   | `features/sport/SportPage.tsx`                      | [`sport.md`](features/sport.md)           |
+| `/me`                      | `me`           | account menu    | everyone                   | `features/profile/ProfilePage.tsx`                  | [`profile.md`](features/profile.md)       |
+| `/me/devices`              | `devices`      | account menu    | everyone                   | `features/devices/DevicesPage.tsx`                  | [`devices.md`](features/devices.md)       |
+| `/admin/moderation`        | `moderation`   | Очередь         | moderator                  | `features/moderation/ModerationPage.tsx`            | [`moderation.md`](features/moderation.md) |
+| `/admin/restrictions`      | `restrictions` | Ограничения     | moderator                  | `features/moderation/RestrictionsPage.tsx`          | [`moderation.md`](features/moderation.md) |
+| `/admin/dashboard`         | `dashboard`    | Статистика      | administrator              | `features/stats/StatsPage.tsx`                      | [`stats.md`](features/stats.md)           |
+| `/admin/users`             | `users`        | Пользователи    | administrator              | `features/users/UsersPage.tsx`                      | [`users.md`](features/users.md)           |
+| `/admin/users/:isu`        | `user`         | Пользователи    | administrator              | `features/users/UserPage.tsx`                       | [`users.md`](features/users.md)           |
+| `/admin/graph`             | `graph`        | Граф друзей     | administrator              | `features/graph/FriendsGraphPage.tsx`               | [`graph.md`](features/graph.md)           |
+| `/admin/system`            | `system`       | Система         | administrator              | `features/system/SystemPage.tsx`                    | [`system.md`](features/system.md)         |
+| `/admin/sport`             | `adminSport`   | Система         | administrator              | `features/system/SystemPage.tsx` (at its Спорт tab) | [`system.md`](features/system.md)         |
+| `/admin/reviews`           | `reviews`      | Отзывы          | administrator              | `features/reviews/ReviewsPage.tsx`                  | [`reviews.md`](features/reviews.md)       |
+| `/admin/services`          | `services`     | Сервисы         | administrator              | `features/services/ServicesPage.tsx`                | [`services.md`](features/services.md)     |
+| `/admin/services/:service` | `service`      | Сервисы         | administrator              | `features/services/ServicePage.tsx`                 | [`services.md`](features/services.md)     |
+| `/admin/audit`             | `audit`        | Журнал          | administrator              | `features/audit/AuditPage.tsx`                      | [`audit.md`](features/audit.md)           |
 
 ### Section documents
 
@@ -133,7 +135,8 @@ rules, and what its tests cover: [`auth.md`](features/auth.md), [`home.md`](feat
 [`devices.md`](features/devices.md), [`moderation.md`](features/moderation.md),
 [`stats.md`](features/stats.md), [`users.md`](features/users.md),
 [`graph.md`](features/graph.md), [`system.md`](features/system.md),
-[`reviews.md`](features/reviews.md), [`audit.md`](features/audit.md).
+[`reviews.md`](features/reviews.md), [`services.md`](features/services.md),
+[`audit.md`](features/audit.md).
 
 ## Session
 
@@ -149,6 +152,9 @@ rules, and what its tests cover: [`auth.md`](features/auth.md), [`home.md`](feat
   shell, which renders them only when there is one.
 - `hasAccess(user, access)` is the only role rule: `ADMIN` implies moderator rights. The backend
   enforces access; the UI only hides. `displayName(user)` and `roleLabel(user)` name the user.
+- Once per tab, when the user is known, it sends `POST /api/client/sso`: the `iw_sso` cookie (`Path=/`,
+  httpOnly) names the visitor to the site's other services
+  ([`features/services.md`](features/services.md#the-sites-cookie)). A failure changes nothing here.
 - Nothing refreshes: the connection lives until it is revoked or unused for 30 days. The API client
   reports a lost session (`onSessionLost`) on a 401 from any request except `401 reauth_required`.
   A visitor who never got in goes straight to `/login`; a signed-in user sees the modal
@@ -368,6 +374,7 @@ src/
       graph/       the friends graph
       system/      versions, credentials, sport automation, moderation rules
       reviews/     reviews sync, ISU check, AI summaries
+      services/    Сервисы: the site's web services and who may open them
       audit/       Журнал
     test/       setup, MSW server, synthetic data, render helpers, repo checks
 ```
@@ -466,8 +473,8 @@ Vitest runs in jsdom (`vitest.config.ts`, origin `http://localhost/app/`) with
 `src/app/test/setup.ts`:
 
 - `server` from `src/app/test/server.ts` is an MSW node server started with `onUnhandledRequest:
-'error'`, so every request a test makes must be mocked. Its only initial handlers are the two
-  counts of the shell's navigation (`/api/friends/requests/incoming` answers `[]`,
+'error'`, so every request a test makes must be mocked. Its only initial handlers are
+  `POST /api/client/sso` and the two counts of the shell's navigation (`/api/friends/requests/incoming` answers `[]`,
   `/api/admin/moderation/cases` an empty page), so a test of another section does not have to mock
   them; `server.use(...)` in a test overrides them. `fetch` is never stubbed.
 - After each test the tree is unmounted (and with it the session, the response cache, toasts and
@@ -494,6 +501,7 @@ Vitest runs in jsdom (`vitest.config.ts`, origin `http://localhost/app/`) with
   | `moderation.ts` | Очередь, Ограничения                        | `moderationCase`, `reviewCase`, `linkTarget`, `reviewTarget`, `restriction`, `userSummary`, `moderationBackend`, `restrictionsBackend`, `mockModeration`, `mockRestrictions`                                                                       |
   | `system.ts`     | Система                                     | `systemBackend`, `appVersionOf`, `moderationSettingsOf`, `credentialListOf`, `sportWeekOf`, `sportRunOf`, `clientVersionsOf`, `clientsOf`                                                                                                          |
   | `reviews.ts`    | Отзывы                                      | `reviewsBackend`, `syncOf`, `verificationOf`, `summariesOf`, `summaryOf`, `teacherRowOf`                                                                                                                                                           |
+  | `services.ts`   | Сервисы                                     | `serviceOf`, `accessOf`, `servicesBackend`, `mockServices`                                                                                                                                                                                         |
   | `graph.ts`      | Граф друзей                                 | `graphUserOf`, `graphOf`, `graphBackend`, `mockGraph`, `networkOver`                                                                                                                                                                               |
   | `stats.ts`      | Статистика                                  | `mockStats`, `clientsOf`, `clientHistoryOf`, `clientVersionsOf`, `caseItemOf`, `restrictionOf`, `sportRunOf`, `verificationOf`                                                                                                                     |
 

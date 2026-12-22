@@ -8,10 +8,11 @@ import type { Connection, Role, User } from '../lib/session';
 type Schemas = components['schemas'];
 
 /**
- * The two counts of the shell's navigation, answered as "nothing waits" unless a test mocks them:
- * every signed-in page asks for them, and a test of another section should not have to.
+ * What every signed-in page asks for, so that a test of another section does not have to mock it: the
+ * site's cookie and the two counts of the shell's navigation, answered as "nothing waits".
  */
 const shellDefaults = [
+  http.post('*/api/client/sso', () => ok(null)),
   http.get('*/api/friends/requests/incoming', () => ok([])),
   http.get('*/api/admin/moderation/cases', ({ request }) => {
     const params = new URL(request.url).searchParams;

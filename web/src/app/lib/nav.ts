@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Blocks,
   Dumbbell,
   Gavel,
   History,
@@ -65,6 +66,7 @@ export const NAV: readonly NavGroup[] = [
       { section: 'users', href: '/admin/users', label: 'Пользователи', icon: UserCog },
       { section: 'graph', href: '/admin/graph', label: 'Граф друзей', icon: Waypoints },
       { section: 'reviews', href: '/admin/reviews', label: 'Отзывы', icon: MessageSquareText },
+      { section: 'services', href: '/admin/services', label: 'Сервисы', icon: Blocks },
       { section: 'system', href: '/admin/system', label: 'Система', icon: Settings },
       { section: 'audit', href: '/admin/audit', label: 'Журнал', icon: History },
     ],

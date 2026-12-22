@@ -6,6 +6,7 @@ import { handlers as account } from './account';
 import { handlers as admin } from './admin';
 import { handlers as moderation } from './moderation';
 import { STAFF } from './people';
+import { handlers as services } from './services';
 import { handlers as stats } from './stats';
 import { handlers as student } from './student';
 import { handlers as system } from './system';
@@ -49,6 +50,7 @@ const session: RequestHandler[] = [
   http.get('*/api/users/me/roles', () => ok(user.roles)),
   // Signing out succeeds, and the next page load is signed in again: the demo has no signed-out state.
   http.delete('*/api/client/self', () => ok(null)),
+  http.post('*/api/client/sso', () => ok(null)),
 ];
 
 const shellDefaults: RequestHandler[] = [
@@ -72,6 +74,7 @@ export const handlers: RequestHandler[] = [
   ...admin,
   ...moderation,
   ...system,
+  ...services,
   // Статистика: the dashboard, `/api/admin/stats/*` and `/api/admin/system/sheet-rules`; no area above answers them.
   ...stats,
   ...session,

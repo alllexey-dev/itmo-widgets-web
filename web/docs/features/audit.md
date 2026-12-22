@@ -27,6 +27,8 @@ objects and the fields of a change are named as the forms that make them name th
   | `APP_VERSION_CHANGED`                   | `Изменена версия приложения`                         |
   | `REVIEWS_SYNC_STARTED`                  | `Запущена синхронизация отзывов`                     |
   | `SERVICE_CREDENTIAL_REPLACED`           | `Заменён ключ`                                       |
+  | `SERVICE_CHANGED`, `SERVICE_SECRET_REPLACED` | `Изменён сервис`, `Заменён секрет сервиса` |
+  | `SERVICE_ACCESS_GRANTED`, `SERVICE_ACCESS_REVOKED` | `Выдан доступ к сервису`, `Отозван доступ к сервису` |
   | `AI_SUMMARIES_RUN_STARTED`              | `Запущен пересчёт ИИ-сводок`                         |
   | `AI_SUMMARY_HIDDEN`, `AI_SUMMARY_SHOWN` | `Сводка скрыта`, `Сводка показана`                   |
   | `AI_SUMMARY_REGENERATION_REQUESTED`     | `Запрошен пересчёт сводки`                           |
@@ -42,6 +44,7 @@ objects and the fields of a change are named as the forms that make them name th
     - `credential:<key>` is the key as the Ключи tab names it, for example
       `Cookie ИСУ (KEYCLOAK_IDENTITY)` (`/admin/system?tab=keys`); a key this web does not know
       stays as sent.
+  - `service:<id>` is the id, a link to the service's page (`/admin/services/<id>`).
   - Reviews, each a link to `/admin/reviews`:
     - `reviews-sync` is `Отзывы`;
     - `ai-summaries` is `ИИ-сводки`;
@@ -66,7 +69,10 @@ objects and the fields of a change are named as the forms that make them name th
     - `daily_report_limit` is `Жалоб в сутки`;
     - `daily_submission_limit` is `Ссылок в сутки` or `Отзывов в сутки`, without the policy.
   - `autoSignLimit 10 -> 15` is `Лимит автозаписи в месяц: 10 → 15`.
-  - Credential values never get here.
+  - A role in a service names the service, the role and what ended with it:
+    `service x, role member -> admin` is `x · Участник → Администратор`. A change of a service is its
+    state after it: `Добавлен · закрытый · роли: member, admin`.
+  - Credential values and services' secrets never get here.
 
 The names of the keys are the shared ones (`CREDENTIAL_LABEL` in `lib/metricLabels.ts`). The
 wording of the version, rules and limit forms is copied from `features/system`, because a feature

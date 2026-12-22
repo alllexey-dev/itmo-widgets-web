@@ -26,6 +26,7 @@
 - [Граф друзей](docs/features/graph.md)
 - [Система и автозапись на спорт](docs/features/system.md)
 - [Отзывы](docs/features/reviews.md)
+- [Сервисы](docs/features/services.md)
 - [Журнал](docs/features/audit.md)
 
 Контракты бэкенда: `docs/contracts/connections.md` и `docs/contracts/admin.md` в репозитории

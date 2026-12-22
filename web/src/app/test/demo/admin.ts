@@ -309,6 +309,12 @@ const summary = (
   teacherIsu: number,
 ): Change => ({ action, target: `teacher:${teacherIsu}`, details: null });
 
+/** The roles of the demo's closed service (`services.ts`), oldest first. */
+export const SERVICE_GRANTS: readonly { who: DemoPerson; role: string; daysAgo: number }[] = [
+  { who: STAFF.gleb, role: 'admin', daysAgo: 16 },
+  { who: STAFF.ruslan, role: 'member', daysAgo: 12 },
+];
+
 /**
  * The year behind the demo, fixed when the module loads: every entry has its time and its values
  * from here on, whatever the visitor changes later. It agrees with the demo as it starts:
@@ -318,7 +324,8 @@ const summary = (
  * - the entries about Система and Отзывы end at what `system.ts` starts with: the Android version
  *   2.2.1 with the minimum 2.1, saved 9 days ago (iOS and the auto-sign limit were never changed),
  *   the cookie of ISU an administrator replaced 21 days ago, the rules of moderation, and the
- *   three summaries hidden 3 days ago.
+ *   three summaries hidden 3 days ago;
+ * - the services and the roles in them are the ones `services.ts` starts with.
  * That module cannot be read from here (it imports `audited` from this one), so the numbers are
  * repeated; `admin.test.ts` compares them with what the areas answer.
  */
@@ -363,6 +370,38 @@ const history: AuditEntry[] = [
     ),
   ),
   past(64, rules('TEACHER_REVIEW.report_threshold 3 -> 2')),
+
+  past(18, {
+    action: 'SERVICE_CHANGED',
+    target: 'service:map',
+    details: 'created, public, path /map, roles editor',
+  }),
+  past(17, {
+    action: 'SERVICE_CHANGED',
+    target: 'service:demo-lab',
+    details: 'created, closed, path /demo-lab, roles member admin, client demo-lab',
+  }),
+  // To the minute of the "granted" date of the role.
+  ...SERVICE_GRANTS.map(({ who, role: name, daysAgo }) =>
+    entryOf(
+      {
+        action: 'SERVICE_ACCESS_GRANTED',
+        target: `user:${who.isu}`,
+        details: `service demo-lab, role ${name}`,
+      },
+      anna,
+      minutesAgo(daysAgo * DAY),
+    ),
+  ),
+  entryOf(
+    {
+      action: 'SERVICE_ACCESS_GRANTED',
+      target: 'user:498765',
+      details: 'service demo-lab, role member',
+    },
+    anna,
+    minutesAgo(90),
+  ),
 
   // Hidden by mistake and shown again; the summary is ready now.
   past(41, summary('AI_SUMMARY_HIDDEN', 150200)),

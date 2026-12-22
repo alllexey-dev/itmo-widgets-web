@@ -21,6 +21,7 @@ export type Section =
   | 'users'
   | 'graph'
   | 'reviews'
+  | 'services'
   | 'system'
   | 'audit'
   | 'account';
@@ -71,7 +72,7 @@ export function parseIsu(value: string | undefined): number | null {
   return value !== undefined && ISU.test(value) ? Number(value) : null;
 }
 
-/** Path parameters are valid when every `isu` is an ISU number; the app has no other parameters. */
+/** Path parameters are valid when every `isu` is an ISU number; a page answers for any other. */
 export function validParams(params: Readonly<Record<string, string | undefined>>): boolean {
   return !('isu' in params) || parseIsu(params.isu) !== null;
 }

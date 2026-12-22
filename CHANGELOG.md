@@ -4,6 +4,8 @@ Dates are production deploys; before 2026-10-02 they are commit dates.
 
 ## Unreleased
 
+- Сервисы (`/app/admin/services`, administrators): the web services of the site, who has a role in each, granting by ISU number and revoking; a form to add or change a service, with its secret shown once. Журнал names these changes. A signed-in browser asks once per tab for the `iw_sso` cookie that names the visitor to the services. Needs Backend with web services; with an older one the section says it could not load and nothing else changes (alllexey-dev/ITMO.Widgets#889).
+- The privacy policy describes the `iw_sso` cookie of the site's services: what it is for, that a service gets the ISU number and the role but not the cookie, and that roles are stored by ISU number and deleted with the account. Goes out before the Backend with web services reaches production.
 - Модерация: a link case lists the links of the subject that are already published, the same address first with `Тот же адрес`, so a repeat is easy to see. Needs Backend that sends `target.published`; without it the section is absent.
 - Модерация: a published link or review can be taken down at any time: `Скрыть` on a resolved case, and next to each link of `Уже опубликовано по предмету` without leaving the case under review. `Вернуть` and `Отменить` bring it back. Needs Backend that takes `HIDE` on a resolved case and sends `caseId`; an older one refuses the first with an error and does not show the second.
 - An open tab keeps itself fresh: what is on screen loads again every minute and on a return to the tab, without a spinner, and after a deploy the next move to another section picks up the new build. The case that opened by itself in the queue stays open while the list changes around it.

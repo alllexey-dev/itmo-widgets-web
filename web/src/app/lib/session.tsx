@@ -109,6 +109,23 @@ async function loadUser(): Promise<User | null> {
   }
 }
 
+/** Set once this tab has asked for the site's cookie. */
+const SITE_COOKIE_FLAG = 'iw-sso';
+
+/**
+ * The `iw_sso` cookie names the visitor to the site's other services. A new sign-in brings it; this
+ * gives it to a browser connected before it existed. Nothing in the cabinet depends on the answer.
+ */
+async function ensureSiteCookie() {
+  if (sessionStorage.getItem(SITE_COOKIE_FLAG)) return;
+  sessionStorage.setItem(SITE_COOKIE_FLAG, '1');
+  try {
+    await api.post<unknown>('/api/client/sso');
+  } catch {
+    // A Backend without the route, or a passing failure: the next tab asks again.
+  }
+}
+
 const LOGIN = '/login';
 
 function isLogin(path: string): boolean {
@@ -208,6 +225,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [client]);
 
   const user = query.data ?? null;
+  const isSignedIn = user !== null;
+  useEffect(() => {
+    if (isSignedIn) void ensureSiteCookie();
+  }, [isSignedIn]);
+
   const status: SessionStatus = query.isFetching
     ? user
       ? 'ready'

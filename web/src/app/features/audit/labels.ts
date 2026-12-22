@@ -1,4 +1,5 @@
 import {
+  Blocks,
   Bot,
   BotOff,
   CircleArrowUp,
@@ -7,6 +8,8 @@ import {
   EyeOff,
   History,
   KeyRound,
+  LockKeyhole,
+  LockKeyholeOpen,
   RefreshCw,
   RotateCw,
   SlidersHorizontal,
@@ -36,6 +39,10 @@ const ACTIONS: Record<string, Omit<Action, 'isKnown'> | undefined> = {
   APP_VERSION_CHANGED: { label: 'Изменена версия приложения', icon: CircleArrowUp },
   REVIEWS_SYNC_STARTED: { label: 'Запущена синхронизация отзывов', icon: RefreshCw },
   SERVICE_CREDENTIAL_REPLACED: { label: 'Заменён ключ', icon: KeyRound },
+  SERVICE_CHANGED: { label: 'Изменён сервис', icon: Blocks },
+  SERVICE_SECRET_REPLACED: { label: 'Заменён секрет сервиса', icon: KeyRound },
+  SERVICE_ACCESS_GRANTED: { label: 'Выдан доступ к сервису', icon: LockKeyholeOpen },
+  SERVICE_ACCESS_REVOKED: { label: 'Отозван доступ к сервису', icon: LockKeyhole },
   AI_SUMMARIES_RUN_STARTED: { label: 'Запущен пересчёт ИИ-сводок', icon: Sparkles },
   AI_SUMMARY_HIDDEN: { label: 'Сводка скрыта', icon: EyeOff },
   AI_SUMMARY_SHOWN: { label: 'Сводка показана', icon: Eye },
@@ -90,6 +97,8 @@ export function targetOf(target: string, name: string | null = null): Target {
   const key = /^credential:(.+)$/.exec(target)?.[1];
   const credential = key === undefined ? undefined : CREDENTIALS[key];
   if (credential) return { kind: 'place', text: credential, href: KEYS };
+  const service = /^service:([a-z0-9-]+)$/.exec(target)?.[1];
+  if (service) return { kind: 'place', text: service, href: `/admin/services/${service}` };
   const place = PLACES[target];
   return place ? { kind: 'place', ...place } : { kind: 'raw', text: target };
 }
@@ -114,6 +123,7 @@ export const TARGET_TYPES: readonly { value: string; label: string }[] = [
   { value: 'user', label: 'Пользователи' },
   { value: 'teacher', label: 'Преподаватели' },
   { value: 'credential', label: 'Ключи' },
+  { value: 'service', label: 'Сервисы' },
   { value: 'moderation-settings', label: 'Правила модерации' },
   { value: 'sport-settings', label: 'Автозапись на спорт' },
   { value: 'app-version', label: 'Версия приложения' },
@@ -134,6 +144,15 @@ export const ACTION_GROUPS: readonly { title: string; actions: readonly string[]
       'SPORT_SETTINGS_CHANGED',
       'APP_VERSION_CHANGED',
       'SERVICE_CREDENTIAL_REPLACED',
+    ],
+  },
+  {
+    title: 'Сервисы',
+    actions: [
+      'SERVICE_ACCESS_GRANTED',
+      'SERVICE_ACCESS_REVOKED',
+      'SERVICE_CHANGED',
+      'SERVICE_SECRET_REPLACED',
     ],
   },
   {
@@ -237,6 +256,42 @@ function roleChange(line: string): DetailLine {
   return label ? plain(label) : raw(line);
 }
 
+/** `service x, role member -> admin, 1 connections revoked`: the service, the role, the rest. */
+function accessChange(line: string): DetailLine {
+  const [, service, from, to, revoked] =
+    /^service (\S+), role (\S+)(?: -> (\S+))?(?:, (\d+) connections revoked)?$/.exec(line) ?? [];
+  if (!service || !from) return raw(line);
+  const change = to ? `${serviceRole(from)} → ${serviceRole(to)}` : serviceRole(from);
+  return plain(`${service} · ${change}${revoked ? ` · отключено клиентов: ${revoked}` : ''}`);
+}
+
+const VISIBILITIES: Record<string, string | undefined> = { public: 'открытый', closed: 'закрытый' };
+
+/** `created, closed, path /x, roles member admin, client y`, in the words of the service form. */
+function serviceChange(line: string): DetailLine {
+  const [, kind, visibility = '', roles = '', client] =
+    /^(created|updated), (\w+), path \S+, roles ([^,]+)(?:, client (\S+))?$/.exec(line) ?? [];
+  if (!kind) return raw(line);
+  return plain(
+    [
+      kind === 'created' ? 'Добавлен' : 'Сохранён',
+      VISIBILITIES[visibility] ?? visibility,
+      `роли: ${roles.split(' ').join(', ')}`,
+      ...(client ? [`клиент ${client}`] : []),
+    ].join(' · '),
+  );
+}
+
+/** The usual roles of services, as Сервисы names them; any other is the service's own word. */
+const SERVICE_ROLES: Record<string, string | undefined> = {
+  member: 'Участник',
+  admin: 'Администратор',
+};
+
+function serviceRole(role: string): string {
+  return SERVICE_ROLES[role] ?? role;
+}
+
 const IOS_PREFIX = 'IOS: ';
 
 /** Backend separates the changes of one entry with `; `. */
@@ -260,6 +315,11 @@ export function detailsOf(entry: AuditEntry): Details {
     case 'ROLE_GRANTED':
     case 'ROLE_REVOKED':
       return { platform: null, lines: linesOf(details).map(roleChange) };
+    case 'SERVICE_CHANGED':
+      return { platform: null, lines: linesOf(details).map(serviceChange) };
+    case 'SERVICE_ACCESS_GRANTED':
+    case 'SERVICE_ACCESS_REVOKED':
+      return { platform: null, lines: linesOf(details).map(accessChange) };
     case 'APP_VERSION_CHANGED': {
       const isIos = details.startsWith(IOS_PREFIX);
       return {

@@ -274,6 +274,21 @@ describe('AuditPage', () => {
       ],
     ],
     ['SPORT_SETTINGS_CHANGED', 'autoSignLimit 10 -> 15', ['Лимит автозаписи в месяц: 10 → 15']],
+    [
+      'SERVICE_ACCESS_GRANTED',
+      'service lab, role member -> admin',
+      ['lab · Участник → Администратор'],
+    ],
+    [
+      'SERVICE_ACCESS_REVOKED',
+      'service lab, role member, 1 connections revoked',
+      ['lab · Участник · отключено клиентов: 1'],
+    ],
+    [
+      'SERVICE_CHANGED',
+      'created, closed, path /lab, roles member admin, client lab-client',
+      ['Добавлен · закрытый · роли: member, admin · клиент lab-client'],
+    ],
   ])(
     'puts the changes of %s in the words of its form, one per line',
     async (action, details, lines) => {
@@ -303,6 +318,21 @@ describe('AuditPage', () => {
     const row = await rowOf(/Изменены правила модерации/);
     expect(within(row).getByText('Ссылки · Жалоб до проверки: 3 → 5').tagName).toBe('SPAN');
     expect(within(row).getByText('TEACHER_REVIEW.auto_hide 3 -> 5').tagName).toBe('CODE');
+  });
+
+  it('links a service to its page', async () => {
+    mockSession(userOf(['ADMIN']));
+    mockAudit([
+      auditEntryOf({ action: 'SERVICE_SECRET_REPLACED', target: 'service:lab', details: null }),
+    ]);
+
+    renderApp('/admin/audit');
+
+    const row = await rowOf(/Заменён секрет сервиса/);
+    expect(within(row).getByRole('link', { name: 'lab' })).toHaveAttribute(
+      'href',
+      '/app/admin/services/lab',
+    );
   });
 
   it('shows a key this web does not know as Backend names it', async () => {

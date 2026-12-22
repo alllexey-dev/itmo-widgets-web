@@ -231,8 +231,12 @@ describe('the audit log of the demo', () => {
     const about = (isu: number, kind: 'ROLE') =>
       latest(log, (entry) => entry.target === `user:${isu}` && entry.action.startsWith(kind));
 
+    // A role in a service may be granted before the person has an account.
     const named = new Set(
-      log.flatMap((entry) => /^user:(\d+)$/.exec(entry.target)?.[1] ?? []).map(Number),
+      log
+        .filter((entry) => !entry.action.startsWith('SERVICE_ACCESS'))
+        .flatMap((entry) => /^user:(\d+)$/.exec(entry.target)?.[1] ?? [])
+        .map(Number),
     );
     for (const isu of named) {
       const card = await demo.get<AdminUserDetail>(`/api/admin/users/${isu}`);
