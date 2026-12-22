@@ -344,7 +344,7 @@ const MATCH_REASONS = new Map([
 ]);
 
 /** The verdict belongs to Backend. A missing count is not zero. ALL is an estimate over the
- * students of the subject Backend knows, whatever their flow. */
+ * students of the subject Backend knows outside the author's own flows. */
 export function matchLabel(match: LinkMatchOption) {
   const level = MATCH_LEVELS.get(match.level);
   const counts = [];
@@ -353,7 +353,7 @@ export function matchLabel(match: LinkMatchOption) {
   if (match.audienceSize != null) {
     const size = formatNumber(match.audienceSize);
     counts.push(
-      match.flowId === null ? `Известных студентов предмета: ${size}` : `В потоке: ${size}`,
+      match.flowId === null ? `Известных студентов других потоков: ${size}` : `В потоке: ${size}`,
     );
   }
   if (!level) counts.push(MATCH_REASONS.get(match.reason ?? '') ?? 'Не удалось сверить таблицу');

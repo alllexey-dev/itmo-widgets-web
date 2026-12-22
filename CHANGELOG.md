@@ -4,6 +4,7 @@ Dates are production deploys; before 2026-10-02 they are commit dates.
 
 ## Unreleased
 
+- Модерация: the row of `Все потоки` in a sheet comparison says `Известных студентов других потоков`: Backend no longer counts the author's own flows there, so a sheet of one large flow does not look like one of the whole subject.
 - Сервисы (`/app/admin/services`, administrators): the web services of the site, who has a role in each, granting by ISU number and revoking; a form to add or change a service, with its secret shown once. Журнал names these changes. A signed-in browser asks once per tab for the `iw_sso` cookie that names the visitor to the services. Needs Backend with web services; with an older one the section says it could not load and nothing else changes (alllexey-dev/ITMO.Widgets#889).
 - The privacy policy describes the `iw_sso` cookie of the site's services: what it is for, that a service gets the ISU number and the role but not the cookie, and that roles are stored by ISU number and deleted with the account. Goes out before the Backend with web services reaches production.
 - Модерация: a link case lists the links of the subject that are already published, the same address first with `Тот же адрес`, so a repeat is easy to see. Needs Backend that sends `target.published`; without it the section is absent.
