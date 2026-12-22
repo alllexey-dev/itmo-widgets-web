@@ -130,8 +130,8 @@ opens `/me/devices`, where a device is disconnected. The last line of the card i
 ## Examples
 
 Главная shows no invented value: the two figures that once were examples (`Записи на спорт`,
-`Ошибки сервера`) come from Backend now, so the page does not import `lib/exampleValues.ts` and
-draws no `ExampleMark`.
+`Ошибки сервера`) come from Backend now, so the page draws no
+`ExampleMark`.
 
 ## Tests
 

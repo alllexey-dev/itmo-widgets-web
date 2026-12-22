@@ -31,7 +31,7 @@ A warning banner for restrictions, then two columns that become one in a narrow 
   app, and who each audience is: `Все` is any user of ITMO.Widgets, `Друзья` accepted friends
   only, `Никто` the user alone. On a phone every control sits under its name.
 - **Этот вход**: the name of the connection (`Chrome, macOS`) and the day it was connected in the
-  app, the 30 idle days after which it ends and, for staff, the 7-day rule of phone approvals with
+  app, the 30 idle days after which it ends and, for staff, the 30-day rule of phone approvals with
   the day of the last one (`approvedAt`). `Выйти` signs this browser out.
 - **Устройства**: what the devices page holds (browsers and programs with access to the user's
   data, phones with the app), where a lost phone is signed out, and the link `Открыть устройства`

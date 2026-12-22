@@ -4,6 +4,7 @@ Dates are production deploys; before 2026-10-02 they are commit dates.
 
 ## Unreleased
 
+- The profile says the right rule for staff: phone approval every 30 days, not 7.
 - Кто видит in the profile has День рождения, `Друзья` or `Никто`, as in the app: until now it could be changed only there. The API snapshot is of Backend 1.27.1.
 - `Карта` in the header and the footer of the landing opens the new map at `/map/`, with all six buildings, instead of `map.alllexey.dev` (alllexey-dev/ITMO.Widgets#891).
 - The home page of the cabinet opens for people who connected an app to their account: it stayed empty on a connection type it did not know. Such a connection is `Приложение` there and in Устройства.

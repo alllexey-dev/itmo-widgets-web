@@ -6,11 +6,11 @@
   Устройства.
 - `MODERATOR` also opens the moderation queue and the restrictions. An administrator assigns or
   removes the role on the user's page.
-- `ADMIN` has moderator access plus statistics, users, reviews, system (with sport automation) and
-  the audit log. It is granted only through SQL on the server.
+- `ADMIN` has moderator access plus statistics, users, the friends graph, reviews, services,
+  system (with sport automation) and the audit log. It is granted only through SQL on the server.
 
-The side navigation shows the groups the role opens (`src/app/lib/nav.ts`); the account item at its
-bottom opens the menu with Профиль и приватность, Устройства, Оформление and Выйти.
+The side navigation shows the groups the role opens (`src/app/lib/nav.ts`); the account button in the
+header opens the menu with Профиль и приватность, Устройства, Оформление and Выйти.
 
 ## Connection
 

@@ -6,10 +6,9 @@ app draws its graph of notes: a dot per person, a line per friendship, laid out 
 `itmo-widgets-backend`): every user as `{isu, name, pictureUrl}`, accepted friendships and pending
 requests as pairs of ISU numbers. The page only reads.
 
-The page also reads an optional `group` of a user, `{name, course, facultyShortName} | null`
-(`GroupData` of the admin contract: the latest group, null for a user without one). **Backend does
-not send it yet**; it is what the colourings below need. While no user carries a group there is no
-colour switch and the page is the one described without it.
+Every user also carries `group`, `{name, course, facultyShortName} | null` (`GroupData` of the admin
+contract: the latest group, null for a user without one); the colourings below need it. While no
+user carries a group there is no colour switch.
 
 ## What is drawn
 
@@ -165,7 +164,7 @@ shell's `Нет доступа` without a request.
 
 | Module             | What it holds                                                                                                                                                                                              |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `types.ts`         | the wire shapes, written by hand until the OpenAPI snapshot has the route; `GraphUser.group` is optional, Backend does not send it yet                                                                     |
+| `types.ts`         | the wire shapes, still written by hand although the snapshot has them: make them aliases of its schemas                                                                     |
 | `model.ts`         | `censusOf` (friends and requests per user, totals), `networkOf` (who is on screen, links, neighbours), `findPeople`, `topPeople`                                                                           |
 | `coloring.ts`      | `coloringOf`: the shade of every person on screen, the legend and the clusters, by faculty or by course                                                                                                    |
 | `layout.ts`        | `Layout`: the d3-force simulation, stepped by the scene; when the people change, those who stay keep their places and those who join start around the picture; `cluster` gathers the people of a colouring |
@@ -249,8 +248,8 @@ Synthetic people and the Backend stand-in are in `src/app/test/graph.ts` (`graph
 users). The demo graph is in `src/app/test/demo/admin.ts`: a network invented over the users of the
 demo list, classmates of one group first, then people of their course of the faculty, then of the
 faculty, so a dot opens a card that exists; the card counts its friends from the same network, and
-so do the friendships and the people with friends of the demo Статистика. The demo sends the
-`group` Backend does not send yet (the first group of the user's card): 13 faculties of very
+so do the friendships and the people with friends of the demo Статистика. The demo sends
+`group` as Backend does (the first group of the user's card): 13 faculties of very
 different sizes, courses 1 to 6 (a master's group counts on from the fourth), one user in
 twenty-five without a group. `demo/admin.test.ts` checks that this stays enough to judge a
 colouring on.
