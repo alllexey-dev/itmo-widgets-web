@@ -48,7 +48,7 @@ export function SummariesCard({ summaries }: { summaries: Resource<AiSummariesSt
         title="ИИ-сводки"
         hint={
           state?.model
-            ? `Gemini · ${state.model}; пересчитываются каждый день в 05:30`
+            ? `${state.model}; пересчитываются каждый день в 05:30`
             : 'Пересчитываются каждый день в 05:30'
         }
         action={

@@ -163,7 +163,7 @@ ASSET=$(grep -o '/assets/[^"]*\.css' "$TMP/body" | head -n 1)
 public_page /privacy.html privacy
 has /privacy.html 'Действует с'
 has /privacy.html 'по умолчанию видят день и месяц рождения'
-has /privacy.html 'до сохранения, даже если выбрано «Только я»'
+has /privacy.html 'в том числе с пометкой «Только я»'
 has /privacy.html 'Синхронизация настроек между вашими устройствами'
 lacks /privacy.html 'очередь этот отчёт не влияет'
 [ -z "$(scripts)" ] || fail '/privacy.html must load no script'

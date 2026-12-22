@@ -1,6 +1,7 @@
 // The audience tab: how many accounts and people there are, whether newcomers stay, how many
 // clients come back, and what they run.
 
+import { VStack } from '@astryxdesign/core/Stack';
 import { Button } from '@astryxdesign/core/Button';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { pixel, proportional, type TableColumn } from '@astryxdesign/core/Table';
@@ -18,13 +19,13 @@ import {
   useClients,
   useClientVersions,
   useDashboard,
+  usePreviousAudience,
 } from './api';
-import { SegmentBar, TimeChart } from './charts';
-import { formatDay, formatInt, formatPct, shareOf } from './format';
+import { SegmentBar, TimeChart, RankList } from './charts';
+import { formatDay, formatInt, formatPct, formatDecimal } from './format';
 import { CLIENTS_HINT, KIND_ORDER, nightlyHint, NOW_HINT, PEOPLE_HINT } from './labels';
 import { METRICS } from './metrics';
 import {
-  activityChart,
   activityDays,
   buildRows,
   changeOver,
@@ -36,8 +37,12 @@ import {
   sum,
   type ActivityDay,
   type BuildRow,
+  changeOfSum,
+  recencySegments,
+  versionSegments,
+  withTrend,
 } from './model';
-import { DayPanel } from './panels';
+import { PeoplePanel } from './panels';
 import { COHORT_DAYS, PeriodControl, usePeriod, type Period } from './period';
 import {
   classicRetentionChart,
@@ -48,10 +53,11 @@ import {
   growthChart,
   newUsersChart,
   newUsersTotal,
-  peopleChart,
   stepOf,
   type CohortRow,
   type ShareRow,
+  cohortMean,
+  daysPerActive,
 } from './periodModel';
 import {
   BarCell,
@@ -66,12 +72,18 @@ import {
   TileGrid,
   Tiles,
   type TileView,
+  Headline,
 } from './parts';
-import { ChartData, DataTable } from './tables';
-import type { AudienceStats, ClientFilter, Clients, Dashboard } from './types';
+import { ChartData, DataTable, FoldedTable } from './tables';
+import type { AudienceStats, ClientFilter, Clients } from './types';
 
 /** The days the tile sparklines cover, whatever the period of the charts. */
 const SPARK_DAYS = 30;
+
+/** How many rows of a long table are shown before the rest is asked for. */
+const FACULTY_ROWS = 10;
+const COHORT_ROWS = 12;
+const BUILD_ROWS = 10;
 
 const SECTIONS = {
   users: 'audience-users',
@@ -83,36 +95,6 @@ const SECTIONS = {
 function filterOf(value: string): ClientFilter {
   const kind = value.toUpperCase();
   return KIND_ORDER.find((item) => item === kind) ?? 'all';
-}
-
-function userTiles({ totals }: Dashboard): TileView[] {
-  return [
-    {
-      label: METRIC_LABEL.users,
-      hint: 'Аккаунты, которые хотя бы раз вошли через ITMO ID',
-      value: formatInt(totals.users),
-      note: 'за всё время',
-    },
-    {
-      label: 'Новые за 7 дней',
-      hint: 'Первый вход через ITMO ID за последние 7 суток',
-      value: formatInt(totals.newUsers7d),
-    },
-  ];
-}
-
-function newUserTiles(stats: AudienceStats, period: Period): TileView[] {
-  return [
-    {
-      label: 'Новые за период',
-      hint: 'Первый вход через ITMO ID за выбранный период: сумма графика ниже',
-      value: formatInt(newUsersTotal(stats)),
-      note: period.span,
-      spark: newUsersChart(stats, stepOf(period.days), period.id === 'all').points.map(
-        (point) => point.values.newUsers ?? 0,
-      ),
-    },
-  ];
 }
 
 /** People active in the rolling windows that end now, compared like the clients below. */
@@ -145,13 +127,34 @@ function peopleTiles({ activePeople, peopleHistory }: AudienceStats): TileView[]
       delta: delta('active30d', 30, 'к прошлому месяцу'),
       spark: recent.map((day) => day.active30d),
     },
+    frequencyTile(peopleHistory, 'человек'),
   ];
 }
 
-/** How strongly a cell of the cohort table is filled: five steps from 50 to 90 percent. */
-const heatOf = (share: number) => Math.max(1, Math.min(5, Math.floor((share - 40) / 10)));
+/** On how many days of the week somebody comes, on average. */
+function frequencyTile(history: Parameters<typeof daysPerActive>[0], who: string): TileView {
+  const often = daysPerActive(history);
+  return {
+    label: 'Дней в неделю',
+    hint: `В сколько дней из последних семи заходит ${who}, активный за неделю, в среднем`,
+    value: often === null ? '—' : formatDecimal(often),
+    note: often === null ? 'нужна неделя истории' : `заходит в среднем ${who}`,
+  };
+}
 
-function cohortColumns(): TableColumn<CohortRow>[] {
+/**
+ * How strongly a cell of the cohort table is filled, in five steps between the lowest and the highest
+ * share of the table: the number is written in the cell, the fill only has to tell weeks apart.
+ */
+function heatScale(rows: readonly CohortRow[]): (share: number) => number {
+  const shares = rows.flatMap((row) => row.weeks.filter((share) => share !== null));
+  const low = Math.min(...shares);
+  const span = Math.max(...shares) - low;
+  return (share) => (span > 0 ? Math.min(5, 1 + Math.floor((5 * (share - low)) / span)) : 3);
+}
+
+function cohortColumns(rows: readonly CohortRow[]): TableColumn<CohortRow>[] {
+  const heatOf = heatScale(rows);
   return [
     {
       key: 'label',
@@ -255,11 +258,7 @@ function clientTiles(clients: Clients, filter: ClientFilter): TileView[] {
       delta: delta('active30d', 30, 'к прошлому месяцу'),
       spark: recent.map((day) => day.active30d),
     },
-    {
-      label: 'Заходят каждый день',
-      hint: 'Доля клиентов, активных за сутки, среди активных за 30 дней',
-      value: formatPct(shareOf(totals.active1d, totals.active30d)),
-    },
+    frequencyTile(days, 'клиент'),
   ];
 }
 
@@ -350,10 +349,12 @@ export function AudienceTab() {
   const [period] = usePeriod();
   const filter = filterOf(query.client);
   const step = stepOf(period.days);
+  const by = step === 'day' ? 'по дням' : 'по месяцам';
   const isWhole = period.id === 'all';
 
   const dashboard = useDashboard();
   const audience = useAudienceStats(period.days);
+  const before = usePreviousAudience(isWhole ? null : period.days);
   // A period of half a year or longer holds the latest 26 registration weeks already; a shorter
   // one asks for them apart, so retention is never read from weeks too young to show it.
   const hasCohorts = period.days >= COHORT_DAYS;
@@ -393,48 +394,55 @@ export function AudienceTab() {
         title="Пользователи"
         text="Аккаунты, а не устройства: по первому входу через ITMO ID"
       >
-        <TileGrid count={3}>
-          <Tiles resource={dashboard} name="итоги">
-            {userTiles}
-          </Tiles>
-          <Tiles resource={audience} name="аудиторию">
-            {(data) => newUserTiles(data, period)}
-          </Tiles>
-        </TileGrid>
-        <SourcePanel
-          title={METRIC_LABEL.newUsers}
-          hint={`Первый вход через ITMO ID, ${step === 'day' ? 'по дням' : 'по месяцам'}`}
-          resource={audience}
-        >
-          {(data) => {
-            const total = newUsersTotal(data);
-            if (total === 0) return <Nothing title={`${spanStart(period)} никого`} />;
-            const chart = newUsersChart(data, step, isWhole);
-            return (
-              <>
-                <Text type="supporting" color="secondary" hasTabularNumbers>
-                  {formatInt(total)} {period.span}
-                </Text>
-                <TimeChart chart={chart} />
-                <ChartData chart={chart} title={METRIC_LABEL.newUsers} />
-              </>
-            );
-          }}
-        </SourcePanel>
-        <SourcePanel
-          title={METRICS.users_growth.name}
-          hint={`Сколько аккаунтов было на конец каждого ${step === 'day' ? 'дня' : 'месяца'}`}
-          resource={audience}
-        >
-          {(data) => {
-            const chart = growthChart(data, step, isWhole);
-            return chart.points.length ? (
-              <TimeChart chart={chart} />
-            ) : (
-              <Nothing title="Аккаунтов пока нет" />
-            );
-          }}
-        </SourcePanel>
+        <div className="st-cols st-stretch" data-cols="2">
+          <SourcePanel
+            title={METRIC_LABEL.newUsers}
+            hint={`Первый вход через ITMO ID, ${by}`}
+            resource={audience}
+          >
+            {(data) => {
+              const total = newUsersTotal(data);
+              if (total === 0) return <Nothing title={`${spanStart(period)} никого`} />;
+              const chart = newUsersChart(data, step, isWhole);
+              const earlier = before?.days.map((day) => day.newUsers) ?? [];
+              return (
+                <>
+                  <Headline
+                    value={formatInt(total)}
+                    text={period.span}
+                    percent={changeOfSum(
+                      data.days.map((day) => day.newUsers),
+                      earlier,
+                    )}
+                    against={period.against}
+                  />
+                  <TimeChart chart={withTrend(chart, 'newUsers', earlier)} />
+                  <ChartData chart={chart} title={METRIC_LABEL.newUsers} />
+                </>
+              );
+            }}
+          </SourcePanel>
+          <SourcePanel
+            title={METRICS.users_growth.name}
+            hint={`Сколько аккаунтов было на конец каждого ${step === 'day' ? 'дня' : 'месяца'}. Шкала может начинаться не с нуля.`}
+            resource={audience}
+          >
+            {(data) => {
+              const chart = growthChart(data, step, isWhole);
+              return chart.points.length ? (
+                <>
+                  <Headline
+                    value={formatInt(data.usersBefore + newUsersTotal(data))}
+                    text="сейчас"
+                  />
+                  <TimeChart chart={chart} />
+                </>
+              ) : (
+                <Nothing title="Аккаунтов пока нет" />
+              );
+            }}
+          </SourcePanel>
+        </div>
         <div className="st-cols" data-cols="2">
           <SourcePanel
             title="По факультетам"
@@ -444,8 +452,9 @@ export function AudienceTab() {
             {(data) => {
               const rows = facultyRows(data);
               return rows.length ? (
-                <DataTable
+                <FoldedTable
                   rows={rows}
+                  shown={FACULTY_ROWS}
                   columns={shareColumns('Факультет', rows)}
                   label="Пользователи по факультетам"
                 />
@@ -480,29 +489,13 @@ export function AudienceTab() {
         title="Люди и удержание"
         text="Сколько человек пользуется приложением и возвращаются ли новички: человек с телефоном и сайтом считается один раз"
       >
-        <TileGrid count={3}>
+        <TileGrid count={4}>
           <Tiles resource={audience} name="активных людей">
             {peopleTiles}
           </Tiles>
         </TileGrid>
         <div className="st-cols st-stretch" data-cols="2">
-          <SourcePanel
-            title={METRIC_LABEL.activePeople}
-            hint="За сутки, 7 и 30 дней, по итогам каждого дня; плитки выше — на сейчас"
-            resource={audience}
-          >
-            {(data) => {
-              const days = data.peopleHistory.slice(-period.days);
-              return days.length ? (
-                <TimeChart chart={peopleChart(days)} />
-              ) : (
-                <Nothing
-                  title="Истории пока нет"
-                  text="Итоги по дням появляются после первой ночи."
-                />
-              );
-            }}
-          </SourcePanel>
+          <PeoplePanel resource={audience} days={period.days} />
           <SourcePanel
             title={METRICS.retention_classic.name}
             hint="Доля новичков, которые заходили именно на N-й неделе после недели регистрации, по последним 26 неделям регистрации"
@@ -523,20 +516,22 @@ export function AudienceTab() {
         </div>
         <SourcePanel
           title={METRICS.retention.name}
-          hint="Доля новичков недели, которых видели на N-й неделе после регистрации или позже; столбцы — номер недели. Последние 26 недель регистрации."
+          hint="Доля новичков недели, которых видели на N-й неделе после регистрации или позже; столбцы — номер недели. Чем ярче, тем больше осталось."
           resource={cohorts}
         >
-          {(data) =>
-            data.retention.length ? (
-              <DataTable
-                rows={cohortRows(data.retention)}
-                columns={cohortColumns()}
+          {(data) => {
+            const rows = cohortRows(data.retention);
+            return rows.length ? (
+              <FoldedTable
+                rows={[cohortMean(data.retention), ...rows]}
+                shown={COHORT_ROWS + 1}
+                columns={cohortColumns(rows)}
                 label="Удержание по неделям регистрации"
               />
             ) : (
               <Nothing title="Недель регистрации пока нет" />
-            )
-          }
+            );
+          }}
         </SourcePanel>
       </Section>
 
@@ -570,14 +565,26 @@ export function AudienceTab() {
         </TileGrid>
         <div className="st-cols st-stretch" data-cols="2-1">
           <SourcePanel
-            title={METRIC_LABEL.activeClients}
-            hint={`За сутки, 7 и 30 дней${kindName ? ` (${kindName})` : ''}. ${nightlyHint(lastDay, 'плитки выше')}.${shorter}`}
+            title={
+              filter === 'all'
+                ? 'Кто заходит каждый день'
+                : filter === 'WEB'
+                  ? 'Сколько заходят на сайт'
+                  : 'Как расходятся версии'
+            }
+            hint={`${
+              filter === 'all'
+                ? 'Активные за сутки по типам клиентов'
+                : filter === 'WEB'
+                  ? 'Активные за сутки. У сайта одна сборка на всех, версий у него нет'
+                  : `Активные за сутки (${kindName}) по версиям`
+            }. ${nightlyHint(lastDay, 'плитки выше')}.${shorter}`}
             resource={clients}
           >
             {(data) => {
-              const days = activityDays(data.history, filter).slice(-period.days);
-              return days.length ? (
-                <TimeChart chart={activityChart(days)} />
+              const chart = compositionChart(data.history, filter, shown || period.days);
+              return chart.points.length && chart.series.length ? (
+                <TimeChart chart={chart} />
               ) : (
                 <Nothing
                   title="Истории пока нет"
@@ -599,49 +606,20 @@ export function AudienceTab() {
                   : kind
                     ? platformSegments(kind)
                     : [];
-              return sum(segments.map((segment) => segment.value)) > 0 ? (
-                <SegmentBar
-                  segments={segments}
-                  label={
-                    filter === 'all'
-                      ? 'Активные за 30 дней клиенты по типам'
-                      : `${platformsTitle(filter)}: ${kindName}, 30 дней`
-                  }
-                />
+              if (!sum(segments.map((segment) => segment.value))) {
+                return <Nothing title="За 30 дней никто не заходил" />;
+              }
+              return filter === 'all' ? (
+                <SegmentBar segments={segments} label="Активные за 30 дней клиенты по типам" />
               ) : (
-                <Nothing title="За 30 дней никто не заходил" />
+                <RankList
+                  segments={segments}
+                  label={`${platformsTitle(filter)}: ${kindName}, 30 дней`}
+                />
               );
             }}
           </SourcePanel>
         </div>
-        <SourcePanel
-          title={filter === 'all' ? 'Кто заходит каждый день' : 'Как расходятся версии'}
-          hint={
-            filter === 'all'
-              ? 'Активные за сутки по типам клиентов'
-              : `Активные за сутки (${kindName}) по версиям`
-          }
-          resource={clients}
-        >
-          {(data) => {
-            if (filter === 'WEB') {
-              return (
-                <Text type="body" color="secondary">
-                  У сайта одна сборка на всех: после выката её получают сразу.
-                </Text>
-              );
-            }
-            const chart = compositionChart(data.history, filter, shown || period.days);
-            return chart.points.length && chart.series.length ? (
-              <TimeChart chart={chart} />
-            ) : (
-              <Nothing
-                title="Истории пока нет"
-                text="Для этого типа клиентов итогов по дням нет."
-              />
-            );
-          }}
-        </SourcePanel>
         <SourcePanel
           title="Версии и сборки"
           hint="Клиенты, активные за 7 и 30 дней, по версии и каналу установки. Состояние — относительно объявленных актуальной и минимальной версий приложения."
@@ -649,12 +627,22 @@ export function AudienceTab() {
         >
           {(data) => {
             const rows = buildRows(data.kinds, filter, { ANDROID: android.data, IOS: ios.data });
+            const states = versionSegments(rows);
             return rows.length ? (
-              <DataTable
-                rows={rows}
-                columns={buildColumns(rows, filter === 'all')}
-                label="Версии и сборки клиентов"
-              />
+              <>
+                {states.length ? (
+                  <VStack gap={2}>
+                    <SubHeading>Приложения по состоянию версии, за 30 дней</SubHeading>
+                    <SegmentBar segments={states} label="Приложения по состоянию версии" />
+                  </VStack>
+                ) : null}
+                <FoldedTable
+                  rows={rows}
+                  shown={BUILD_ROWS}
+                  columns={buildColumns(rows, filter === 'all')}
+                  label="Версии и сборки клиентов"
+                />
+              </>
             ) : (
               <Nothing title="За 30 дней никто не заходил" />
             );
@@ -668,11 +656,24 @@ export function AudienceTab() {
         text="Телефоны, которые приложение зарегистрировало на Бэкенде. Это не то же, что клиенты: активность здесь — время последнего входа устройства, а не каждый запрос."
       >
         <div className="st-cols st-stretch" data-cols="2-1">
-          <DayPanel
-            dashboard={dashboard}
-            metric="activeDevices"
-            hint="Каждое устройство учтено один раз, в день своего последнего входа: это давность, а не посещаемость по дням"
-          />
+          <SourcePanel
+            title="Когда заходили последний раз"
+            hint="Устройства, активные за 30 дней, по давности последнего входа; каждое учтено один раз"
+            resource={dashboard}
+          >
+            {({ days }) => {
+              const segments = recencySegments(days);
+              return sum(segments.map((segment) => segment.value)) > 0 ? (
+                <RankList
+                  segments={segments}
+                  label="Устройства по давности последнего входа"
+                  isOrdered
+                />
+              ) : (
+                <Nothing title="За 30 дней никто не заходил" />
+              );
+            }}
+          </SourcePanel>
           <SourcePanel
             title={METRIC_LABEL.activeDevices}
             hint="По времени последнего входа"

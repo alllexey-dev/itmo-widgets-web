@@ -139,9 +139,9 @@ const KEY_PROBLEMS: Partial<Record<AiSummaries['keyStatus'], string>> = {
 
 const RUN_PROBLEMS: Partial<Record<NonNullable<AiSummaries['lastOutcome']>, string>> = {
   BUDGET_EXHAUSTED: 'закончился лимит запросов',
-  RATE_LIMITED: 'ограничение Google',
+  RATE_LIMITED: 'лимит модели',
   NO_KEY: 'нет ключа',
-  AUTH_FAILED: 'ключ не принят',
+  AUTH_FAILED: 'нет доступа к модели',
   FAILED: 'ошибка',
 };
 

@@ -15,6 +15,7 @@
   --st-c-pink: var(--color-data-categorical-pink);
   --st-c-teal: var(--color-data-categorical-teal);
   --st-c-neutral: var(--color-data-neutral);
+  --st-c-ink: var(--color-text-primary);
   --st-c-success: var(--color-data-categorical-green);
   --st-c-warning: var(--color-data-categorical-orange);
   --st-c-error: var(--color-data-categorical-red);
@@ -46,6 +47,10 @@
 
 .st-root [data-series='neutral'] {
   --st-color: var(--st-c-neutral);
+}
+
+.st-root [data-series='ink'] {
+  --st-color: var(--st-c-ink);
 }
 
 .st-root [data-series='success'] {
@@ -298,6 +303,18 @@
   color: var(--color-text-error);
 }
 
+.st-delta[data-growth='bad'][data-direction='up'] {
+  color: var(--color-text-error);
+}
+
+.st-delta[data-growth='bad'][data-direction='down'] {
+  color: var(--color-text-success);
+}
+
+.st-delta[data-growth='plain'] {
+  color: var(--color-text-secondary);
+}
+
 .st-delta-against {
   color: var(--color-text-secondary);
   font-weight: var(--font-weight-normal);
@@ -305,6 +322,8 @@
 
 .st-spark {
   display: block;
+  /* The dot on the latest value stands on the edge of the box. */
+  overflow: visible;
   width: 100%;
   height: var(--spacing-8);
   /* Tiles of a row share a height: the trend sits at the bottom, the numbers line up at the top. */
@@ -312,15 +331,27 @@
   padding-top: var(--spacing-2);
 }
 
-.st-spark-area {
-  fill: var(--st-c-blue);
-  opacity: 0.1;
-}
-
-.st-spark-line {
+.st-spark-line,
+.st-spark-end {
   fill: none;
   stroke: var(--st-c-blue);
+  stroke-linecap: round;
+  stroke-linejoin: round;
   stroke-width: 1.5;
+}
+
+/* The latest value, the one the tile writes. */
+.st-spark-end {
+  stroke-width: 6;
+}
+
+.st-spark-bar {
+  fill: var(--st-c-blue);
+  opacity: 0.55;
+}
+
+.st-spark-bar:last-child {
+  opacity: 1;
 }
 
 /* ---------------------------------------------------------------- charts */
@@ -337,6 +368,31 @@
 .st-chart:focus-visible {
   outline: 2px solid var(--color-border-emphasized);
   outline-offset: var(--spacing-2);
+}
+
+/* The figure a chart adds up to: the first thing read in a panel. */
+.st-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-1) var(--spacing-2);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size);
+  line-height: var(--text-supporting-leading);
+}
+
+.st-headline-value {
+  color: var(--color-text-primary);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.st-headline .st-delta {
+  align-self: center;
 }
 
 /* Read by a screen reader, not drawn. */
@@ -363,7 +419,18 @@
 
 .st-grid line {
   stroke: var(--color-border);
-  shape-rendering: crispEdges;
+  stroke-dasharray: 2 4;
+}
+
+/* The line two opposite flows grow from. */
+.st-grid [data-zero='true'] line {
+  stroke: var(--color-border-emphasized);
+  stroke-dasharray: none;
+}
+
+.st-rest rect {
+  fill: var(--color-text-primary);
+  fill-opacity: 0.035;
 }
 
 .st-axis-label {
@@ -386,6 +453,26 @@
   stroke-linejoin: round;
 }
 
+.st-fade-from {
+  stop-color: var(--st-color);
+  stop-opacity: 0.32;
+}
+
+.st-fade-to {
+  stop-color: var(--st-color);
+  stop-opacity: 0.02;
+}
+
+/* Where a noisy series goes: thinner than the series, over it. */
+.st-series[data-as='average'] .st-line {
+  stroke-width: 1.5;
+}
+
+.st-series[data-as='previous'] .st-line {
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
 .st-dot,
 .st-hover-dot {
   fill: var(--st-color);
@@ -395,6 +482,13 @@
 
 .st-bar {
   fill: var(--st-color);
+}
+
+/* A day that is not over yet: an outline that is still filling. */
+.st-col[data-open='true'] .st-bar {
+  fill-opacity: 0.3;
+  stroke: var(--st-color);
+  stroke-dasharray: 2 2;
 }
 
 /* Parts of one column are told apart by a line of the surface between them. */
@@ -475,6 +569,10 @@
   gap: var(--spacing-1) var(--spacing-2);
 }
 
+.st-legend li {
+  display: flex;
+}
+
 /* A legend entry is a switch for its series. */
 .st-legend-item {
   display: inline-flex;
@@ -519,6 +617,14 @@
   width: var(--spacing-3);
   height: var(--spacing-0-5);
   border-radius: var(--radius-full);
+}
+
+.st-key-line[data-as='previous'] {
+  background: repeating-linear-gradient(
+    to right,
+    var(--st-color) 0 var(--spacing-1),
+    transparent var(--spacing-1) var(--spacing-1-5)
+  );
 }
 
 .st-key-box {
@@ -617,9 +723,14 @@
   border-radius: var(--radius-full);
 }
 
-.st-seg-track,
-.st-meter-track {
+.st-seg-track {
   fill: var(--color-track);
+}
+
+/* Only a hint of where the bar could reach: in a column of bars the bars are what is read. */
+.st-meter-track {
+  fill: var(--color-text-primary);
+  fill-opacity: 0.08;
 }
 
 /* Neighbouring parts are separated by the surface, not by a border. */
@@ -658,6 +769,38 @@
 
 .st-seg-value {
   font-weight: var(--font-weight-semibold);
+}
+
+/* What has nothing in it is named once, not listed as zeros. */
+.st-seg-list .st-absent,
+.st-rank .st-absent {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size);
+}
+
+/* Parts without a state: the bar under the name says how large each is. */
+.st-rank {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+  list-style: none;
+}
+
+.st-rank li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(calc(var(--spacing-10) * 1.4), auto);
+  align-items: baseline;
+  gap: var(--spacing-1) var(--spacing-2);
+}
+
+.st-rank .st-meter {
+  grid-column: 1 / -1;
+  height: var(--spacing-1);
 }
 
 /* ---------------------------------------------------------------- tables */
@@ -708,8 +851,10 @@
   border-radius: var(--radius-full);
 }
 
-/* A cell of the cohort table: the fill grows with the share, the number stays readable. */
-.st-cohort {
+/* A cell of a heat table: the accent over the card, stronger for more, in both themes. The text
+   stays the text colour, so a weak cell never outshines a strong one. */
+.st-cohort,
+.st-cell {
   display: block;
   padding: var(--spacing-1) var(--spacing-2);
   border-radius: var(--radius-inner);
@@ -719,30 +864,93 @@
   white-space: nowrap;
 }
 
-/* The steps of Astryx's blue ramp, lightest to darkest, each with the text that reads on it. */
-.st-cohort[data-heat='1'] {
-  background: var(--color-data-blue-1);
-  color: var(--color-data-blue-5);
+.st-root [data-heat] {
+  background: color-mix(in srgb, var(--st-c-blue) var(--st-heat), transparent);
 }
 
-.st-cohort[data-heat='2'] {
-  background: var(--color-data-blue-2);
-  color: var(--color-data-blue-5);
+.st-root [data-heat='1'] {
+  --st-heat: 8%;
 }
 
-.st-cohort[data-heat='3'] {
-  background: var(--color-data-blue-3);
-  color: var(--color-data-blue-5);
+.st-root [data-heat='2'] {
+  --st-heat: 18%;
 }
 
-.st-cohort[data-heat='4'] {
-  background: var(--color-data-blue-4);
-  color: var(--color-data-blue-1);
+.st-root [data-heat='3'] {
+  --st-heat: 30%;
 }
 
-.st-cohort[data-heat='5'] {
-  background: var(--color-data-blue-5);
-  color: var(--color-data-blue-1);
+.st-root [data-heat='4'] {
+  --st-heat: 43%;
+}
+
+.st-root [data-heat='5'] {
+  --st-heat: 58%;
+}
+
+/* The week of lesson times: seven days across, an empty cell where nobody asked. */
+.st-week {
+  overflow-x: auto;
+}
+
+.st-week table {
+  width: 100%;
+  min-width: calc(var(--spacing-10) * 14);
+  border-spacing: var(--spacing-1);
+  table-layout: fixed;
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+}
+
+.st-week th {
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.st-week th:first-child {
+  text-align: start;
+}
+
+.st-week td {
+  padding: 0;
+}
+
+.st-week abbr {
+  text-decoration: none;
+}
+
+.st-cell-value {
+  font-weight: var(--font-weight-semibold);
+}
+
+/* On the darker cells the grey of the page would be hard to read. */
+.st-cell-note {
+  opacity: 0.75;
+  font-size: var(--text-supporting-size);
+}
+
+/* On a phone the whole week stays in view: the share goes under the count. */
+@media (max-width: 640px) {
+  .st-week table {
+    min-width: 0;
+    border-spacing: var(--spacing-0-5);
+  }
+
+  .st-week th:first-child {
+    width: calc(var(--spacing-10) + var(--spacing-3));
+  }
+
+  .st-week .st-cell {
+    padding-inline: 0;
+  }
+
+  .st-week .st-cell-note {
+    display: block;
+    font-size: 0.6875rem;
+  }
 }
 
 .st-cohort-empty {

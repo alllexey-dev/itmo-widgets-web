@@ -19,6 +19,9 @@ queue. `ModerationPage` shows the queue and the open case.
   (`Закрыты без решения модератора по ним: ...`), because the name alone does not.
 - **Order**: Backend lists open cases from the one that waits longest and closed ones from the most
   recently closed; the filters end with that rule in words (`Сначала те, что ждут дольше`).
+- **Refresh**: the queue and the case load again by themselves (once a minute and on a return to the
+  tab). The case that opened by itself on a wide screen stays open then, even when another moderator
+  closed it and it left the list, so the keys never act on a case that slid in under them.
 - **Queue row**: an icon (the link's category, or a review), a title (the link's title or
   `Без названия`; for a review `Отзыв · <teacher>`, the name from `review.teacherName`, or
   `Отзыв · ИСУ <teacher>` while Backend has no name: it looks up at most 10 unknown names per page, so
@@ -47,6 +50,17 @@ queue. `ModerationPage` shows the queue and the open case.
     `Открыть` (a new tab), who sees it, the revision number and time, the rating, `Скрыта`. The name
     of a flow is the link's `audienceLabel` for the link's flow, else its label among the revision's
     `flowOptions` (`flowLabelOf`).
+  - Published links (`PublishedLinks`, `Уже опубликовано по предмету`): the links of the same subject
+    and half-year students already see (`target.published`, everyone's and those of single flows),
+    without the link under review, so a repeat is not published twice. The same address comes first,
+    marked `Тот же адрес`, then the links of the same category, then the rest in Backend's order; each
+    opens in a new tab and says its category, host, audience, rating and author. Five show, or as
+    many as there are repeats, and `Показать все N` opens the rest. An empty list says so; a Backend
+    that does not send the field leaves the section out. A row with a `caseId` has `Скрыть`, which
+    hides that link through its own case (`HIDE` there): the case on screen stays open, the row
+    leaves the list, the toast has `Отменить`, which brings it back without opening the other case.
+    `Заявка` opens that case. A link of the moderator themselves is refused in words. Without
+    `caseId` (an older Backend) the row has neither.
   - Flows (`LinkFlows`, `Потоки на выбор`), for a FLOW or ALL link whose revision has `flowOptions`:
     the flows the author could pick from, in the order the author's picker listed them, the revision's
     flow (the author's pick, or the one a moderator approved it for) marked `Сейчас`. An ALL link
@@ -55,7 +69,8 @@ queue. `ModerationPage` shows the queue and the open case.
     (see [Decisions](#decisions)). Only this list can supply choices for a flow change.
   - A saved `revision.match` adds Backend's comparison to those rows, by `flowId`, not by position.
     The sheet's headcount appears once above the list. The row for everyone (`flowId: null`)
-    comes first and its audience is approximate. Each row gives the level, the matches and the
+    comes first: it is an estimate over the students of the subject Backend knows
+    (`Известных студентов предмета: N`), whatever their flow. Each row gives the level, the matches and the
     audience size when known. Missing counts are not zeroes. An unknown verdict explains why, without showing raw codes;
     a tie notes identical rosters. Extra flows are read-only, named by number. If there are no
     `flowOptions`, the section becomes `Сверка с таблицей` with no action. Without either field the
@@ -110,8 +125,10 @@ other students. The sentences are the tooltips of the buttons and the content of
 
 The table follows what Backend accepts: it approves only a revision that waits (an approved one
 stays as is), rejects only one that waits or is approved, and hides, brings back and dismisses
-reports in any state. A resolved case offers only `Вернуть`, when its target is hidden; a withdrawn
-case offers nothing. "Published" is `hasApprovedVersion`: the revision is approved, or the case
+reports in any state. A resolved case offers `Скрыть` while students see its target and `Вернуть`
+once it is hidden, both without a key and appended to the case, which stays resolved: that is how
+something approved is taken down later (an older Backend refuses that `HIDE` with 409). A rejected
+target and a withdrawn case offer nothing. "Published" is `hasApprovedVersion`: the revision is approved, or the case
 shows an approved version it would replace. The toast says what happened, not the name of the
 request: `Ссылка оставлена как есть` for `Оставить`, `Заявка закрыта` for `Закрыть заявку`.
 
@@ -138,7 +155,7 @@ request: `Ссылка оставлена как есть` for `Оставить
   that flow instead, and an undo puts the flow back too. The toast names the flow
   (`Ссылка одобрена для потока ...`, `оставлена` for an approved revision). It has no key.
 - An ALL link whose revision lists `flowOptions` has the same action as `Одобрить для одного
-  потока`: the dialog starts with the suggested flow if it is in the list, otherwise with none
+потока`: the dialog starts with the suggested flow if it is in the list, otherwise with none
   picked. The same request narrows the link to that flow, so Backend makes it a FLOW link and only
   that flow sees it; an undo makes it public again. The plain `Одобрить` still shows it to everyone.
   In both dialogs a suggestion only seeds the selector: the moderator can pick any listed flow,
@@ -184,9 +201,9 @@ everything of an author, not a policy decision.
   drops it when the window ends, without a reload.
 - **What it does**: the target, the reports a dismissal closed and the case go back to what they
   were. A case the decision resolved is open again in its old place in the queue (Backend keeps its
-  `openedAt`); a `RESTORE`, which was appended to a resolved case, leaves it resolved with the
-  target hidden again. The toast says which (`Решение отменено, заявка снова в очереди` /
-  `Решение отменено, ссылка снова скрыта`). The revert forgets what a decision forgets, so the
+  `openedAt`); a `HIDE` or `RESTORE` appended to a resolved case leaves it resolved with the target
+  as it was. The toast says which (`Решение отменено, заявка снова в очереди` /
+  `Решение отменено, ссылка снова видна` / `... снова скрыта`). The revert forgets what a decision forgets, so the
   queue, the case, the badge of `Очередь` and the audit reload.
 - **Where the moderator lands**: an undo from the toast opens the case again, unless the moderator
   has moved to another case or decided one since the click; then they stay where they are. An undo

@@ -10,9 +10,11 @@ import {
   OTHERS,
   REVIEW_CHECK_LABEL,
   SYNC_RUNNING,
+  VERSION_STATE,
   type VersionState,
 } from '../../lib/metricLabels';
 import { formatDay, formatInt, formatTime, type Unit } from './format';
+import { moscowToday } from './day';
 import {
   CAPABILITIES,
   CAPABILITY_ORDER,
@@ -31,6 +33,8 @@ import {
   SPORT_OUTCOME_ORDER,
   SPORT_OUTCOMES,
   SYNC_OUTCOMES,
+  VERSION_STATE_COLORS,
+  VERSION_STATE_ORDER,
   type SeriesColor,
   type Tone,
 } from './labels';
@@ -59,7 +63,16 @@ export interface ChartSeries {
   key: string;
   label: string;
   color: SeriesColor;
+  /**
+   * `area` fills under a line. `average` and `previous` are lines over the series they are counted
+   * from: its 7-day average and the period before.
+   */
+  as?: 'area' | 'average' | 'previous';
 }
+
+/** Whether a series is counted from another one of the chart rather than sent by the API. */
+export const isOverlay = (series: ChartSeries): boolean =>
+  series.as === 'average' || series.as === 'previous';
 
 export interface ChartPoint {
   /** The axis label. */
@@ -67,6 +80,10 @@ export interface ChartPoint {
   /** The full label of the tooltip and of the table view. */
   full: string;
   values: Record<string, number>;
+  /** A Saturday or a Sunday. */
+  isRest?: boolean;
+  /** Today, or the month today is in: its count is still growing. */
+  isOpen?: boolean;
 }
 
 export interface Chart {
@@ -80,6 +97,10 @@ export interface Chart {
   per: 'day' | 'run' | 'week' | 'month';
   /** A stacked chart whose points have a value in one series only: the series is a state of the point. */
   oneOf?: boolean;
+  /** The y axis follows the values instead of starting from zero: for a level that moves little. */
+  fit?: boolean;
+  /** Two opposite flows in columns: the first series goes up from zero, the second one down. */
+  mirror?: boolean;
 }
 
 export interface Segment {
@@ -100,6 +121,78 @@ export const sum = (values: readonly number[]): number =>
 
 const HOUR = 3_600_000;
 
+/** What a chart says about a Moscow day `YYYY-MM-DD` besides its values. */
+export function dayMarks(date: string): Pick<ChartPoint, 'isRest' | 'isOpen'> {
+  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return { isRest: weekday === 0 || weekday === 6, isOpen: date >= moscowToday() };
+}
+
+// ---------------------------------------------------------------- trends
+
+const AVERAGE_DAYS = 7;
+const days = (count: number) => counted(count, ['день', 'дня', 'дней']);
+
+/**
+ * The lines that show where a noisy daily series goes: its 7-day average and the same average one
+ * period earlier. A week is compared day by day instead, its weekdays fall under each other.
+ * [before] is the daily values right before the first point, oldest first; with fewer of them the
+ * lines start later, with none the chart gets the average alone. Today is not finished and is in
+ * neither line.
+ */
+export function withTrend(chart: Chart, key: string, before: readonly number[] = []): Chart {
+  const count = chart.points.length;
+  if (chart.per !== 'day' || count < AVERAGE_DAYS) return chart;
+  const all = [...before, ...chart.points.map((point) => point.values[key] ?? 0)];
+  const start = before.length;
+  const average = (index: number) =>
+    index < AVERAGE_DAYS - 1
+      ? undefined
+      : sum(all.slice(index - AVERAGE_DAYS + 1, index + 1)) / AVERAGE_DAYS;
+  const isWeek = count === AVERAGE_DAYS;
+  const points = chart.points.map((point, index) => {
+    const now = isWeek || point.isOpen ? undefined : average(start + index);
+    const earlier = isWeek ? all[start + index - count] : average(start + index - count);
+    return {
+      ...point,
+      values: {
+        ...point.values,
+        ...(now === undefined ? {} : { average: now }),
+        ...(earlier === undefined ? {} : { previous: earlier }),
+      },
+    };
+  });
+  const hasPrevious = before.length >= count && sum(before.slice(-count)) > 0;
+  const lines: ChartSeries[] = [];
+  if (!isWeek) {
+    lines.push({
+      key: 'average',
+      label: `Среднее за ${days(AVERAGE_DAYS)}`,
+      color: 'ink',
+      as: 'average',
+    });
+  }
+  if (hasPrevious) {
+    lines.push({
+      key: 'previous',
+      label: isWeek ? 'Неделей раньше' : `Среднее, прошлые ${days(count)}`,
+      color: 'neutral',
+      as: 'previous',
+    });
+  }
+  return { ...chart, series: [...chart.series, ...lines], points };
+}
+
+/**
+ * The change of the sum of a period against the period right before it, in percent, without the
+ * last day of both: today is not finished. Null when there is nothing to compare with.
+ */
+export function changeOfSum(now: readonly number[], before: readonly number[]): number | null {
+  const count = now.length;
+  if (count < 2 || before.length < count) return null;
+  const earlier = sum(before.slice(-count).slice(0, -1));
+  return earlier > 0 ? (100 * (sum(now.slice(0, -1)) - earlier)) / earlier : null;
+}
+
 // ---------------------------------------------------------------- dashboard days
 
 export function dayTotal(days: readonly DashboardDay[], metric: DayMetric): number {
@@ -117,6 +210,7 @@ export function dayChart(days: readonly DashboardDay[], metric: DayMetric): Char
       label: formatDay(day.date),
       full: formatDay(day.date),
       values: { [metric]: day[metric] },
+      ...dayMarks(day.date),
     })),
     label: `${title} по дням, всего ${formatInt(dayTotal(days, metric))}`,
     per: 'day',
@@ -180,27 +274,6 @@ export function activityDays(history: readonly ClientDay[], filter: ClientFilter
   return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
 }
 
-const ACTIVITY_SERIES: ChartSeries[] = [
-  { key: 'active1d', label: 'За день', color: 'blue' },
-  { key: 'active7d', label: 'За 7 дней', color: 'orange' },
-  { key: 'active30d', label: 'За 30 дней', color: 'green' },
-];
-
-export function activityChart(days: readonly ActivityDay[]): Chart {
-  return {
-    kind: 'line',
-    unit: 'count',
-    series: ACTIVITY_SERIES,
-    points: days.map((day) => ({
-      label: formatDay(day.day),
-      full: formatDay(day.day),
-      values: { active1d: day.active1d, active7d: day.active7d, active30d: day.active30d },
-    })),
-    label: `Активные клиенты по дням, ${counted(days.length, ['день', 'дня', 'дней'])}`,
-    per: 'day',
-  };
-}
-
 /** The change of the latest nightly total against the one `lag` days earlier, in percent. */
 export function changeOver(
   days: readonly ActivityDay[],
@@ -219,7 +292,8 @@ const CUSTOM = 'custom';
 const OTHER = 'other';
 
 /**
- * Who was active on each day: by client kind for all kinds, by version for one kind. The four most
+ * Who was active on each day: by client kind for all kinds, by version for one kind. The web has one
+ * build for everybody, so it is one series. The three most
  * used official versions keep their own series, newest first; the rest are "Другие версии".
  */
 export function compositionChart(
@@ -233,7 +307,7 @@ export function compositionChart(
 
   let series: ChartSeries[];
   let groupOf: (row: ClientDay) => string;
-  if (filter === 'all') {
+  if (filter === 'all' || filter === 'WEB') {
     series = KIND_ORDER.filter((kind) => rows.some((row) => row.kind === kind)).map((kind) => ({
       key: kind,
       label: CLIENT_KINDS[kind].label,
@@ -271,9 +345,9 @@ export function compositionChart(
       const group = groupOf(row);
       values[group] = (values[group] ?? 0) + row.active1d;
     }
-    return { label: formatDay(day), full: formatDay(day), values };
+    return { label: formatDay(day), full: formatDay(day), values, ...dayMarks(day) };
   });
-  const by = filter === 'all' ? 'типам клиентов' : 'версиям';
+  const by = filter === 'all' || filter === 'WEB' ? 'типам клиентов' : 'версиям';
   return {
     kind: 'stacked',
     unit: 'count',
@@ -293,7 +367,8 @@ export function kindSegments(kinds: readonly ClientKindStats[], window: Activity
   }));
 }
 
-const PLATFORM_COLORS: readonly SeriesColor[] = ['blue', 'orange', 'purple', 'green', 'pink'];
+/** How many platforms are named; one more is named too, a longer tail is folded. */
+const PLATFORMS_NAMED = 5;
 
 /**
  * OS versions of an app, an agent or an MCP server, browsers of the web, largest first. Up to six
@@ -301,12 +376,12 @@ const PLATFORM_COLORS: readonly SeriesColor[] = ['blue', 'orange', 'purple', 'gr
  */
 export function platformSegments(kind: ClientKindStats): Segment[] {
   const sorted = [...kind.platforms].sort((a, b) => b.active30d - a.active30d);
-  const named = sorted.length > PLATFORM_COLORS.length + 1 ? PLATFORM_COLORS.length : sorted.length;
-  const top = sorted.slice(0, named).map((item, index) => ({
+  const named = sorted.length > PLATFORMS_NAMED + 1 ? PLATFORMS_NAMED : sorted.length;
+  const top = sorted.slice(0, named).map((item) => ({
     key: item.name ?? 'unknown',
     label: platformLabel(kind.kind, item.name),
     value: item.active30d,
-    color: PLATFORM_COLORS[index] ?? 'neutral',
+    color: 'blue' as const,
   }));
   const rest = sum(sorted.slice(named).map((item) => item.active30d));
   return rest > 0 ? [...top, { key: OTHER, label: OTHERS, value: rest, color: 'neutral' }] : top;
@@ -336,11 +411,11 @@ export function compareVersions(first: string, second: string): number {
 /** Where a version stands against the announced latest and minimum of its platform. */
 export function versionState(version: string, app: AppVersion | undefined): VersionState {
   if (!app) return 'unknown';
-  if (isPrerelease(version)) return 'beta';
   const toLatest = compareVersions(version, app.latest);
-  if (toLatest === 0) return 'latest';
-  // A build ahead of the announced latest is one that is not rolled out to everybody yet.
-  if (toLatest > 0) return 'beta';
+  if (toLatest === 0 && !isPrerelease(version)) return 'latest';
+  // A build ahead of the announced latest is one that is not rolled out to everybody yet. A
+  // pre-release behind it is only an old build: its release has been out for a while.
+  if (toLatest >= 0) return 'beta';
   return compareVersions(version, app.minimum) < 0 ? 'old' : 'supported';
 }
 
@@ -362,7 +437,7 @@ const APP_PLATFORM: Partial<Record<ClientKind, DevicePlatform>> = {
 };
 
 /**
- * The builds of the clients active in 30 days: one row per kind, version, channel and source, as
+ * The builds of the clients active in 30 days, the most used first: one row per kind, version, channel and source, as
  * Backend groups them. Only an official app build has a state: the announced latest and minimum
  * are about the apps of the stores, not about forks, the web or agents.
  */
@@ -386,7 +461,44 @@ export function buildRows(
         active7d: build.active7d,
         active30d: build.active30d,
       }));
-    });
+    })
+    .sort((a, b) => b.active30d - a.active30d);
+}
+
+/** Official app builds by their state, custom ones apart: how many run the version they should. */
+export function versionSegments(rows: readonly BuildRow[]): Segment[] {
+  const of = (test: (row: BuildRow) => boolean) => sum(rows.filter(test).map((r) => r.active30d));
+  return [
+    ...VERSION_STATE_ORDER.map((state) => ({
+      key: state,
+      label: VERSION_STATE[state].label,
+      value: of((row) => row.state === state),
+      color: VERSION_STATE_COLORS[state],
+    })),
+    { key: CUSTOM, label: 'Свои сборки', value: of((row) => row.custom), color: 'pink' as const },
+  ].filter((segment) => segment.value > 0);
+}
+
+// ---------------------------------------------------------------- devices
+
+/** How long ago a device logged in last, in whole days: from, to and the words for it. */
+const RECENCY: readonly (readonly [number, number, string])[] = [
+  [0, 0, 'Сегодня'],
+  [1, 1, 'Вчера'],
+  [2, 6, '2–6 дней назад'],
+  [7, 13, 'Неделю назад'],
+  [14, 29, '2–4 недели назад'],
+];
+
+/** The devices of 30 days by how long ago each logged in last; a device is in one part only. */
+export function recencySegments(days: readonly DashboardDay[]): Segment[] {
+  const newest = [...days].reverse();
+  return RECENCY.map(([from, to, label]) => ({
+    key: label,
+    label,
+    value: dayTotal(newest.slice(from, to + 1), 'activeDevices'),
+    color: 'blue',
+  }));
 }
 
 // ---------------------------------------------------------------- sport

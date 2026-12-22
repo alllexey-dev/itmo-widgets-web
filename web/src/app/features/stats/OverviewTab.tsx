@@ -41,13 +41,10 @@ import {
   useSummaries,
 } from './api';
 import { SegmentBar } from './charts';
-import { formatDay, formatInt, formatPct, formatValue } from './format';
-import { nightlyHint, NOW_HINT, TABS, type Tone } from './labels';
+import { formatInt, formatPct, formatValue } from './format';
+import { TABS, type Tone, PEOPLE_HINT } from './labels';
 import {
-  activityChart,
-  activityDays,
   changeOver,
-  clientTotals,
   credentialsHealth,
   kindSegments,
   runs7d,
@@ -56,8 +53,7 @@ import {
   syncHealth,
   type Health,
 } from './model';
-import { TimeChart } from './charts';
-import { DayPanel, FeatureUsagePanel } from './panels';
+import { DayPanel, FeatureUsagePanel, PeoplePanel } from './panels';
 import { COHORT_DAYS, DEFAULT_PERIOD } from './period';
 import { retainedAfter, satisfiedShare, serverErrors, upstreamFailures } from './periodModel';
 import {
@@ -73,7 +69,6 @@ import {
 import type {
   AiSummaries,
   AudienceStats,
-  Clients,
   Credential,
   Dashboard,
   FeatureStats,
@@ -377,6 +372,7 @@ function totalsTiles({ totals, days }: Dashboard, trends: TrendSources): TileVie
       hint: 'Принятые заявки в друзья, за всё время. Линия — новые дружбы по дням',
       value: formatInt(totals.friendships),
       spark: featureDays?.map((day) => day.friendAccepts),
+      sparkAs: 'bars',
     },
     {
       label: SPORT_WAITING_LABEL.all,
@@ -390,6 +386,7 @@ function totalsTiles({ totals, days }: Dashboard, trends: TrendSources): TileVie
       value: formatInt(totals.webSessions7d),
       note: 'за 7 дней',
       spark: featureDays?.map((day) => day.connectionsCreated.web ?? 0),
+      sparkAs: 'bars',
     },
     {
       // The way to the queue is the line of the attention list above: one link, not two.
@@ -401,17 +398,16 @@ function totalsTiles({ totals, days }: Dashboard, trends: TrendSources): TileVie
   ];
 }
 
-function clientTiles(clients: Clients): TileView[] {
-  const days = activityDays(clients.history, 'all');
-  const change = changeOver(days, 'active7d', 7);
+/** People, not installs: one figure for everybody whatever they open the app on. */
+function peopleTiles({ activePeople, peopleHistory }: AudienceStats): TileView[] {
+  const change = changeOver(peopleHistory, 'active7d', 7);
   return [
     {
-      label: METRIC_LABEL.activeClients,
-      hint: NOW_HINT,
-      value: formatInt(clientTotals(clients.kinds, 'all').active7d),
-      note: change === null ? 'за 7 дней' : undefined,
-      delta: change === null ? null : { percent: change, against: 'за 7 дней, к прошлой неделе' },
-      spark: days.slice(-OVERVIEW_DAYS).map((day) => day.active7d),
+      label: 'Люди за 7 дней',
+      hint: `${PEOPLE_HINT} Значение на сейчас.`,
+      value: formatInt(activePeople.active7d),
+      delta: change === null ? null : { percent: change, against: 'к прошлой неделе' },
+      spark: peopleHistory.slice(-OVERVIEW_DAYS).map((day) => day.active7d),
     },
   ];
 }
@@ -438,7 +434,7 @@ function autoSignTiles({ autoSign }: SportStats): TileView[] {
   return [
     {
       label: 'Автозапись сработала',
-      hint: 'Доля заявок на автозапись, созданных за 30 дней и уже завершённых, которые закончились записью',
+      hint: 'Доля заявок на автозапись за 30 дней, которые закончились записью. Отменённые пользователем и ещё ждущие не считаются',
       value: share === null ? '—' : formatPct(share),
       note:
         share === null ? 'завершённых заявок за 30 дней нет' : 'из завершённых заявок за 30 дней',
@@ -500,9 +496,6 @@ export function OverviewTab({ onOpenTab }: { onOpenTab: (tab: TabId) => void }) 
     { name: 'ИИ-сводки', resource: summaries },
   ];
 
-  const lastTotal = clients.data ? activityDays(clients.data.history, 'all').at(-1) : undefined;
-  const lastDay = lastTotal ? formatDay(lastTotal.day) : undefined;
-
   return (
     <TabFrame tab="overview">
       <Attention checks={checks} items={items} onOpenTab={onOpenTab} />
@@ -510,8 +503,8 @@ export function OverviewTab({ onOpenTab }: { onOpenTab: (tab: TabId) => void }) 
         <Tiles resource={dashboard} name="итоги">
           {(data) => totalsTiles(data, { features: features.data, moderation: moderation.data })}
         </Tiles>
-        <Tiles resource={clients} name="статистику клиентов">
-          {clientTiles}
+        <Tiles resource={audience} name="активных людей">
+          {peopleTiles}
         </Tiles>
       </TileGrid>
       <TileGrid count={4}>
@@ -526,23 +519,7 @@ export function OverviewTab({ onOpenTab }: { onOpenTab: (tab: TabId) => void }) 
         </Tiles>
       </TileGrid>
       <div className="st-cols st-stretch" data-cols="2-1">
-        <SourcePanel
-          title={METRIC_LABEL.activeClients}
-          hint={`За сутки, 7 и 30 дней. ${nightlyHint(lastDay, 'плитка выше')}`}
-          resource={clients}
-        >
-          {(data) => {
-            const days = activityDays(data.history, 'all').slice(-OVERVIEW_DAYS);
-            return days.length ? (
-              <TimeChart chart={activityChart(days)} />
-            ) : (
-              <Nothing
-                title="Истории пока нет"
-                text="Итоги по дням появляются после первой ночи."
-              />
-            );
-          }}
-        </SourcePanel>
+        <PeoplePanel resource={audience} days={OVERVIEW_DAYS} />
         <DayPanel
           dashboard={dashboard}
           metric="newUsers"

@@ -56,6 +56,16 @@ function restrictionText(decision: ModerationDecision): string | null {
   return `${CAPABILITIES[restriction.capability]}, ${term}`;
 }
 
+/** Whether [decision] came to a case that an earlier one had already resolved. */
+function isAppended(decision: ModerationDecision, decisions: readonly ModerationDecision[]) {
+  return decisions
+    .slice(0, decisions.indexOf(decision))
+    .some(
+      ({ action, revertedAt }) =>
+        !revertedAt && action !== 'RESTRICT_USER' && action !== 'HIDE_ALL_BY_USER',
+    );
+}
+
 /** Reports against the target and every decision of the case, oldest first. */
 export function CaseHistory({
   reports,
@@ -131,7 +141,11 @@ export function CaseHistory({
                           icon={<Undo2 size={16} />}
                           variant="secondary"
                           size="sm"
-                          tooltip={revertHint(decision.action, targetType)}
+                          tooltip={revertHint(
+                            decision.action,
+                            targetType,
+                            isAppended(decision, decisions),
+                          )}
                           isLoading={revertingId === decision.id}
                           onClick={() => onUndo(decision)}
                         />

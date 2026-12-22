@@ -6,12 +6,21 @@ import { Text } from '@astryxdesign/core/Text';
 
 import { formatDuration, formatRelative } from '../../lib/format';
 import { SPORT_WAITING_LABEL } from '../../lib/metricLabels';
-import { useSport, useSportStats } from './api';
-import { SegmentBar, TimeChart } from './charts';
+import { useSport, useSportStats, usePreviousSport } from './api';
+import { SegmentBar, TimeChart, RankList } from './charts';
 import { formatInt, formatPct, formatValue, shareOf } from './format';
-import { QUEUE_OUTCOMES } from './labels';
+import { QUEUE_OUTCOMES, WEEKDAYS, WEEKDAY_SHORT } from './labels';
 import { METRICS } from './metrics';
-import { errorSegments, outcomeSegments, runs7d, runsChart, type Segment } from './model';
+import {
+  errorSegments,
+  outcomeSegments,
+  runs7d,
+  runsChart,
+  type Segment,
+  changeOfSum,
+  withTrend,
+  type Chart,
+} from './model';
 import { PeriodControl, usePeriod, type Period } from './period';
 import {
   autoCreatedChart,
@@ -20,18 +29,16 @@ import {
   occurrenceSegments,
   queueCreatedChart,
   sectionRows,
-  SLOT_ROWS,
-  slotRows,
   spanOf,
   stepOf,
   subscriptionSegments,
   type SectionRow,
-  type SlotRow,
+  slotWeek,
+  type SlotWeek,
 } from './periodModel';
 import {
   BarCell,
   Facts,
-  NameCell,
   Nothing,
   Num,
   SourcePanel,
@@ -40,9 +47,13 @@ import {
   TileGrid,
   Tiles,
   type TileView,
+  Headline,
 } from './parts';
-import { DataTable } from './tables';
+import { FoldedTable } from './tables';
 import type { SportEntryStats, SportStats, SportStatus } from './types';
+
+/** How many sections the table names before the rest is asked for. */
+const SECTION_ROWS = 10;
 
 function tiles(status: SportStatus): TileView[] {
   const all = runs7d(status);
@@ -163,29 +174,44 @@ function sectionColumns(rows: SectionRow[]): TableColumn<SectionRow>[] {
   ];
 }
 
-function slotColumns(rows: SlotRow[]): TableColumn<SlotRow>[] {
-  const max = Math.max(...rows.map((row) => row.share), 1);
-  return [
-    {
-      key: 'name',
-      header: 'Время занятия',
-      width: proportional(1.4, { minWidth: 112 }),
-      renderCell: (row) => <NameCell name={row.name} note={row.time} />,
-    },
-    {
-      key: 'share',
-      header: 'Доля заявок',
-      width: proportional(1.4, { minWidth: 96 }),
-      renderCell: (row) => <BarCell value={row.share} max={max} text={formatPct(row.share, 0)} />,
-    },
-    {
-      key: 'success',
-      header: 'Записаны',
-      width: pixel(100),
-      align: 'end',
-      renderCell: (row) => <Num>{formatPct(row.success, 0)}</Num>,
-    },
-  ];
+/** The week as a grid: which days and hours are wanted, and how often there was a place. */
+function SlotGrid({ week }: { week: SlotWeek }) {
+  return (
+    <div className="st-week">
+      <table aria-label="Когда хотят заниматься">
+        <thead>
+          <tr>
+            <th scope="col">Начало</th>
+            {WEEKDAYS.map((day) => (
+              <th key={day} scope="col">
+                <abbr title={day}>{WEEKDAY_SHORT[day]}</abbr>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {week.rows.map(({ time, days }) => (
+            <tr key={time}>
+              <th scope="row">{time}</th>
+              {days.map((slot, index) => (
+                <td key={WEEKDAYS[index]}>
+                  {slot ? (
+                    <span
+                      className="st-cell"
+                      data-heat={Math.max(1, Math.ceil((5 * slot.entries) / week.max))}
+                    >
+                      <span className="st-cell-value">{formatInt(slot.entries)}</span>{' '}
+                      <span className="st-cell-note">{formatPct(slot.success, 0)}</span>
+                    </span>
+                  ) : null}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 /** A breakdown of the period, or the words for an empty one. */
@@ -205,11 +231,42 @@ function Outcomes({
   );
 }
 
+/** New entries of one kind with their total against the period before. */
+function EntryFlow({
+  chart,
+  kind,
+  data,
+  before,
+  period,
+}: {
+  chart: Chart;
+  kind: 'autoSign' | 'freeSign';
+  data: SportStats;
+  before: SportStats | undefined;
+  period: Period;
+}) {
+  const daily = (stats: SportStats | undefined) =>
+    stats?.days.map((day) => day[kind].created) ?? [];
+  return (
+    <>
+      <Headline
+        value={formatInt(data[kind].created)}
+        text={period.span}
+        percent={changeOfSum(daily(data), daily(before))}
+        against={period.against}
+      />
+      <TimeChart chart={withTrend(chart, kind, daily(before))} />
+    </>
+  );
+}
+
 export function SportTab() {
   const [period] = usePeriod();
   const step = stepOf(period.days);
   const sport = useSport();
   const stats = useSportStats(period.days);
+  const before = usePreviousSport(period.id === 'all' ? null : period.days);
+  const by = step === 'day' ? 'По дням' : 'По месяцам';
   const nothing = `${period.span.charAt(0).toUpperCase()}${period.span.slice(1)} заявок не было`;
   return (
     <TabFrame tab="sport">
@@ -222,59 +279,36 @@ export function SportTab() {
           {(data) => speedTiles(data, period)}
         </Tiles>
       </TileGrid>
-      <div className="st-cols st-stretch" data-cols="2-1">
-        <SourcePanel
-          title="Последние обновления каталога"
-          hint="Сколько длился каждый из последних запусков и чем он закончился"
-          resource={sport}
-        >
-          {(status) =>
-            status.runs.length ? (
-              <TimeChart chart={runsChart(status.runs)} />
-            ) : (
-              <Nothing title="Запусков ещё не было" />
-            )
-          }
-        </SourcePanel>
-        <SourcePanel
-          title="Итоги обновлений за 7 дней"
-          hint="Автозапись и очереди работают по каталогу: пока он не обновляется, места не находятся"
-          resource={sport}
-        >
-          {(status) => {
-            const errors = errorSegments(status);
-            if (!runs7d(status)) return <Nothing title="За 7 дней запусков не было" />;
-            return (
-              <VStack gap={5}>
-                <SegmentBar
-                  segments={outcomeSegments(status)}
-                  label="Обновления каталога за 7 дней по итогу"
-                />
-                {errors.length ? (
-                  <VStack gap={2}>
-                    <SubHeading>Причины сбоев</SubHeading>
-                    <SegmentBar segments={errors} label="Сбои обновления каталога по причинам" />
-                  </VStack>
-                ) : null}
-              </VStack>
-            );
-          }}
-        </SourcePanel>
-      </div>
       <div className="st-cols st-stretch" data-cols="2">
         <SourcePanel
           title={METRICS.auto_sign_created.name}
-          hint={`${step === 'day' ? 'По дням' : 'По месяцам'}, ${period.span}: запись открывается в воскресенье вечером`}
+          hint={`${by}, ${period.span}: запись открывается в воскресенье вечером`}
           resource={stats}
         >
-          {(data) => <TimeChart chart={autoCreatedChart(data, step)} />}
+          {(data) => (
+            <EntryFlow
+              chart={autoCreatedChart(data, step)}
+              kind="autoSign"
+              data={data}
+              before={before}
+              period={period}
+            />
+          )}
         </SourcePanel>
         <SourcePanel
           title={METRICS.queue_created.name}
           hint={`На занятия, где мест уже нет; ${step === 'day' ? 'по дням' : 'по месяцам'}, ${period.span}`}
           resource={stats}
         >
-          {(data) => <TimeChart chart={queueCreatedChart(data, step)} />}
+          {(data) => (
+            <EntryFlow
+              chart={queueCreatedChart(data, step)}
+              kind="freeSign"
+              data={data}
+              before={before}
+              period={period}
+            />
+          )}
         </SourcePanel>
       </div>
       <div className="st-cols st-stretch" data-cols="3">
@@ -329,40 +363,70 @@ export function SportTab() {
           )}
         </SourcePanel>
       </div>
-      <div className="st-cols" data-cols="wide-2-1">
+      <SourcePanel
+        title={METRICS.sport_slots.name}
+        hint={`Заявки на автозапись ${period.span} по дню и времени занятия: сколько заявок и какая доля записана`}
+        resource={stats}
+      >
+        {(data) => {
+          const week = slotWeek(data);
+          return week.rows.length ? <SlotGrid week={week} /> : <Nothing title={nothing} />;
+        }}
+      </SourcePanel>
+      <SourcePanel
+        title={METRICS.sport_sections.name}
+        hint={`Где спрос выше предложения: мало записанных и долгое ожидание; заявки ${period.span}`}
+        resource={stats}
+      >
+        {(data) => {
+          const rows = sectionRows(data);
+          return rows.length ? (
+            <FoldedTable
+              rows={rows}
+              shown={SECTION_ROWS}
+              columns={sectionColumns(rows)}
+              label="Популярные секции"
+            />
+          ) : (
+            <Nothing title={nothing} />
+          );
+        }}
+      </SourcePanel>
+      <div className="st-cols st-stretch" data-cols="2-1">
         <SourcePanel
-          title={METRICS.sport_sections.name}
-          hint={`Где спрос выше предложения: мало записанных и долгое ожидание; заявки ${period.span}`}
-          resource={stats}
+          title="Последние обновления каталога"
+          hint="Сколько длился каждый из последних запусков и чем он закончился"
+          resource={sport}
         >
-          {(data) => {
-            const rows = sectionRows(data);
-            return rows.length ? (
-              <DataTable rows={rows} columns={sectionColumns(rows)} label="Популярные секции" />
+          {(status) =>
+            status.runs.length ? (
+              <TimeChart chart={runsChart(status.runs)} height={180} />
             ) : (
-              <Nothing title={nothing} />
-            );
-          }}
+              <Nothing title="Запусков ещё не было" />
+            )
+          }
         </SourcePanel>
         <SourcePanel
-          title={METRICS.sport_slots.name}
-          hint={`Заявки на автозапись ${period.span} по дню и времени занятия, самые частые`}
-          resource={stats}
+          title="Итоги обновлений за 7 дней"
+          hint="Автозапись и очереди работают по каталогу: пока он не обновляется, места не находятся"
+          resource={sport}
         >
-          {(data) => {
-            const all = slotRows(data);
-            const rows = all.slice(0, SLOT_ROWS);
-            return rows.length ? (
-              <>
-                <DataTable rows={rows} columns={slotColumns(rows)} label="Когда хотят заниматься" />
-                {all.length > rows.length ? (
-                  <Text type="supporting" color="secondary">
-                    Самые частые {formatInt(rows.length)} из {formatInt(all.length)}
-                  </Text>
+          {(status) => {
+            const errors = errorSegments(status);
+            if (!runs7d(status)) return <Nothing title="За 7 дней запусков не было" />;
+            return (
+              <VStack gap={5}>
+                <SegmentBar
+                  segments={outcomeSegments(status)}
+                  label="Обновления каталога за 7 дней по итогу"
+                />
+                {errors.length ? (
+                  <VStack gap={2}>
+                    <SubHeading>Причины сбоев</SubHeading>
+                    <RankList segments={errors} label="Сбои обновления каталога по причинам" />
+                  </VStack>
                 ) : null}
-              </>
-            ) : (
-              <Nothing title={nothing} />
+              </VStack>
             );
           }}
         </SourcePanel>

@@ -33,7 +33,7 @@ export interface LinkMatchOption {
 }
 
 /**
- * `flowOptions`, `match` and the decision's `flowId` are not in the OpenAPI
+ * `flowOptions`, `match`, the target's `published` and the decision's `flowId` are not in the OpenAPI
  * snapshot yet: once a Backend master has them, refresh it and drop these additions. An older
  * Backend may omit any of these fields, which means the same as null.
  *
@@ -44,6 +44,13 @@ export type SubjectLinkRevision = Schemas['SubjectLinkRevision'] & {
   flowOptions?: LinkAudience[] | null;
   match?: LinkMatchOption[] | null;
 };
+/** Another published link of the same subject and period, `sameUrl` when it is the address under review. */
+export interface PublishedSubjectLink {
+  link: SubjectLink;
+  sameUrl: boolean;
+  /** The case the link can be hidden through; null for none, absent from an older Backend. */
+  caseId?: string | null;
+}
 export type AdminCaseItem = Schemas['AdminCaseItem'];
 export type AdminCaseOutcome = Schemas['AdminCaseOutcome'];
 export type ModerationReport = Schemas['ModerationReport'];
@@ -68,6 +75,7 @@ export type SubjectLinkTarget = Omit<
   revision: SubjectLinkRevision;
   link: SubjectLink;
   author: ModerationAuthor;
+  published?: PublishedSubjectLink[] | null;
 };
 export type CaseTarget = SubjectLinkTarget | TeacherReviewTarget;
 export type ModerationCase = Omit<Schemas['ModerationCase'], 'target' | 'decisions'> & {

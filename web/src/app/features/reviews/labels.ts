@@ -33,9 +33,9 @@ export const SYNC_OUTCOMES: Record<ReviewsSyncOutcome, Health> = {
 export const RUN_OUTCOMES: Record<SummaryRunOutcome, Health> = {
   COMPLETED: { label: 'Готово', tone: 'success' },
   BUDGET_EXHAUSTED: { label: 'Лимит исчерпан', tone: 'warning' },
-  RATE_LIMITED: { label: 'Ограничение Google', tone: 'warning' },
+  RATE_LIMITED: { label: 'Лимит модели', tone: 'warning' },
   NO_KEY: { label: 'Нет ключа', tone: 'error' },
-  AUTH_FAILED: { label: 'Ключ не принят', tone: 'error' },
+  AUTH_FAILED: { label: 'Нет доступа к модели', tone: 'error' },
   FAILED: { label: 'Ошибка', tone: 'error' },
 };
 

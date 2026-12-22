@@ -8,8 +8,9 @@ import { ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
 import { formatValue } from './format';
-import type { Chart } from './model';
+import { isOverlay, type Chart } from './model';
 import { Num } from './parts';
+import { Button } from '@astryxdesign/core/Button';
 
 /**
  * Whether the table inside `ref` has columns hidden to the right of its scroll area. The table
@@ -82,6 +83,40 @@ export function DataTable<T extends Record<string, unknown>>({
   );
 }
 
+/** A long table that shows its first rows and a button for the rest. */
+export function FoldedTable<T extends Record<string, unknown>>({
+  rows,
+  shown,
+  columns,
+  label,
+}: {
+  rows: T[];
+  shown: number;
+  columns: TableColumn<T>[];
+  label: string;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  // One hidden row is not worth a button.
+  const isLong = rows.length > shown + 1;
+  return (
+    <div>
+      <DataTable
+        rows={isLong && !isOpen ? rows.slice(0, shown) : rows}
+        columns={columns}
+        label={label}
+      />
+      {isLong ? (
+        <Button
+          label={isOpen ? 'Свернуть' : `Показать все ${rows.length}`}
+          variant="ghost"
+          size="sm"
+          onClick={() => setIsOpen(!isOpen)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 const PER: Record<Chart['per'], { column: string; trigger: string }> = {
   day: { column: 'День', trigger: 'Данные по дням' },
   run: { column: 'Запуск', trigger: 'Данные по запускам' },
@@ -107,17 +142,19 @@ export function ChartData({ chart, title }: { chart: Chart; title: string }) {
       width: proportional(1, { minWidth: 120 }),
       renderCell: (row) => <Text type="body">{row.full}</Text>,
     },
-    ...chart.series.map((series): TableColumn<PointRow> => ({
-      key: series.key,
-      header: series.label,
-      // As wide as its header: the name of a single series is the title of the chart.
-      width: pixel(Math.max(112, series.label.length * 8 + 40)),
-      align: 'end',
-      renderCell: (row) => {
-        const value = row.values[series.key];
-        return <Num>{value === undefined ? '—' : formatValue(value, chart.unit)}</Num>;
-      },
-    })),
+    ...chart.series
+      .filter((item) => !isOverlay(item))
+      .map((series): TableColumn<PointRow> => ({
+        key: series.key,
+        header: series.label,
+        // As wide as its header: the name of a single series is the title of the chart.
+        width: pixel(Math.max(112, series.label.length * 8 + 40)),
+        align: 'end',
+        renderCell: (row) => {
+          const value = row.values[series.key];
+          return <Num>{value === undefined ? '—' : formatValue(value, chart.unit)}</Num>;
+        },
+      })),
   ];
   return (
     <div className="st-chart-data">

@@ -42,7 +42,8 @@ describe('Statistics features', () => {
     renderApp('/admin/dashboard?tab=features');
 
     const links = await screen.findByRole('region', { name: 'Ссылки по состоянию' });
-    expect(await within(links).findByText('184 всего')).toBeInTheDocument();
+    expect(await within(links).findByText('всего')).toBeInTheDocument();
+    expect(links).toHaveTextContent('184 всего');
     expect(within(links).getByText('Опубликованы').closest('li')).toHaveTextContent(/150.*81,5/);
     expect(within(links).getByText('На проверке').closest('li')).toHaveTextContent('3');
     expect(within(links).getByText('Личные').closest('li')).toHaveTextContent('20');
@@ -165,7 +166,7 @@ describe('Statistics features', () => {
       await within(flow).findByRole('figure', { name: 'Заявки в друзья и принятые по дням' }),
     ).toBeInTheDocument();
     const connections = screen.getByRole('region', { name: 'Новые подключения по дням' });
-    expect(connections).toHaveTextContent('Подключено 33, отозвано 2');
+    expect(connections).toHaveTextContent('33 подключено, 2 отозвано');
     expect(
       within(connections).getByRole('figure', { name: 'Новые подключения по дням, всего 33' }),
     ).toBeInTheDocument();

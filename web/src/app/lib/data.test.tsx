@@ -387,6 +387,89 @@ describe('polling', () => {
     expect(requests).toBe(2);
   });
 
+  it('loads what is on screen again every minute, quietly', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let requests = 0;
+    server.use(
+      http.get('*/api/test/items', async () => {
+        requests += 1;
+        if (requests > 1) await delay(500);
+        return ok([requests === 1 ? 'Первый' : 'Второй']);
+      }),
+    );
+    renderInApp(<Items />);
+    await screen.findByText('Первый');
+
+    await vi.advanceTimersByTimeAsync(45_000);
+    expect(requests).toBe(1);
+    await vi.advanceTimersByTimeAsync(20_000);
+    await waitFor(() => expect(requests).toBe(2));
+    expect(busy()).toHaveAttribute('aria-busy', 'false');
+
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(await screen.findByText('Второй')).toBeInTheDocument();
+  });
+
+  it('loads again on a return to the tab, unless the answer is seconds old', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let requests = 0;
+    server.use(
+      http.get('*/api/test/items', () => {
+        requests += 1;
+        return ok(['Первый']);
+      }),
+    );
+    renderInApp(<Items />);
+    await screen.findByText('Первый');
+
+    await vi.advanceTimersByTimeAsync(5_000);
+    window.dispatchEvent(new Event('focus'));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(requests).toBe(1);
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    window.dispatchEvent(new Event('focus'));
+    await waitFor(() => expect(requests).toBe(2));
+  });
+
+  it('does not repeat by itself what was refused', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let requests = 0;
+    server.use(
+      http.get('*/api/test/items', () => {
+        requests += 1;
+        return fail(403, 'forbidden');
+      }),
+    );
+    renderInApp(<Items />);
+    await screen.findByRole('heading', { name: 'Нет доступа' });
+
+    await vi.advanceTimersByTimeAsync(180_000);
+
+    expect(requests).toBe(1);
+  });
+
+  it('keeps an answer that must not change under the hand', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let requests = 0;
+    server.use(
+      http.get('*/api/test/items', () => {
+        requests += 1;
+        return ok(['Первый']);
+      }),
+    );
+    function Still() {
+      const items = useApiQuery<string[]>('/api/test/items', undefined, { refresh: false });
+      return <p>{items.data?.[0]}</p>;
+    }
+    renderInApp(<Still />);
+    await screen.findByText('Первый');
+
+    await vi.advanceTimersByTimeAsync(180_000);
+
+    expect(requests).toBe(1);
+  });
+
   it('reads nothing for a null source', async () => {
     let asked = false;
     server.events.on('request:start', () => {

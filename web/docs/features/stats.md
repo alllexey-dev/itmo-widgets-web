@@ -43,7 +43,8 @@ they are now. A block that does not follow it says so in its own words: `на с
 
 - **Backend counts the period.** A tab asks `/api/admin/stats/*?from=` for exactly the chosen days and
   never cuts a longer answer down. Only `from` is sent: Backend ends the period on its own today, so
-  a browser clock ahead of Moscow cannot ask for a day in the future (400). The default 30 days send
+  a browser clock ahead of Moscow cannot ask for a day in the future (400). `to` is sent only for
+  the [period before](#comparison), whose last day has passed. The default 30 days send
   no parameter at all: that is Backend's own default, and the answer is the one Главная reads.
   `Всё время` asks for 1 099 days, a day under Backend's limit of 1 100.
 - **Days** are Moscow days, zero-filled, oldest first, as Backend sends them. A period of up to 90
@@ -62,6 +63,22 @@ they are now. A block that does not follow it says so in its own words: `на с
   there and says `Счётчики работают с <день>`; without any counter it says `Счётчики ещё не начали
 считать` instead of a flat line.
 
+### Comparison
+
+Аудитория, Спорт, Отзывы и модерация and Сервер also read the period of the same length right before
+the chosen one (`previousQuery`: `from` and `to`), and say what changed:
+
+- The headline over a chart has the total and its change against that period, `+16,9 % к прошлым 30
+дням`. Today is not finished, so the last day of both periods is left out of the change
+  (`changeOfSum`).
+- A daily chart draws two quiet lines over its columns (`withTrend`): the 7-day average, and the same
+  average one period earlier, day under day. A 7-day period is compared day by day instead
+  (`Неделей раньше`), since its weekdays fall under each other. The days before the period also give
+  the average something to start from; without them it starts on the seventh day.
+- `Всё время` has nothing before it, and a failed answer about the period before only leaves the
+  comparison out.
+- Growth is green where it is good news and red where it is bad (errors); a neutral flow is grey.
+
 ### Обзор
 
 - `На что посмотреть`: what the loaded sources ask to look at, the worst first: a broken or expiring
@@ -73,15 +90,16 @@ they are now. A block that does not follow it says so in its own words: `на с
   details. With nothing to show the card says `Всё спокойно`. A source that failed is named in
   the line `Не всё удалось проверить` with `Повторить`, never silently skipped.
 - Tiles: Пользователи (with the new ones of 7 days), Дружбы, Ждут места на спорт (Автозапись and
-  Очередь на место), Входы на сайт, Открытые заявки from the dashboard; Активные клиенты (7 days,
-  with the change against the nightly total of a week before) from the client statistics.
+  Очередь на место), Входы на сайт, Открытые заявки from the dashboard; `Люди за 7 дней` (with the change against the
+  nightly total of a week before) from the audience statistics.
 - A second row, each tile from its own source and without a period control: `Остаются через 4
 недели` (the newcomers still seen four weeks after registration or later, weighted over the
   registration weeks of the latest 26 that have lived that long), `Автозапись сработала` (the share
-  of the auto entries of 30 days that are over and got a place), `Ошибки сервера` and `Сбои My ITMO`
+  of the auto entries of 30 days that are over and got a place; one the user cancelled is not
+  counted, it says nothing about the auto sign-up), `Ошибки сервера` and `Сбои My ITMO`
   (the share of 5xx answers and of failed My ITMO calls over the last 7 days of the 30-day answer,
   with the daily share as the sparkline; the same answer and the same sum as Главная).
-- `Активные клиенты` (the last 30 nightly totals: a day, 7 days, 30 days), `Новые пользователи` (30
+- `Активные люди` (the last 30 nightly counts with their 7-day average), `Новые пользователи` (30
   days), `Состояние сервисов` (the catalog, the reviews sync, the AI summaries, the credentials, one
   row per source) and `Откуда заходят` (clients of 30 days by kind).
 - `Чем пользуются`: the five features most used in 30 days, the table of Функции cut short.
@@ -90,54 +108,60 @@ they are now. A block that does not follow it says so in its own words: `на с
 
 Sections, because Backend counts different things, with links at the top that jump to each:
 
-- **Пользователи**: accounts by their first ITMO ID sign-in: the total and the new ones of 7 days
-  (`AdminDashboard`), the new ones of the period (`Новые за период`), their chart with the days
-  table, `Рост числа пользователей` (the accounts at the end of each day or month: `usersBefore`
-  plus the running sum), and the accounts by the faculty and the course of their current group with
+- **Пользователи**: accounts by their first ITMO ID sign-in: `Новые пользователи` (the total of the
+  period, its change, the chart with the days table), `Рост числа пользователей` (the accounts at the end of each day or month: `usersBefore`
+  plus the running sum; its axis follows the values and may not start from zero, which the hint
+  says), and the accounts by the faculty and the course of their current group with
   the share active in 30 days (`faculties`, `courses`, as they are now; an account without a group is
-  `Без группы`).
+  `Без группы`). Ten faculties show, the rest behind `Показать все N`.
 - **Люди и удержание**: people, not installs (`AdminAudienceStats`). Tiles `Люди за сутки`, `Люди за
 7 дней`, `Люди за 30 дней` (`activePeople`, now, with the change against the nightly count of a
-  week or a month before), the chart `Активные люди` (`peopleHistory`), `Удержание по каждой неделе`
+  week or a month before) and `Дней в неделю` (on how many of the last seven days one of the week's
+  people comes, on average: the seven daily counts added up over `active7d`. The usual daily to
+  monthly ratio reads low while the audience grows, since most of the month's people were not there
+  at its start), the chart `Активные люди` (`peopleHistory`), `Удержание по каждой неделе`
   (the share of newcomers who came in the N-th week after their registration week, that week only:
   `retentionClassic` over the weeks that have a count for it, weighted by their size; a week before
   the collection started is not one) and the table `Удержание: кто остался через N недель` (one row
-  per registration week, newest first, the share still seen N weeks later or after, eight weeks; a
-  week not lived through is a dash). A person is one however many apps, browsers and agents they
+  per registration week with a newcomer, newest first, under the mean of them all `В среднем`: the
+  share still seen N weeks later or after, eight weeks; a week not lived through is a dash; twelve
+  weeks show, the rest behind `Показать все N`). A person is one however many apps, browsers and agents they
   use; the tile hint says what makes a person active. It is apart from the clients on purpose.
 - **Клиенты**: app installs and connections (web, agent, MCP) that made requests, from the client
   statistics (`AdminClients`, Backend `docs/contracts/clients.md`). A client is not a person: one
   user may have several, and the page says so wherever clients are counted.
-  - Tiles: active in a day, 7 and 30 days, and the share of the month's clients seen in the last
-    day. They are the rolling windows that end now (`kinds[]`); the change next to them compares the
+  - Tiles: active in a day, 7 and 30 days, and `Дней в неделю` as for people. They are the rolling windows that end now (`kinds[]`); the change next to them compares the
     latest nightly total with the one 7 or 30 days earlier.
-  - Charts: the nightly totals (`history[]`), and who was active on each day (by kind; by version
-    when one kind is chosen; the web has one build for everybody, so it has no version chart). A
+  - The chart: who was active on each night of `history[]`, by kind; by version when one kind is
+    chosen; one series for the web, which has one build for everybody. A
     nightly total is written after the day ends (Backend writes the previous day at 00:20 Moscow
     time), so a chart stops at the last finished day while a tile counts up to now: the two may
     differ. The tile hint says so, and the chart hint names the day of its last total
     (`последний — за 14 нояб.`), taken from the data.
   - `Откуда заходят`: clients of 30 days by kind, or the OS versions (browsers for the web) of the
     chosen kind. Up to six are named; a longer tail is folded into `Другие`.
-  - `Версии и сборки`: the one list of versions on the site. One row per kind, version, channel and
+  - `Версии и сборки`: the one list of versions on the site. Over it a bar says how many app
+    installs run the current version, a beta, an earlier or an outdated one, and a build of their
+    own. The list is ordered by the clients of 30 days, ten rows and `Показать все N`. One row per kind, version, channel and
     source with both rolling windows, the mark of a custom build, and for an official app build its
     state against the announced latest and minimum of the platform
-    (`/api/admin/system/app-version`): `Актуальная`, `Бета` (a pre-release, or ahead of the
-    announced latest), `Предыдущая`, `Устарела` (below the minimum), `Неизвестно` (the announced
+    (`/api/admin/system/app-version`): `Актуальная`, `Бета` (ahead of the announced
+    latest; a beta of a version that is out is an old build), `Предыдущая`, `Устарела` (below the minimum), `Неизвестно` (the announced
     versions did not load).
 - **Устройства**: phones the app registered on Backend (`devices`): another figure than clients.
-  Their activity is the time of the last login: `Последний вход устройств` counts every device once,
-  on the day of its latest login, and is labelled as recency, not daily attendance. The panel next
+  Their activity is the time of the last login: `Когда заходили последний раз` puts every device
+  active in 30 days into one part by how long ago its latest login was (today, yesterday, ... 2 to 4
+  weeks). As a chart by day the same numbers looked like attendance, which they are not. The panel next
   to it has the devices active in 7 and 30 days, the devices that never reported a version
   (`client-versions` `unknownDevices`: Android 2.2 and older, which are not among the clients) and
   all registered devices by platform.
 
 Filters, in the query string. Each sits where its scope starts and changes nothing above it:
 
-| Parameter | Values                                         | Default | Sits                         | Applies to                                                         |
-| --------- | ---------------------------------------------- | ------- | ---------------------------- | ------------------------------------------------------------------ |
-| `period`  | `7`, `30`, `90`, `365`, `all`                  | `30`    | at the top of the tab        | the new users, the growth, the people chart, the two client charts |
-| `client`  | `all`, `android`, `ios`, `web`, `agent`, `mcp` | `all`   | under the heading of Клиенты | everything in the section                                          |
+| Parameter | Values                                         | Default | Sits                         | Applies to                                                    |
+| --------- | ---------------------------------------------- | ------- | ---------------------------- | ------------------------------------------------------------- |
+| `period`  | `7`, `30`, `90`, `365`, `all`                  | `30`    | at the top of the tab        | the new users, the growth, the people chart, the client chart |
+| `client`  | `all`, `android`, `ios`, `web`, `agent`, `mcp` | `all`   | under the heading of Клиенты | everything in the section                                     |
 
 The client history is 90 nightly totals: a longer period shows all of it, a shorter history is
 shown whole and the hint names its length (`История клиентов — 12 дней`). The tiles are rolling
@@ -151,7 +175,8 @@ of accounts with a friend now), the daily chart of new links, links by status, a
 that are not app installs (web, agent, MCP) active in a day, 7 and 30 days. From the period
 (`AdminFeatureStats`): `Использование функций` (one row per feature Backend counts, the most used
 first: what happened, how many people, their share of all accounts; a feature the page does not
-know is shown as sent), `Заявки в друзья и принятые`, `Новые подключения по дням` (created by
+know is shown as sent), `Заявки в друзья и принятые` (requests up, accepted ones down, and the share
+accepted), `Новые подключения по дням` (created by
 client, with the created and revoked totals), `Воронка сопряжения` (the steps of every client
 together; a step counts on its own day, so the steps need not add up to a funnel of their own
 codes, and the panel says so) and `Настройки приватности` (now). The note at the bottom says what
@@ -167,9 +192,10 @@ latest runs (at most 50) and the outcomes of 7 days with the reasons of the fail
 From the period (`AdminSportStats`): `Скорость автозаписи` and `Ожидание в очереди` (median and p90
 over the timed entries), the new auto entries and queue joins by day, how the entries of the period
 ended so far (only the outcomes that happened), the section subscriptions (all of them by state now,
-the occurrences and new subscriptions of the period), `Популярные секции` (at most 50, Backend's
-order) and `Когда хотят заниматься` (the ten busiest lesson times of the auto entries, with the
-share of all of them and the share that got a place).
+the occurrences and new subscriptions of the period), `Когда хотят заниматься` (the week as a
+grid: the auto entries by weekday and start of the lesson, the fuller the more, with the share that
+got a place) and `Популярные секции` (at most 50, Backend's order, ten show). The blocks about the
+catalog refreshes are last: they are about the service, not about what people do.
 
 ### Отзывы и модерация
 
@@ -181,7 +207,8 @@ share of all of them and the share that got a place).
 - The ISU checks of own reviews, the copy of the external reviews with its latest sync, the AI
   summaries by state with the request budget of the day.
 - Below the period control (`AdminModerationStats`): `Новые отзывы` with the own reviews now,
-  `Открытые и решённые заявки по дням` (opened, resolved and the queue at the end of the day),
+  `Открытые и решённые заявки по дням` (opened up, resolved down, and under it the queue at the end
+  of the day unless it was empty all along),
   `Голоса за отзывы и ссылки` (own reviews, Reviews copies, links: the votes that still stand, by
   the day they were cast), `Чем заканчивается публикация` (decisions by action and who decided,
   reverted ones left out) and `Жалобы` (by reason, with the share dismissed by now).
@@ -255,7 +282,8 @@ its `source` in `metrics.ts` is not `api` and `needs` says what Backend has to p
 | Активные клиенты           | `client_instances` seen in the rolling 1, 7 and 30 days: installs and connections, not people                                                                 |
 | Change of a client tile    | the latest nightly total of `client_daily` against the one 7 (or 30) days earlier                                                                             |
 | Активные устройства        | `devices.last_login` in the rolling 7 or 30 days                                                                                                              |
-| Последний вход устройств   | `days[].activeDevices`: a device counts on the day of its latest login only                                                                                   |
+| Когда заходили             | `days[].activeDevices`: a device counts on the day of its latest login only                                                                                   |
+| Дней в неделю              | the last seven `active1d` added up, over the latest `active7d`                                                                                                |
 | Входы на сайт              | `webSessions7d`: web connections created in 7 days, not visits                                                                                                |
 | Дружбы                     | accepted friendships                                                                                                                                          |
 | Ссылки по состоянию        | the owner-side status of subject links                                                                                                                        |
@@ -264,7 +292,7 @@ its `source` in `metrics.ts` is not `api` and `needs` says what Backend has to p
 | Активные люди              | distinct people by their last activity (a client's request, a device registration, a connection use) in the rolling 1, 7 and 30 days; history: `people_daily` |
 | Удержание (N недель)       | `retained[n-1] / size`: the newcomers of a registration week with a last activity at least N weeks after their registration                                   |
 | Удержание по каждой неделе | `active[n] / size` over the weeks with a count: the newcomers who made a request in the N-th week after the registration week                                 |
-| Автозапись сработала       | `SATISFIED` among the finished outcomes (`SATISFIED`, `EXPIRED`, `GAVE_UP_NOTIFYING`, `CANCELLED`) of the auto entries of 30 days                             |
+| Автозапись сработала       | `SATISFIED` among the finished outcomes (`SATISFIED`, `EXPIRED`, `GAVE_UP_NOTIFYING`) of the auto entries of 30 days; cancelled ones are left out             |
 | Скорость автозаписи        | `satisfied_at - first_notified_at`; Ожидание в очереди: `satisfied_at - created_at`                                                                           |
 | Ошибки сервера             | `errors5xx / requests` over the last 7 counted days                                                                                                           |
 | Сбои My ITMO               | `myItmoFailures / myItmoCalls` of the technical credential                                                                                                    |
@@ -296,14 +324,32 @@ cabinet: quiet chrome in the theme's neutrals (hairline grid in `--color-border`
 small secondary labels, the cabinet's radii and popover surface for the readout) and colour only in
 the data.
 
-**Forms.** Lines for the three rolling windows of clients and for rates; columns for daily counts;
-stacked columns for what a day is made of (client kinds, versions) and for the outcome of each
-catalog run; a thin segmented bar over a list that carries every name, value and share for one whole
-split into parts; a meter next to a number in table cells; a stat tile for a headline number.
+**Forms.** Straight lines, no curves: a value between two days is not known.
+
+| What                                                         | Form                                                                                                      |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| counts of separate days                                      | columns, with the 7-day average and the period before as thin lines over them                             |
+| a level that exists every day (people, the queue)            | a line with a fading area                                                                                 |
+| a level that moves little against its size (accounts)        | a line whose axis follows the values (`Chart.fit`)                                                        |
+| rates, response times                                        | a line without an area                                                                                    |
+| two opposite flows (opened and resolved, asked and accepted) | columns up and down from one zero line (`Chart.mirror`); both are read as counts                          |
+| what a day is made of (client kinds, versions)               | stacked columns                                                                                           |
+| one whole split into states                                  | a segmented bar over a list with every name, value and share (`SegmentBar`)                               |
+| parts whose names are not a state (reasons, browsers)        | a ranked list with a bar per row in one colour (`RankList`), since a colour each would only be looked up  |
+| weekdays by hours                                            | a grid with a filled cell                                                                                 |
+| a headline number                                            | a stat tile; its sparkline is columns for counts of days and a line for a level, with a dot on the latest |
+
+Over a chart stands its headline (`Headline`): the figure of the period, what it is, and the change.
+A part that is zero has no row of its own; one line `Нет: ...` names them all, so an empty state is
+still told from a missing one.
+
+**Days.** Weekends stand on a faint band, since most series follow the week. Today is a dashed, pale
+column: its count is still growing, the readout says `день ещё идёт`, and no average or change counts
+it.
 
 **Colour.** Every colour of a mark is an Astryx data visualisation token as it is, the same in light
 and dark (`--st-c-*` in `stats.css`): a categorical accent per series (blue, orange, green, pink,
-teal, purple), `--color-data-neutral` for what is not a series of its own (a folded tail, an
+teal, purple), the text colour for a line counted on the page, `--color-data-neutral` for what is not a series of its own (a folded tail, an
 unconfirmed part), and steps of the blue ramp for an ordered scale: versions from the newest down in
 the version chart, the cells of the cohort table with the ramp's own dark or light step as their
 text. States (a successful, partial or failed run; a published or rejected link) take the accents
@@ -313,7 +359,8 @@ attribute and their geometry from SVG attributes: the feature sets no inline sty
 
 **Reading a chart.** The exact value of a point is in the readout, which opens under the pointer, a
 finger or the keyboard. A chart of two or more series has a legend, a single series is named by the
-panel title. The y axis writes its unit the way the figures do (`0,4 %`, `200 мс`, `30 с`). The x
+panel title. The averages are lines of the text colour, not of a series: they are counted on the page
+and are in the readout, not in the days table. The y axis writes its unit the way the figures do (`0,4 %`, `200 мс`, `30 с`). The x
 axis labels as many points as fit side by side in the measured width of the chart's own box (never
 the viewport), evenly spaced and always including the last one; the first and the last label are
 moved inwards as far as needed, so neither is cut; before the width is known a chart shows the
@@ -368,7 +415,7 @@ away at the end of the scroll.
 | `StatsPage.tsx`                                                    | the header, the tabs, the selected tab                                                       |
 | `OverviewTab.tsx` ... `SystemTab.tsx`                              | one tab each: its sources and its layout                                                     |
 | `api.ts`, `types.ts`                                               | the sources and the wire types from the OpenAPI snapshot                                     |
-| `period.tsx`                                                       | the period of the page: its choices, the query Backend gets, the control                     |
+| `period.tsx`, `day.ts`                                             | the period of the page: its choices, the queries Backend gets, the control; the Moscow day   |
 | `model.ts`                                                         | pure mapping from the answers to charts, segments, rows and health lines                     |
 | `periodModel.ts`                                                   | the same for the statistics of a period and the sheet rules; days folded into months         |
 | `metrics.ts`                                                       | the registry of every metric: name, tab, source, what it reads from Backend; `SHOW_EXAMPLES` |
@@ -394,9 +441,10 @@ of the real blocks run with the examples off (they mock `SHOW_EXAMPLES`):
   metric waits: a marked panel and tile only while it waits, the note, the list by name with the
   examples off.
 - `StatsPage.test.tsx`: the navigation item, tabs and the address, an unknown tab, the exact set of
-  requests of each tab, one period for every tab with `from` and never `to`, `Всё время` under
+  requests of each tab, one period for every tab with `from` alone, the period before with
+  `from` and `to`, nothing before `Всё время`, `Всё время` under
   Backend's limit, nothing waiting on any tab, no access for a moderator.
-- `OverviewTab.test.tsx`: the totals under the shared names, the one link to the queue, clients
+- `OverviewTab.test.tsx`: the totals under the shared names, the one link to the queue, people
   counted and compared, the 30-day charts with totals, empty days, the days table of new users, the
   attention list (calm, ordered by severity, failed and partial runs named apart, opening a tab, a
   failed source named), the state of each service, a retry; retention, auto sign-up, the server and
@@ -414,6 +462,8 @@ of the real blocks run with the examples off (they mock `SHOW_EXAMPLES`):
   (one failed source takes only its blocks), the sample note of a long queue, job states, pushes as
   sent, the sheet rules, the days before the server counters started.
 - `TabFrame.test.tsx`: the empty state of a tab whose every metric waits for Backend.
+- `model.test.ts`: the averages and the period before, the change without today, weekends and today,
+  days per week, the week grid. `charts.test.tsx`: the ranked list, empty parts, a folded table.
 - `TimeChart.test.tsx`: the description of a chart, stepping through the points with the keyboard,
   the readout going away, a series hidden and shown from the legend, the last series kept, the
   readout of a stacked column with its total, no legend for one series. Motion, the pointer and

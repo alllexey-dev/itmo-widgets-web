@@ -1,19 +1,19 @@
 // The panels several tabs share: a 30-day series of the dashboard, and the use of the features.
 
 import { pixel, proportional, type TableColumn } from '@astryxdesign/core/Table';
-import { Text } from '@astryxdesign/core/Text';
 
 import { counted } from '../../lib/format';
 import type { Resource } from '../../lib/data';
 import { TimeChart } from './charts';
-import { formatInt, formatPct } from './format';
+import { METRIC_LABEL } from '../../lib/metricLabels';
+import { formatDay, formatInt, formatPct } from './format';
 import { DAY_METRICS } from './labels';
 import { METRICS } from './metrics';
-import { dayChart, dayTotal } from './model';
-import { featureRows, type FeatureRow } from './periodModel';
-import { BarCell, NameCell, Nothing, Num, SourcePanel } from './parts';
+import { dayChart, dayTotal, withTrend } from './model';
+import { featureRows, peopleChart, type FeatureRow } from './periodModel';
+import { BarCell, Headline, NameCell, Nothing, Num, SourcePanel } from './parts';
 import { ChartData, DataTable } from './tables';
-import type { Dashboard, DayMetric, FeatureStats } from './types';
+import type { AudienceStats, Dashboard, DayMetric, FeatureStats } from './types';
 
 /** One daily series of the dashboard with its total; the days are Moscow days, oldest first. */
 export function DayPanel({
@@ -38,12 +38,40 @@ export function DayPanel({
         const chart = dayChart(days, metric);
         return (
           <>
-            <Text type="supporting" color="secondary" hasTabularNumbers>
-              {formatInt(total)} за {span}
-            </Text>
-            <TimeChart chart={chart} />
+            <Headline value={formatInt(total)} text={`за ${span}`} />
+            <TimeChart chart={withTrend(chart, metric)} />
             {hasTable ? <ChartData chart={chart} title={title} /> : null}
           </>
+        );
+      }}
+    </SourcePanel>
+  );
+}
+
+/** How many people came each day, against their average and the one of the period before. */
+export function PeoplePanel({
+  resource,
+  days,
+}: {
+  resource: Resource<AudienceStats>;
+  /** How many nights to show; the history has 90. */
+  days: number;
+}) {
+  return (
+    <SourcePanel
+      title={METRIC_LABEL.activePeople}
+      hint="Сколько человек заходило за день, по итогам каждой ночи. Выходные выделены фоном."
+      resource={resource}
+    >
+      {({ peopleHistory }) => {
+        const last = peopleHistory.at(-1);
+        return last ? (
+          <>
+            <Headline value={formatInt(last.active1d)} text={`за ${formatDay(last.day)}`} />
+            <TimeChart chart={peopleChart(peopleHistory, days)} />
+          </>
+        ) : (
+          <Nothing title="Истории пока нет" text="Итоги по дням появляются после первой ночи." />
         );
       }}
     </SourcePanel>

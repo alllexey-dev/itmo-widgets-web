@@ -1,7 +1,7 @@
 // Russian names of the Backend values the statistics page shows, with the colour each one keeps in
 // every chart. A colour follows the value, never its rank, so a filter does not repaint a series.
 import type { ClientKind } from '../../lib/clients';
-import { SPORT_OUTCOME_LABEL, SPORT_OUTCOME_TONE } from '../../lib/metricLabels';
+import { SPORT_OUTCOME_LABEL, SPORT_OUTCOME_TONE, type VersionState } from '../../lib/metricLabels';
 import type {
   AiSummaries,
   Capability,
@@ -20,7 +20,7 @@ import type {
 
 /**
  * The colour of a mark, by its job: an accent for a series, `neutral` for what is not a series of
- * its own, `success` / `warning` / `error` for a state, `seq4` to `seq2` for the steps of an
+ * its own, `ink` (the text colour) for an average drawn over a series, `success` / `warning` / `error` for a state, `seq4` to `seq2` for the steps of an
  * ordered scale. Each is an Astryx data token (stats.css).
  */
 export type SeriesColor =
@@ -31,6 +31,7 @@ export type SeriesColor =
   | 'pink'
   | 'teal'
   | 'neutral'
+  | 'ink'
   | 'success'
   | 'warning'
   | 'error'
@@ -253,8 +254,11 @@ export const QUEUE_OUTCOMES: readonly (Named & { key: string })[] = [
   { key: 'NOTIFIED', label: 'Уведомлены, ждут записи', color: 'blue' },
   { key: 'WAITING', label: 'Ещё ждут', color: 'warning' },
 ];
-/** The outcomes of an entry that is over: the share of success is taken among them. */
-export const FINISHED_OUTCOMES = ['SATISFIED', 'EXPIRED', 'GAVE_UP_NOTIFYING', 'CANCELLED'];
+/**
+ * The outcomes of an entry that waited to its end: the share of success is taken among them. One the
+ * user took back is not a failure of the search and is in neither part.
+ */
+export const FINISHED_OUTCOMES = ['SATISFIED', 'EXPIRED', 'GAVE_UP_NOTIFYING'];
 
 export const SUBSCRIPTION_OCCURRENCES: readonly (Named & { key: string })[] = [
   { key: 'QUEUED', label: 'Поставлены в автозапись', color: 'success' },
@@ -272,7 +276,16 @@ export const WEEKDAYS = [
   'Суббота',
   'Воскресенье',
 ];
-
+/** The two letters of a column head. */
+export const WEEKDAY_SHORT: Record<string, string> = {
+  Понедельник: 'Пн',
+  Вторник: 'Вт',
+  Среда: 'Ср',
+  Четверг: 'Чт',
+  Пятница: 'Пт',
+  Суббота: 'Сб',
+  Воскресенье: 'Вс',
+};
 export const DECISION_ACTIONS: Record<DecisionStats['action'], Named> = {
   APPROVE: { label: 'Одобрено', color: 'success' },
   REJECT: { label: 'Отклонено', color: 'error' },
@@ -324,6 +337,9 @@ export const ROUTE_GROUPS: Record<string, string> = {
   friends: 'Друзья',
   teachers: 'Отзывы о преподавателях',
   subjects: 'Ссылки по предметам',
+  links: 'Действия со ссылками',
+  reviews: 'Действия с отзывами',
+  sheets: 'Таблицы с баллами',
   moderation: 'Модерация',
   client: 'Клиенты и вход',
   pair: 'Сопряжение',
@@ -379,8 +395,24 @@ export const RUN_OUTCOMES: Record<
 > = {
   COMPLETED: { label: 'Готово', tone: 'success' },
   BUDGET_EXHAUSTED: { label: 'Лимит исчерпан', tone: 'warning' },
-  RATE_LIMITED: { label: 'Ограничение Google', tone: 'warning' },
+  RATE_LIMITED: { label: 'Лимит модели', tone: 'warning' },
   NO_KEY: { label: 'Нет ключа', tone: 'error' },
-  AUTH_FAILED: { label: 'Ключ не принят', tone: 'error' },
+  AUTH_FAILED: { label: 'Нет доступа к модели', tone: 'error' },
   FAILED: { label: 'Ошибка', tone: 'error' },
+};
+
+/** The states of an app version in the order of a breakdown, with the colour of each part. */
+export const VERSION_STATE_ORDER: readonly VersionState[] = [
+  'latest',
+  'beta',
+  'supported',
+  'old',
+  'unknown',
+];
+export const VERSION_STATE_COLORS: Record<VersionState, SeriesColor> = {
+  latest: 'success',
+  beta: 'purple',
+  supported: 'warning',
+  old: 'error',
+  unknown: 'neutral',
 };

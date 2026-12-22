@@ -70,6 +70,8 @@ interface Choice {
   from: string | null;
   untilPage?: number;
   then?: 'first' | 'last';
+  /** The case that opened by itself, as the first of this page: it stays while the page does. */
+  openedOn?: number;
 }
 
 interface QueueProps {
@@ -106,8 +108,15 @@ function Queue({ status, reason, page, requestedId, wide, onSelect, onPage }: Qu
       const landing = chosen.then === 'last' ? items.at(-1) : wide ? undefined : items[0];
       setChosen(landing ? { id: landing.id, from: requestedId } : null);
     }
-  } else if (chosen && chosen.from !== requestedId) {
+  } else if (
+    chosen &&
+    (chosen.from !== requestedId || (chosen.openedOn !== undefined && chosen.openedOn !== page))
+  ) {
     setChosen(null);
+  } else if (!chosen && !requestedId && wide && items[0] && cases.data?.page === page) {
+    // The queue refreshes by itself: another moderator's decision must not put a different case
+    // under the keys of this one.
+    setChosen({ id: items[0].id, from: null, openedOn: page });
   }
   const selectedId = chosen ? chosen.id : (requestedId ?? (wide ? (items[0]?.id ?? null) : null));
   const selectedIndex = items.findIndex((item) => item.id === selectedId);
@@ -186,7 +195,8 @@ function Queue({ status, reason, page, requestedId, wide, onSelect, onPage }: Qu
     if (revert.pendingId) return;
     const from = now.current.selectedId;
     void revert.run(request).then((updated) => {
-      if (updated && alive.current && now.current.selectedId === from) select(updated.id);
+      if (!updated || request.aside) return;
+      if (alive.current && now.current.selectedId === from) select(updated.id);
     });
   }
 

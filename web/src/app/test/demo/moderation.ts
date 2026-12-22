@@ -9,6 +9,7 @@ import type {
 import {
   decisionOf,
   linkTarget,
+  publishedLink,
   MODERATORS,
   minutesAgo,
   moderationBackend,
@@ -233,6 +234,38 @@ function publicGroupSheet(): ModerationCase {
   target.revision.visibility = 'ALL';
   target.revision.flowId = null;
   target.revision.flowOptions = flowsOf('ФИЗ ПИИКТ', 7301, '3.2', ['3.2.1', '3.2.2']);
+  // The subject already has links, one of them this very sheet.
+  target.published = [
+    publishedLink(
+      'demo-published-1',
+      'Записи лекций',
+      {
+        category: 'RECORDINGS',
+        url: 'https://disk.yandex.ru/d/dEmOlEcTuReS',
+        score: 14,
+      },
+      false,
+      'demo-published-1',
+    ),
+    publishedLink(
+      'demo-published-2',
+      'Баллы 3.2.2',
+      { url: 'https://docs.google.com/spreadsheets/d/1dEmOgRoUpShEeT/edit', score: 6 },
+      true,
+      'demo-published-2',
+    ),
+    publishedLink(
+      'demo-published-3',
+      'Очередь на защиту',
+      {
+        category: 'QUEUE',
+        url: 'https://docs.google.com/spreadsheets/d/1dEmOqUeUe2026',
+        score: 3,
+      },
+      false,
+      'demo-published-3',
+    ),
+  ];
   target.revision.match = [
     {
       flowId: null,
@@ -571,6 +604,30 @@ function generatedOpen(): ModerationCase[] {
 
 // --- Resolved cases: what the "Решённые" tab and the links from restrictions open.
 
+/** The approved cases of the links published next to `publicGroupSheet`: it hides them through these. */
+function publishedBeside(): ModerationCase[] {
+  const target = publicGroupSheet().target;
+  if (target?.targetType !== 'SUBJECT_RESOURCE') return [];
+  return (target.published ?? []).flatMap(({ link, caseId }, index) => {
+    if (!caseId) return [];
+    const seed = { id: caseId, title: link.title ?? '', url: link.url, ...author(index + 4) };
+    const about = linkTarget({ ...seed, subjectName: 'Физика' });
+    about.revision = { ...about.revision, status: 'APPROVED', category: link.category };
+    about.link = { ...about.link, status: 'PUBLISHED', category: link.category, score: link.score };
+    return [
+      moderationCase(
+        seed,
+        {
+          status: 'RESOLVED',
+          openedAt: minutesAgo(DAY * (index + 9) + 60),
+          decisions: [decision(`${caseId}-d`, 'APPROVE', DAY * (index + 9))],
+        },
+        about,
+      ),
+    ];
+  });
+}
+
 function resolved(): ModerationCase[] {
   const approved = Array.from({ length: 6 }, (_, index) => {
     const [title, url, subjectName, category] =
@@ -818,6 +875,7 @@ const cases: ModerationCase[] = [
   ...generatedOpen(),
   downvotedLink(),
   hiddenLink(),
+  ...publishedBeside(),
   ...resolved(),
   ...withdrawn(),
 ]

@@ -1,10 +1,11 @@
 import { Button } from '@astryxdesign/core/Button';
+import { Link } from '@astryxdesign/core/Link';
 import { HStack, VStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { Token } from '@astryxdesign/core/Token';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { BadgeCheck, Check, ExternalLink, EyeOff, UserRound } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { counted, formatDateTime, formatRelative } from '../../lib/format';
 import {
   CATEGORIES,
@@ -19,6 +20,7 @@ import {
 import { Section } from './Section';
 import type {
   LinkAudience,
+  PublishedSubjectLink,
   SubjectLinkRevision,
   SubjectLinkTarget,
   TeacherReviewTarget,
@@ -104,6 +106,107 @@ export function LinkPreview({ target, hasKeys }: { target: SubjectLinkTarget; ha
   );
 }
 
+/** How many published links show before `Показать все`. */
+const PUBLISHED_SHOWN = 5;
+
+/**
+ * What students of the subject already have, so a repeat is not published twice: the same address
+ * first, then the category under review, then the rest in Backend's order. Absent when Backend does
+ * not send the list. A repeat or a wrong link is hidden right here, through its own case (`caseId`),
+ * which the row also opens.
+ */
+export function PublishedLinks({
+  target,
+  onHide,
+  hidingId,
+}: {
+  target: SubjectLinkTarget;
+  onHide: (caseId: string) => void;
+  /** The case whose link is being hidden. */
+  hidingId: string | null;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const { published, revision } = target;
+  if (!published) return null;
+  const rank = ({ sameUrl, link }: PublishedSubjectLink) =>
+    sameUrl ? 0 : link.category === revision.category ? 1 : 2;
+  const rows = [...published].sort((a, b) => rank(a) - rank(b));
+  // Every repeat shows at once, however many there are.
+  const repeats = rows.filter(({ sameUrl }) => sameUrl).length;
+  const shown = isOpen ? rows : rows.slice(0, Math.max(PUBLISHED_SHOWN, repeats));
+
+  return (
+    <Section title="Уже опубликовано по предмету" count={rows.length || undefined}>
+      {rows.length === 0 ? (
+        <p className="mod-muted mod-empty">Других общих ссылок за это полугодие нет.</p>
+      ) : (
+        <ul className="mod-published">
+          {shown.map(({ link, sameUrl, caseId }) => {
+            const category = CATEGORIES[link.category];
+            const title = link.title?.trim() || category.label;
+            return (
+              <li key={link.id} data-repeat={sameUrl}>
+                <category.icon size={16} aria-hidden />
+                <div className="mod-published-text">
+                  <HStack gap={2} vAlign="center" wrap="wrap">
+                    <Link href={link.url} target="_blank" rel="noopener noreferrer">
+                      {title}
+                    </Link>
+                    {sameUrl ? <Token label="Тот же адрес" color="orange" size="sm" /> : null}
+                  </HStack>
+                  <span className="mod-muted">
+                    {[
+                      category.label,
+                      hostOf(link.url),
+                      visibilityLabel(link.visibility, link.audienceLabel ?? null),
+                      `рейтинг ${scoreText(link.score)}`,
+                      link.author?.name,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </div>
+                {caseId ? (
+                  <div className="mod-published-actions">
+                    <Button
+                      label="Заявка"
+                      aria-label={`Заявка ссылки «${title}»`}
+                      href={`/admin/moderation?case=${encodeURIComponent(caseId)}`}
+                      variant="ghost"
+                      size="sm"
+                    />
+                    <Button
+                      label="Скрыть"
+                      aria-label={`Скрыть ссылку «${title}»`}
+                      icon={<EyeOff size={16} />}
+                      variant="secondary"
+                      size="sm"
+                      tooltip="Ссылку перестанут видеть все, кроме автора; причину ему не напишут. Вернуть её можно из её заявки."
+                      isLoading={hidingId === caseId}
+                      isDisabled={hidingId !== null && hidingId !== caseId}
+                      onClick={() => onHide(caseId)}
+                    />
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {shown.length < rows.length ? (
+        <div className="mod-flows-actions">
+          <Button
+            label={`Показать все ${rows.length}`}
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsOpen(true)}
+          />
+        </div>
+      ) : null}
+    </Section>
+  );
+}
+
 /** Show the original choices in order. A match for an extra flow is evidence, not a new choice. */
 export function LinkFlows({
   options,
@@ -120,7 +223,7 @@ export function LinkFlows({
   const byId = new Map(match?.map((row) => [row.flowId, row]));
   const people = match?.find((row) => row.sheetPeople != null)?.sheetPeople;
   const rows = [
-    ...(byId.has(null) ? [{ flowId: null, label: 'Все потоки', extra: false }] : []),
+    ...(byId.has(null) ? [{ flowId: null, label: 'Все потоки предмета', extra: false }] : []),
     ...(options ?? []).map(({ flowId, label }) => ({ flowId, label, extra: false })),
     ...(match ?? [])
       .filter(({ flowId }) => flowId !== null && !options?.some((o) => o.flowId === flowId))

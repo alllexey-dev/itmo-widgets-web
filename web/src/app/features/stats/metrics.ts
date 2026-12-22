@@ -59,7 +59,7 @@ export const METRICS = {
     name: 'Доля ежедневных клиентов',
     tab: 'audience',
     source: 'api',
-    needs: 'GET /api/admin/system/clients: active1d / active30d',
+    needs: 'GET /api/admin/system/clients: history[] active1d over active7d',
   },
   client_kinds: {
     name: 'Откуда заходят',
