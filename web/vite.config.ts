@@ -1,8 +1,8 @@
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
+import { framePage } from './frame/src/vite';
 import { demoBackend } from './src/app/test/demo/plugin';
 
 /**
@@ -70,55 +70,6 @@ function productionHeaders(): Plugin {
   };
 }
 
-const LAYER_RULES_FILE = 'astryx-layer-slide-rules.css';
-
-/**
- * Astryx positions menus, tooltips and popovers with `@position-try` rules that it adds to the
- * document as an inline `<style>` on first use. The site's CSP (`style-src 'self'`) blocks an
- * inline sheet, and Astryx skips adding one when an element with its id is already there. So the
- * cabinet's document links the same rules as a file of the site, under that id.
- */
-function layerSlideRules(): Plugin {
-  let css = '';
-  let id = '';
-  return {
-    name: 'astryx-layer-slide-rules',
-    async buildStart() {
-      // Not among the package's exports: the module is read by its path.
-      const file = resolve(
-        import.meta.dirname,
-        'node_modules/@astryxdesign/core/dist/Layer/layerSlideRules.js',
-      );
-      const rules = (await import(pathToFileURL(file).href)) as {
-        slideRulesCss: () => string;
-        SLIDE_RULES_ID: string;
-      };
-      css = rules.slideRulesCss();
-      id = rules.SLIDE_RULES_ID;
-    },
-    configureServer(server) {
-      server.middlewares.use(`/${LAYER_RULES_FILE}`, (_request, response) => {
-        response.setHeader('Content-Type', 'text/css');
-        response.end(css);
-      });
-    },
-    generateBundle() {
-      this.emitFile({ type: 'asset', name: LAYER_RULES_FILE, source: css });
-    },
-    transformIndexHtml: {
-      order: 'post',
-      handler(_html, context) {
-        if (!context.filename.endsWith('/app/index.html')) return;
-        const built = Object.values(context.bundle ?? {}).find(
-          (file) => file.type === 'asset' && file.names.includes(LAYER_RULES_FILE),
-        );
-        const href = built ? `/${built.fileName}` : `/${LAYER_RULES_FILE}`;
-        return [{ tag: 'link', attrs: { rel: 'stylesheet', id, href }, injectTo: 'head' }];
-      },
-    },
-  };
-}
-
 export default defineConfig({
   appType: 'mpa',
   // Dev servers that run side by side (`dev`, `dev:demo`, `dev:demo:student`) each keep their own
@@ -127,7 +78,8 @@ export default defineConfig({
   plugins: [
     ...(demo ? [productionHeaders()] : []),
     productionAddresses(),
-    layerSlideRules(),
+    // Only the cabinet runs Astryx's scripts; the public pages are HTML and CSS.
+    framePage({ isPage: (file) => file.endsWith('/app/index.html') }),
     ...(demo ? [demoBackend()] : []),
     react(),
   ],

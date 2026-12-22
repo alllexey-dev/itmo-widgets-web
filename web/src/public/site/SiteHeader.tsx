@@ -3,7 +3,7 @@ import { HStack } from '@astryxdesign/core/Stack';
 import { TopNav, TopNavHeading, TopNavItem } from '@astryxdesign/core/TopNav';
 
 import { frameCopy, type Lang } from './i18n';
-import { LANDING } from './links';
+import { IDEAS, LANDING, MAP, WEB_APP } from './links';
 
 /**
  * `landing` links to the sections of the page it is on, `page` to the same sections of the
@@ -76,11 +76,8 @@ export function SiteHeader({ variant, lang = 'ru' }: { variant: SiteHeaderVarian
                 label={copy.privacy}
                 href={`${landing}#privacy`}
               />
-              <TopNavItem
-                className="site-nav-anchor"
-                label={copy.download}
-                href={`${landing}#download`}
-              />
+              <TopNavItem className="site-nav-anchor" label={copy.map} href={MAP} />
+              <TopNavItem className="site-nav-anchor" label={copy.ideas} href={IDEAS} />
             </>
           ) : undefined
         }
@@ -88,6 +85,7 @@ export function SiteHeader({ variant, lang = 'ru' }: { variant: SiteHeaderVarian
           hasNav ? (
             <HStack gap={3} vAlign="center">
               {variant === 'landing' ? <LangSwitch lang={lang} /> : null}
+              <Button label={copy.login} variant="ghost" href={WEB_APP} />
               <Button
                 className="site-nav-download"
                 label={copy.download}

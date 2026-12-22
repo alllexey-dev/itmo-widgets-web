@@ -9,7 +9,7 @@ export default defineConfig({
     // The cabinet's own origin, so same-origin requests and `location.origin` look like the site.
     environmentOptions: { jsdom: { url: 'http://localhost/app/' } },
     setupFiles: ['./src/app/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['{src,frame/src}/**/*.test.{ts,tsx}'],
     restoreMocks: true,
     // A test that walks a page through several requests and toasts is slow under a parallel run.
     testTimeout: 20_000,

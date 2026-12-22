@@ -51,6 +51,16 @@ const session: RequestHandler[] = [
   // Signing out succeeds, and the next page load is signed in again: the demo has no signed-out state.
   http.delete('*/api/client/self', () => ok(null)),
   http.post('*/api/client/sso', () => ok(null)),
+  // The menu of the site; the services themselves are other repositories.
+  http.get('*/api/nav', () =>
+    ok({
+      user: { isu: user.isu, name: user.name },
+      services: [
+        { id: 'ideas', name: 'Идеи', path: '/ideas/', icon: 'data:image/svg+xml,' },
+        { id: 'map', name: 'Карта', path: '/map/', icon: 'data:image/svg+xml,' },
+      ],
+    }),
+  ),
 ];
 
 const shellDefaults: RequestHandler[] = [

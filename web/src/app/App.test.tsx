@@ -40,9 +40,9 @@ function navLabels() {
     .filter((label) => label !== 'ITMO.Widgets');
 }
 
-/** The account item at the bottom of the navigation; it opens the account menu. */
+/** The account button of the site's header; it opens the account menu. */
 function account() {
-  return nav().getByRole('button', { name: /Анна Смирнова/ });
+  return screen.getByRole('button', { name: 'Аккаунт: Анна Смирнова' });
 }
 
 async function signOut() {
@@ -91,7 +91,7 @@ describe('Shell', () => {
     expect(navLabels()).toEqual(labels);
   });
 
-  it('shows the signed-in user on the home page and in the account item', async () => {
+  it('shows the signed-in user on the home page and in the account menu', async () => {
     mockSession(userOf(['MODERATOR']));
     mockStudentPages();
 
@@ -99,7 +99,8 @@ describe('Shell', () => {
 
     expect(await screen.findByRole('heading', { name: /, Анна$/ })).toBeInTheDocument();
     expect(screen.getByText('P3212 · 2 курс · ФПИиКТ')).toBeInTheDocument();
-    expect(within(account()).getByText('Модератор')).toBeInTheDocument();
+    await userEvent.click(account());
+    expect(await screen.findByText('Анна Смирнова · Модератор')).toBeInTheDocument();
   });
 
   it.each<[string, string, () => RequestHandler[]]>([

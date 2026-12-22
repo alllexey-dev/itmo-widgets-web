@@ -10,6 +10,7 @@ import {
 } from 'react';
 import type { ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { forgetNav, refreshNav } from '../../../frame/src/nav';
 import { api, ApiError, onReauthRequired, onSessionLost, SESSION_PATH } from '../api/client';
 import type { components } from '../api/schema';
 import { dropPageCache, SESSION_KEY } from './data';
@@ -161,6 +162,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setLost(false);
     setReauth(false);
     client.setQueryData(SESSION_KEY, null);
+    // The menu of the site names the visitor.
+    forgetNav();
     // Cached pages belong to the old user.
     dropPageCache(client);
   }, [client]);
@@ -221,6 +224,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setReauth(false);
     // Another phone may have approved: cached pages belong to the old user.
     dropPageCache(client);
+    void refreshNav();
     await client.resetQueries({ queryKey: SESSION_KEY });
   }, [client]);
 

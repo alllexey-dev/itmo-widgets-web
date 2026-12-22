@@ -22,7 +22,7 @@ const LAYER = /^src\/app\/(lib|api)\//;
  * The layers of the cabinet (`docs/architecture.md`, Features layout), checked on resolved paths, so
  * a detour such as `../../api/../features/x` does not get past it:
  * - a feature imports only itself, `src/app/lib`, `src/app/api` and `src/shared`;
- * - `src/app/lib` and `src/app/api` import only each other and `src/shared`.
+ * - `src/app/lib` and `src/app/api` import only each other, `src/shared` and the site's `frame`.
  * Features meet in `src/app/App.tsx` and `src/app/routes.ts`. Tests are exempt.
  */
 const boundaries = {
@@ -33,7 +33,7 @@ const boundaries = {
       feature:
         'A feature imports only itself, src/app/lib, src/app/api and src/shared ({{target}}).',
       layer:
-        'lib and api import only each other and src/shared; compose features in App.tsx and routes.ts ({{target}}).',
+        'lib and api import only each other, src/shared and frame; compose features in App.tsx and routes.ts ({{target}}).',
     },
   },
   create(context) {
@@ -55,7 +55,8 @@ const boundaries = {
         target !== null &&
         (target === `src/app/features/${feature}` ||
           target.startsWith(`src/app/features/${feature}/`));
-      if (shared || core || own) return;
+      const frame = !feature && target !== null && target.startsWith('frame/src/');
+      if (shared || core || own || frame) return;
       context.report({
         node,
         messageId: feature ? 'feature' : 'layer',
@@ -75,6 +76,8 @@ const boundaries = {
 export default defineConfig(
   globalIgnores([
     'dist',
+    'frame/dist',
+    'frame/build.mjs',
     'coverage',
     'node_modules',
     'public',

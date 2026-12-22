@@ -2,6 +2,7 @@ import './browser-shims';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, expect } from 'vitest';
+import { resetNavForTests } from '../../../frame/src/nav';
 import { settled } from '../lib/lazy';
 import { server } from './server';
 
@@ -26,6 +27,7 @@ afterEach(() => {
   history.replaceState(null, '', '/app/');
   localStorage.clear();
   sessionStorage.clear();
+  resetNavForTests();
 });
 afterAll(async () => {
   // A section prefetched or opened late in the file must finish importing before the environment goes.

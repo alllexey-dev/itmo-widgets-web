@@ -1,0 +1,67 @@
+.frame-logo {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-inner);
+}
+.frame-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding: var(--spacing-6);
+}
+/* The sections of a service that has no side navigation. */
+.frame-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+  margin-block-end: var(--spacing-6);
+}
+@media (max-width: 640px) {
+  .frame-page {
+    padding: var(--spacing-4);
+  }
+}
+/* A heavier selected label is wider and pushes its neighbours: the background alone marks it. */
+.astryx-top-nav .astryx-top-nav-item {
+  font-weight: 500;
+}
+/* A spinner is for a wait one can notice: a quick answer comes without it. */
+.astryx-center:has(> .astryx-spinner) {
+  animation: frame-late 0.2s 0.3s both;
+}
+@keyframes frame-late {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Moving between the services: the header stands still, the rest changes under it. */
+@view-transition {
+  navigation: auto;
+}
+.astryx-top-nav {
+  view-transition-name: site-header;
+}
+::view-transition-group(site-header) {
+  z-index: 1;
+  animation: none;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.1s;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

@@ -34,39 +34,46 @@ sheet; read it first.
 ## Theme
 
 One theme for the whole site, `widgetsTheme` (`src/themes/widgets`), applied by `AppTheme`
-(`src/shared/AppTheme.tsx`). It looks like Astryx Neutral:
+(`frame/src/AppTheme.tsx`). It looks like Astryx Neutral:
 
 - **The accent is monochrome**: near-black in light, near-white in dark; primary buttons follow it.
   Do not rely on `--color-accent` being a hue. For status and emphasis use the semantic tokens and
   variants (success, warning, error, info) through components: `StatusDot`, `Token`, `Badge`,
   `Banner`, `ProgressBar`.
 - Corners and headings are Neutral's defaults; the font is the system stack (no font files).
-- The cabinet lets the user choose the mode: `Оформление` in the account menu (`Как в системе`,
+- The services, the cabinet among them, let the user choose the mode: `Оформление` in the account menu (`Как в системе`,
   `Светлое`, `Тёмное`), kept in `localStorage` under `iw-theme` (absent means the system) and applied
-  through `AppTheme`'s `mode` by `ThemeModeProvider` (`src/app/lib/themeMode.tsx`). Public pages
+  through `AppTheme`'s `mode` by `ThemeModeProvider` (`frame/src/themeMode.tsx`). Public pages
   always follow the system.
 - Palettes and custom colours go through the theme, never through `:root` overrides.
 
 ## The shell
 
-`CabinetShell` (`src/app/lib/CabinetShell.tsx`) is Astryx `AppShell` with a collapsible `SideNav`:
+`CabinetShell` (`src/app/lib/CabinetShell.tsx`) is Astryx `AppShell` with the header of the site over
+a collapsible `SideNav`:
 
-- the heading `ITMO.Widgets` with the app icon links to Главная;
+- the header (`Header` of `frame/`, the same in every web service) has the app icon and
+  `ITMO.Widgets`, which link to the landing, the menu of the services from `GET /api/nav` with
+  Кабинет first, and the account button. Its menu is headed by the name and the role and has Профиль и
+  приватность, Устройства, the Оформление radio group and Выйти;
 - groups by role (`src/app/lib/nav.ts`): Моё (header hidden) with Главная, Друзья, Спорт; Модерация
   (moderator) with Очередь, Ограничения; Управление (administrator) with Статистика, Пользователи,
   Граф друзей, Отзывы, Сервисы, Система, Журнал;
 - a `Badge` with a count on Друзья (incoming requests) and Очередь (open cases), nothing when zero;
-- the account item at the bottom (avatar from `pictureUrl`, name, role badge) opens a `DropdownMenu`:
-  Профиль и приватность, Устройства, the Оформление radio group, Выйти;
-- on a phone `AppShell` replaces the side navigation with its own top bar and drawer; nothing in the
-  app handles that.
+- on a phone `AppShell` puts the services and the sections into its drawer; nothing in the app
+  handles that.
 
 The main area is the page column (`.cabinet-page` in `cabinet.css`): centered, at most 1240 px, with
 `--spacing-6` padding (`--spacing-4` inline on a phone). Pages do not add their own outer padding or
 width.
 
-While the session is loading there is no shell, only a centered `Spinner`; a visitor goes to the
-login page, which has its own full-page layout (`features/auth/login.css`).
+While the session loads, a tab that was signed in keeps the header and shows a `Spinner` under it, so
+a move from another service does not blink; any other tab shows only the `Spinner`. A visitor goes to
+the login page, which has its own full-page layout (`features/auth/login.css`).
+
+A selected service is marked by its background alone: a heavier label would be wider and push its
+neighbours. Moving between services is a cross-document view transition of 0.1 s with the header
+standing still, and none with reduced motion (`frame/src/frame.css`).
 
 ## Page patterns
 

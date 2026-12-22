@@ -1,0 +1,6 @@
+/* Order matters: reset, component styles, the theme's tokens, then the frame. */
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+@import '../../src/themes/widgets/widgets.css';
+@import './base.css';
+@import './frame.css';

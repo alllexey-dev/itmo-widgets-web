@@ -4,7 +4,7 @@ import { Text } from '@astryxdesign/core/Text';
 
 import { BrandIcon } from '../../shared/BrandIcon';
 import { frameCopy, type Lang } from './i18n';
-import { DELETE_ACCOUNT, GITHUB, ISSUES, PRIVACY, TELEGRAM } from './links';
+import { DELETE_ACCOUNT, GITHUB, IDEAS, ISSUES, MAP, PRIVACY, TELEGRAM } from './links';
 
 /** The footer of every public page: the policy, account deletion, contacts and the unofficial note. */
 export function SiteFooter({ lang = 'ru' }: { lang?: Lang }) {
@@ -13,6 +13,12 @@ export function SiteFooter({ lang = 'ru' }: { lang?: Lang }) {
     <footer className="site-footer">
       <div className="site-wrap site-footer-inner">
         <HStack as="nav" aria-label={copy.footerLabel} gap={5} wrap="wrap" vAlign="center">
+          <Link href={MAP} isStandalone color="secondary">
+            {copy.map}
+          </Link>
+          <Link href={IDEAS} isStandalone color="secondary">
+            {copy.ideas}
+          </Link>
           <Link href={PRIVACY} isStandalone color="secondary">
             {copy.privacyPolicy}
           </Link>

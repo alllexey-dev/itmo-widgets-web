@@ -124,3 +124,14 @@
     display: none;
   }
 }
+
+/* The sign-in link shares the phone row with the languages. */
+@media (max-width: 480px) {
+  .site-header .site-lang-option {
+    padding-inline: var(--spacing-2);
+  }
+
+  .site-header div:has(> .site-nav-anchor) {
+    display: none;
+  }
+}

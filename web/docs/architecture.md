@@ -28,7 +28,8 @@ invented data, without a Backend: see [Demo](#demo).
 ## Entry and providers
 
 `src/app/main.tsx` loads the shared styles (`src/shared/styles.ts`), rewrites `/app` to `/app/` and
-renders `App` (`src/app/App.tsx`). `App` is two layers:
+renders `App` (`src/app/App.tsx`) at once with `start` of `frame/`, which holds the first paint until
+the header is drawn. `App` is two layers:
 
 - `Providers`: `ThemeModeProvider` (the theme in the user's mode), Astryx
   `InternationalizationProvider` with the `ru-RU` catalog (Astryx's own strings are Russian),
@@ -36,8 +37,11 @@ renders `App` (`src/app/App.tsx`). `App` is two layers:
   `LinkProvider` with `RouterLink`, and `ToastViewport`.
 - `SessionProvider` and `Cabinet`, which renders the route table.
 
-Every piece of state lives in this tree (there are no module-level singletons), so a second tree,
-such as the next test, starts clean.
+Every piece of state lives in this tree, so a second tree, such as the next test, starts clean. The one
+exception is the menu of the site (`frame/src/nav.ts`), which the test setup resets.
+
+`frame/` is the part shared with the other web services: the theme, the header, the account menu and the
+page transition, also built as a package for their repositories ([`frame/README.md`](../frame/README.md)).
 
 ## Routing
 
@@ -355,7 +359,8 @@ is optional until that release is on both hosts.
 
 ```text
 src/
-  shared/     the theme (AppTheme), global styles, BrandIcon: shared with the public pages
+  shared/     the theme (AppTheme), global styles, BrandIcon: shared with the public pages; the theme and
+              the styles come from `frame/`
   app/
     main.tsx, App.tsx, routes.ts   entry, providers, the route table
     api/        client.ts, errors.ts, clientHeader.ts, openapi.json, openapi.source, schema.ts
@@ -409,7 +414,7 @@ icons), its own `.css` files and its tests (`*.test.tsx` next to the code).
 The ESLint rule `cabinet/boundaries` (`eslint.config.js`) checks imports on resolved paths:
 
 - a feature imports only itself, `src/app/lib`, `src/app/api` and `src/shared`;
-- `src/app/lib` and `src/app/api` import only each other and `src/shared`.
+- `src/app/lib` and `src/app/api` import only each other, `src/shared` and `frame/`.
 
 Features meet only in `src/app/App.tsx` and `src/app/routes.ts`. Tests are exempt;
 `src/app/test/featureBoundaries.test.ts` checks the rule itself. Pieces several features need live in

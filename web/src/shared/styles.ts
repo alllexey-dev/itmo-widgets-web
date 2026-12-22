@@ -1,6 +1,3 @@
-// Order matters: reset, component styles, then the theme's tokens.
+// The whole site shares one stylesheet: Astryx, the theme and the frame of the services.
 // The theme uses the system font stack, so no font files are loaded.
-import '@astryxdesign/core/reset.css';
-import '@astryxdesign/core/astryx.css';
-import '../themes/widgets/widgets.css';
-import './global.css';
+import '../../frame/src/styles.css';

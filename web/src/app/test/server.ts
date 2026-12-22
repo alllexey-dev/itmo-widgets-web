@@ -9,9 +9,10 @@ type Schemas = components['schemas'];
 
 /**
  * What every signed-in page asks for, so that a test of another section does not have to mock it: the
- * site's cookie and the two counts of the shell's navigation, answered as "nothing waits".
+ * site's menu, its cookie and the two counts of the shell's navigation, answered as "nothing waits".
  */
 const shellDefaults = [
+  http.get('*/api/nav', () => ok({ user: null, services: [] })),
   http.post('*/api/client/sso', () => ok(null)),
   http.get('*/api/friends/requests/incoming', () => ok([])),
   http.get('*/api/admin/moderation/cases', ({ request }) => {

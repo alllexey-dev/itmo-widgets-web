@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "format": "prettier --write .",
+    "build:frame": "node frame/build.mjs",
     "gen:api": "openapi-typescript src/app/api/openapi.json -o src/app/api/schema.ts",
     "astryx": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs"
   },

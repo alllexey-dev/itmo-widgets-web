@@ -4,6 +4,10 @@ Dates are production deploys; before 2026-10-02 they are commit dates.
 
 ## Unreleased
 
+- The cabinet has the header of the site: the app icon, the menu of the web services from `GET /api/nav` and the account menu, which moved there from the bottom of the side navigation. The menu of the last answer is kept in the tab until a sign-out, so the header is there at once. Moving between services is a short transition with the header standing still. An older Backend without the route leaves only `Кабинет` in the menu (alllexey-dev/ITMO.Widgets#890).
+- The landing links to the map and the ideas board and has `Войти` in the header.
+- `web/frame` is the theme, the header and the transition as a package for the other web services.
+- The privacy policy says that the menu of the site, with the name and the ISU number, is kept in the browser tab until a sign-out.
 - Модерация: the row of `Все потоки` in a sheet comparison says `Известных студентов других потоков`: Backend no longer counts the author's own flows there, so a sheet of one large flow does not look like one of the whole subject.
 - Сервисы (`/app/admin/services`, administrators): the web services of the site, who has a role in each, granting by ISU number and revoking; a form to add or change a service, with its secret shown once. Журнал names these changes. A signed-in browser asks once per tab for the `iw_sso` cookie that names the visitor to the services. Needs Backend with web services; with an older one the section says it could not load and nothing else changes (alllexey-dev/ITMO.Widgets#889).
 - The privacy policy describes the `iw_sso` cookie of the site's services: what it is for, that a service gets the ISU number and the role but not the cookie, and that roles are stored by ISU number and deleted with the account. Goes out before the Backend with web services reaches production.

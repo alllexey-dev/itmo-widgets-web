@@ -1,0 +1,31 @@
+{
+  "name": "@itmo-widgets/frame",
+  "version": "0.1.1",
+  "private": true,
+  "description": "Theme, header and page transition shared by the web services of ITMO.Widgets",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/frame/src/index.d.ts",
+      "default": "./dist/frame/src/index.js"
+    },
+    "./vite": {
+      "types": "./dist/frame/src/vite.d.ts",
+      "default": "./dist/frame/src/vite.js"
+    },
+    "./styles.css": "./dist/frame/src/styles.css"
+  },
+  "peerDependencies": {
+    "@astryxdesign/core": "0.7.16",
+    "@astryxdesign/theme-neutral": "0.7.16",
+    "lucide-react": "^1.73.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  }
+}

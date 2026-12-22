@@ -1,8 +1,8 @@
 import '../shared/styles';
 
 import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
 
+import { start } from '../../frame/src/start';
 import { App } from './App';
 import { BASE } from './lib/router';
 
@@ -12,7 +12,7 @@ if (window.location.pathname === BASE) {
   window.history.replaceState(window.history.state, '', `${BASE}/${search}${hash}`);
 }
 
-createRoot(document.getElementById('root') as HTMLElement).render(
+start(
   <StrictMode>
     <App />
   </StrictMode>,
