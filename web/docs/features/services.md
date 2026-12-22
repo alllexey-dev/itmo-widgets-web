@@ -2,6 +2,7 @@
 
 The web services of the site and who may open them (`src/app/features/services/`). Backend keeps the
 registry and one role per person and service; the reverse proxy asks it on every request
+to a closed service, and only on the listed paths (`/<id>/api/*`) of an open one
 (`docs/contracts/services.md` in `itmo-widgets-backend`, ITMO.Widgets ADR 0052). What a role allows
 inside a service is that service's business: the cabinet only grants and takes it away.
 
@@ -59,8 +60,8 @@ connected earlier `SessionProvider` sends `POST /api/client/sso` once per tab (`
 
 ## Types
 
-`types.ts` is written by hand: the OpenAPI snapshot follows Backend `master`. When the routes are there,
-refresh the snapshot and make the types aliases of the schema.
+`types.ts` is still written by hand although the OpenAPI snapshot has these routes now: make the types
+aliases of the schema.
 
 ## Tests
 

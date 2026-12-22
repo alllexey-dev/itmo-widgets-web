@@ -134,7 +134,7 @@ export default function ProfilePage() {
                 {role ? (
                   <Text color="secondary">
                     {sentence(
-                      `Для действий модератора и администратора вход нужно подтверждать на телефоне раз в 7 дней, последний раз — ${formatDate(connection.approvedAt)}`,
+                      `Для действий модератора и администратора вход нужно подтверждать на телефоне раз в 30 дней, последний раз — ${formatDate(connection.approvedAt)}`,
                     )}
                   </Text>
                 ) : null}

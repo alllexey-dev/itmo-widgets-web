@@ -138,7 +138,7 @@ rest of `lib/format.ts`; times are Moscow time). Paging is `Pagination` from `sr
 (zero-based `page`, `size`, `total`; it hides itself when everything fits) under the table, with the
 page number in the query string.
 
-A table does not scroll sideways on a phone. Below the width where its columns stop fitting beside
+A table does not scroll sideways on a phone, except on Статистика (`features/stats.md`, Tables). Below the width where its columns stop fitting beside
 the navigation (`useMediaQuery` from `@astryxdesign/core/hooks` with a `(max-width: ...)` query of
 the page), the same records are an Astryx `List` with the same accessible name: one `ListItem` per
 record, the main field as its `label`, the rest stacked in `description`, the row's actions under

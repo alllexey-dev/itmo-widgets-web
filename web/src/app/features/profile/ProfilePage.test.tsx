@@ -328,7 +328,7 @@ describe('ProfilePage', () => {
     expect(within(card).getByText(/после 30 дней без действий/)).toBeInTheDocument();
     // The short month brings the period of the sentence.
     expect(
-      within(card).queryByText(/раз в 7 дней, последний раз — 4 окт\.( 2026 г\.)?$/) !== null,
+      within(card).queryByText(/раз в 30 дней, последний раз — 4 окт\.( 2026 г\.)?$/) !== null,
     ).toBe(staff);
   });
 

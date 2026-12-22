@@ -87,8 +87,8 @@ all, and the count of matching entries (`23 записи`, the answer's `total`)
 | Filter                          | Address and request | Choice                                                                                                                                          |
 | ------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Кто`                           | `actorIsu`          | the administrators, by name (`GET /api/admin/users?role=ADMIN&size=100`)                                                                        |
-| `Действие`                      | `action`            | the actions of the table above, grouped as Пользователи, Система, Отзывы                                                                        |
-| `Объект`                        | `targetType`        | `Пользователи`, `Преподаватели`, `Ключи`, `Правила модерации`, `Автозапись на спорт`, `Версия приложения`, `Синхронизация отзывов`, `ИИ-сводки` |
+| `Действие`                      | `action`            | the actions of the table above, grouped as Пользователи, Система, Сервисы, Отзывы                                                                     |
+| `Объект`                        | `targetType`        | `Пользователи`, `Преподаватели`, `Ключи`, `Сервисы`, `Правила модерации`, `Автозапись на спорт`, `Версия приложения`, `Синхронизация отзывов`, `ИИ-сводки` |
 | `С какого дня`, `По какой день` | `from`, `to`        | Moscow days, both included; either alone; no later than today, and `с` never after `по`                                                         |
 
 - Only administrators make the changes the log records, so `Кто` offers them. An ISU in the

@@ -124,8 +124,8 @@ devices below the new minimum once the devices are loaded.
   `Лимит сохранён`. Zero stops new entries for everybody, so it asks first
   (`Выключить новые автозаписи?`).
 
-`SportSettings` in `types.ts` is written by hand until a Backend `master` with the route is synced
-into the OpenAPI snapshot; then it becomes an alias of `AdminSportSettings`.
+`SportSettings` in `types.ts` is still written by hand although the OpenAPI snapshot has
+`AdminSportSettings`: make it an alias.
 
 ## Модерация
 

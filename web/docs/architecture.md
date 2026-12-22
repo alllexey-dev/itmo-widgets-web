@@ -344,9 +344,9 @@ generated from it by `npm run gen:api` (`openapi-typescript` 7.13.0, with its Ty
 overridden to the app's pin in `package.json`). Never hand-edit the snapshot or `schema.ts`:
 refresh the snapshot from a commit on Backend `master` and regenerate. `npm run gen:api -- --check`
 rejects stale or hand-edited generated types, and `src/app/test/api-types.test.ts` checks the
-snapshot against its recorded digest. The repository script `scripts/sync-openapi.sh` produces the
-two snapshot files; it still writes them to `web/src/api/`, so until it is repointed they have to be
-moved into `src/app/api/`.
+snapshot against its recorded digest. The repository script
+`scripts/sync-openapi.sh <full Backend commit SHA>` writes the two snapshot files into
+`src/app/api/`; then run `npm run gen:api`.
 
 Feature `types.ts` files alias `components['schemas']`; generic pages and envelopes replace only
 their payload types. A feature narrows a schema only where the UI needs it: closed label unions where
@@ -479,7 +479,7 @@ Vitest runs in jsdom (`vitest.config.ts`, origin `http://localhost/app/`) with
 
 - `server` from `src/app/test/server.ts` is an MSW node server started with `onUnhandledRequest:
 'error'`, so every request a test makes must be mocked. Its only initial handlers are
-  `POST /api/client/sso` and the two counts of the shell's navigation (`/api/friends/requests/incoming` answers `[]`,
+  `GET /api/nav`, `POST /api/client/sso` and the two counts of the shell's navigation (`/api/friends/requests/incoming` answers `[]`,
   `/api/admin/moderation/cases` an empty page), so a test of another section does not have to mock
   them; `server.use(...)` in a test overrides them. `fetch` is never stubbed.
 - After each test the tree is unmounted (and with it the session, the response cache, toasts and
@@ -575,7 +575,7 @@ their files change; a path without a handler answers 404 `not_found`.
 
 - The visitor has every role; `DEMO_ROLES=MODERATOR` or `DEMO_ROLES=` (a student) narrows it.
 - One file per area (`student.ts`, `account.ts`, `admin.ts`, `moderation.ts`, `system.ts`,
-  `stats.ts`), built on the factories and stand-ins of the test helpers. An area owns its paths; the
+  `stats.ts`, `services.ts`), built on the factories and stand-ins of the test helpers. An area owns its paths; the
   first handler that matches wins, in the order of `index.ts`.
 - `people.ts` is the one invented population: the visitor and the staff, the authors of moderation
   cases and restrictions, the people of Друзья. Every area takes its people from it, so an ISU is the
@@ -583,7 +583,7 @@ their files change; a path without a handler answers 404 `not_found`.
   `POPULATION` users, and the dashboard counts that list.
 - Restrictions live in the moderation demo only; a user's card shows the ones kept there for that
   person, so a revoke on either page shows on both.
-- `stats.ts` answers only the dashboard and takes the totals other areas also show from their
+- `stats.ts` answers the dashboard, `/api/admin/stats/*` and `/api/admin/system/sheet-rules`, and takes the totals other areas also show from their
   answers.
 
 ## Bundle

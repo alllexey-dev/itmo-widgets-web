@@ -1,7 +1,8 @@
 # Развертывание
 
 Домены обслуживает общий Caddy (`stacks/edge/Caddyfile` в `srvscripts`):
-`/api/*` уходит в бэкенд (`itmowidgets:8080` и `itmowidgets-dev:8080`), все
+`/api/*` уходит в бэкенд (`itmowidgets:8080` и `itmowidgets-dev:8080`), пути
+веб-сервисов (на prod - `/map/*`, на dev пока ни одного) - в их контейнеры, все
 остальное - в контейнер сайта (`itmowidgets-web:80` и `itmowidgets-web-dev:80`)
 в сети `web`. Сжатие ответов делает Caddy.
 
