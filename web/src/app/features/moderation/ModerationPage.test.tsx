@@ -2125,7 +2125,7 @@ describe('ModerationPage', () => {
       const rows = within(section).getAllByRole('listitem');
       expect(rows[0]).toHaveTextContent('Все потоки');
       expect(rows[0]).toHaveTextContent('Частично');
-      expect(rows[0]).toHaveTextContent('Известных студентов предмета: 105');
+      expect(rows[0]).toHaveTextContent('Известных студентов других потоков: 105');
       expect(rows[1]).toHaveTextContent('Не похоже');
       expect(rows[1]).toHaveTextContent('Совпадений: 0');
       expect(rows[2]).not.toHaveTextContent('Совпадений');

@@ -69,8 +69,8 @@ queue. `ModerationPage` shows the queue and the open case.
     (see [Decisions](#decisions)). Only this list can supply choices for a flow change.
   - A saved `revision.match` adds Backend's comparison to those rows, by `flowId`, not by position.
     The sheet's headcount appears once above the list. The row for everyone (`flowId: null`)
-    comes first: it is an estimate over the students of the subject Backend knows
-    (`Известных студентов предмета: N`), whatever their flow. Each row gives the level, the matches and the
+    comes first: it is an estimate over the students Backend knows outside the author's own
+    flows (`Известных студентов других потоков: N`). Each row gives the level, the matches and the
     audience size when known. Missing counts are not zeroes. An unknown verdict explains why, without showing raw codes;
     a tie notes identical rosters. Extra flows are read-only, named by number. If there are no
     `flowOptions`, the section becomes `Сверка с таблицей` with no action. Without either field the
