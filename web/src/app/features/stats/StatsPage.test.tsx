@@ -34,6 +34,9 @@ const VERIFICATION = '/api/admin/reviews/verification';
 const STATS = '/api/admin/stats';
 /** The first day of a period of [days] days that ends today. */
 const from = (days: number) => daysBefore(moscowToday(), days - 1);
+/** The query of the period right before the last [days] days. */
+const before = (days: number) =>
+  `from=${daysBefore(moscowToday(), 2 * days - 1)}&to=${daysBefore(moscowToday(), days)}`;
 
 describe('StatsPage', () => {
   it('opens on the overview and is the selected section of the navigation', async () => {
@@ -120,11 +123,12 @@ describe('StatsPage', () => {
         '/api/admin/system/client-versions',
         CLIENTS,
         `${STATS}/audience`,
+        `${STATS}/audience?${before(30)}`,
         `${STATS}/audience?from=${from(COHORT_DAYS)}`,
       ],
     ],
     ['features', 'Дружбы', [DASHBOARD, CLIENTS, `${STATS}/features`]],
-    ['sport', 'Автозапись', [SPORT, `${STATS}/sport`]],
+    ['sport', 'Автозапись', [SPORT, `${STATS}/sport`, `${STATS}/sport?${before(30)}`]],
     [
       'reviews',
       'Действующие ограничения',
@@ -136,6 +140,7 @@ describe('StatsPage', () => {
         SYNC,
         VERIFICATION,
         `${STATS}/moderation`,
+        `${STATS}/moderation?${before(30)}`,
       ],
     ],
     [
@@ -148,6 +153,7 @@ describe('StatsPage', () => {
         CREDENTIALS,
         SPORT,
         `${STATS}/server`,
+        `${STATS}/server?${before(30)}`,
         '/api/admin/system/sheet-rules',
       ],
     ],
@@ -183,7 +189,24 @@ describe('StatsPage', () => {
         name: '90 дней',
       }),
     ).toBeChecked();
-    // Backend ends the period on its own today: the page never sends `to`.
+    // Backend ends the period on its own today: only the period before it is sent with an end.
+    const ended = requested.filter((path) => path.includes('to='));
+    expect([...new Set(ended)].sort()).toEqual(
+      [
+        `${STATS}/moderation?${before(90)}`,
+        `${STATS}/sport?${before(90)}`,
+        `${STATS}/sport?${before(30)}`,
+      ].sort(),
+    );
+  });
+
+  it('compares nothing with the time before all time', async () => {
+    mockSession(userOf(['ADMIN']));
+    const requested = mockStats();
+
+    renderApp('/admin/dashboard?tab=audience&period=all');
+
+    await waitFor(() => expect(requested).toContain(`${STATS}/audience?from=${from(1099)}`));
     expect(requested.some((path) => path.includes('to='))).toBe(false);
   });
 

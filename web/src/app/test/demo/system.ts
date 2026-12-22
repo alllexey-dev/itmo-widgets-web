@@ -739,7 +739,7 @@ const reviews = reviewsBackend({
   }),
   verification: { pending: 46, verified: 1187, unverified: 158 },
   summaries: summariesOf({
-    model: 'gemini-2.5-flash-lite',
+    model: 'gpt-6.1-terra',
     lastStartedAt: summarizedAt.toISOString(),
     lastFinishedAt: new Date(summarizedAt.getTime() + 6 * 60_000).toISOString(),
     lastGenerated: 17,

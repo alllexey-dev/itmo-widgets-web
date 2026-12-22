@@ -9,10 +9,17 @@ import {
   type Query,
   type UseMutationResult,
 } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, type QueryValue } from '../api/client';
+import { useCallback, useEffect, useRef } from 'react';
+import { api, ApiError, type QueryValue } from '../api/client';
 import { errorText } from '../api/errors';
 import { useNotify } from './notify';
+
+/** How old an answer on screen gets before it is loaded again by itself. */
+const REFRESH_MS = 60_000;
+/** A tab that was away loads again on return what is older than this. */
+const RETURN_MS = 10_000;
+/** How often the ages are looked at. */
+const CHECK_MS = 10_000;
 
 /** The session lives in the same cache under a key no path prefix matches. */
 export const SESSION_KEY = ['session'] as const;
@@ -25,6 +32,7 @@ export function createQueryClient(): QueryClient {
         staleTime: 0,
         gcTime: Infinity,
         retry: false,
+        // `useResource` refreshes what is on screen itself, quietly.
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
         // A failed connection is an `ApiError` of the client, not a paused request.
@@ -63,7 +71,7 @@ export function get<T>(path: string, query?: Record<string, QueryValue>): Source
 export interface Resource<T> {
   data: T | undefined;
   error: unknown;
-  /** A request is running; false during quiet polling. */
+  /** A request the user waits for is running; false during polling and the background refresh. */
   loading: boolean;
   /** Loads again: "Повторить" and manual refreshes. */
   reload: () => void;
@@ -79,15 +87,44 @@ export interface ResourceOptions<T = unknown> {
    * `(job) => (job?.running ? 3000 : false)`.
    */
   poll?: Poll<T>;
+  /**
+   * How old the answer gets on screen before it is loaded again in the background, in milliseconds: a
+   * minute by default. False leaves it until the next visit, for a page a new answer would disturb.
+   */
+  refresh?: number | false;
 }
 
 function intervalOf<T>(poll: Poll<T> | undefined, data: T | undefined): number {
   return (typeof poll === 'function' ? poll(data) : poll) || 0;
 }
 
+/** The keys whose running request nobody asked for: it replaces the data without the loading state. */
+const quietKeys = new WeakMap<QueryClient, Set<string>>();
+
+function quietOf(client: QueryClient): Set<string> {
+  let keys = quietKeys.get(client);
+  if (!keys) quietKeys.set(client, (keys = new Set()));
+  return keys;
+}
+
+/** Loads a key again in the background; a load that is still running is not replaced. */
+function loadQuietly(client: QueryClient, key: string, refetch: () => Promise<unknown>): void {
+  if (client.isFetching({ queryKey: [key], exact: true }) > 0) return;
+  const quiet = quietOf(client);
+  quiet.add(key);
+  void refetch().finally(() => quiet.delete(key));
+}
+
+/** Without access another try changes nothing and would only raise the sign-in dialogs again. */
+function isRefused(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 401 || error.status === 403);
+}
+
 /**
  * Reads a source. The cached answer shows at once and a fresh one replaces it; when the source
- * changes (a filter, a page) the last data stays until the new answer arrives. Null reads nothing.
+ * changes (a filter, a page) the last data stays until the new answer arrives. What is on screen
+ * loads again by itself: every minute while the tab is visible, and when the user returns to it.
+ * Null reads nothing.
  */
 export function useResource<T>(
   source: Source<T> | null,
@@ -103,12 +140,10 @@ export function useResource<T>(
     placeholderData: keepPreviousData,
   });
 
-  // Polling is quiet: the data updates without the loading state.
-  const [quiet, setQuiet] = useState(false);
   const { refetch } = query;
   const client = useQueryClient();
   const key = source?.key;
-  const { poll } = options;
+  const { poll, refresh = REFRESH_MS } = options;
   const latestPoll = useRef(poll);
   useEffect(() => {
     latestPoll.current = poll;
@@ -117,22 +152,42 @@ export function useResource<T>(
   useEffect(() => {
     if (!interval || key === undefined) return;
     const timer = setInterval(() => {
-      // A tick does not replace a load that is still running.
-      if (client.isFetching({ queryKey: [key], exact: true }) > 0) return;
       // The answer of a poll function may change with the clock alone, without a render, so a tick
       // asks it again and idles once it says stop.
       if (!intervalOf(latestPoll.current, client.getQueryData<T>([key]))) return;
-      setQuiet(true);
-      void refetch().finally(() => setQuiet(false));
+      loadQuietly(client, key, refetch);
     }, interval);
     return () => clearInterval(timer);
   }, [client, interval, key, refetch]);
 
-  const reload = useCallback(() => void refetch(), [refetch]);
+  useEffect(() => {
+    if (!refresh || key === undefined) return;
+    const check = (limit: number) => {
+      if (document.visibilityState === 'hidden') return;
+      const state = client.getQueryState([key]);
+      if (!state || isRefused(state.error)) return;
+      const age = Date.now() - Math.max(state.dataUpdatedAt, state.errorUpdatedAt);
+      if (age >= limit) loadQuietly(client, key, refetch);
+    };
+    const timer = setInterval(() => check(refresh), CHECK_MS);
+    const onReturn = () => check(Math.min(refresh, RETURN_MS));
+    document.addEventListener('visibilitychange', onReturn);
+    window.addEventListener('focus', onReturn);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onReturn);
+      window.removeEventListener('focus', onReturn);
+    };
+  }, [client, key, refetch, refresh]);
+
+  const reload = useCallback(() => {
+    if (key !== undefined) quietOf(client).delete(key);
+    void refetch();
+  }, [client, key, refetch]);
   return {
     data: query.data,
     error: query.error,
-    loading: query.isFetching && !quiet,
+    loading: query.isFetching && !(key !== undefined && quietOf(client).has(key)),
     reload,
   };
 }

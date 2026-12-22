@@ -353,7 +353,10 @@ function Graph({ data }: { data: FriendsGraph }) {
  * answered yet.
  */
 export default function FriendsGraphPage() {
-  const graph = useApiQuery<FriendsGraph>(GRAPH_PATH);
+  const graph = useApiQuery<FriendsGraph>(GRAPH_PATH, undefined, {
+    // A new answer would lay the graph out again under the user's hand.
+    refresh: false,
+  });
   return (
     <VStack gap={6}>
       <PageHeader

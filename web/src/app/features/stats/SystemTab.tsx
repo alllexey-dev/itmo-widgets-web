@@ -28,11 +28,21 @@ import {
   useSport,
   useSummaries,
   useVerification,
+  usePreviousServer,
 } from './api';
-import { Meter, SegmentBar, TimeChart } from './charts';
-import { formatDay, formatInt, formatPct } from './format';
+import { Meter, SegmentBar, TimeChart, RankList } from './charts';
+import { formatDay, formatInt, formatPct, formatValue } from './format';
 import { METRICS } from './metrics';
-import { sportHealth, summariesHealth, syncHealth, verificationHealth, type Health } from './model';
+import {
+  sportHealth,
+  summariesHealth,
+  syncHealth,
+  verificationHealth,
+  type Health,
+  changeOfSum,
+  sum,
+  withTrend,
+} from './model';
 import { PeriodControl, usePeriod, type Period } from './period';
 import {
   countedDays,
@@ -49,6 +59,8 @@ import {
   upstreamFailureSegments,
   type RouteRow,
   type Step,
+  errorTotals,
+  failureTotals,
 } from './periodModel';
 import {
   BarCell,
@@ -61,12 +73,16 @@ import {
   StatusLine,
   SubHeading,
   TabFrame,
+  Headline,
 } from './parts';
-import { DataTable } from './tables';
+import { DataTable, FoldedTable } from './tables';
 import type { Chart } from './model';
 import type { Credential, ServerDay, ServerStats } from './types';
 
 /** One background job: its state by the latest run and a line of detail, from its own source. */
+/** How many route groups the table names before the rest is asked for. */
+const ROUTE_ROWS = 8;
+
 function JobCard<T>({
   name,
   text,
@@ -212,6 +228,7 @@ function CounterPanel({
   resource,
   chartOf,
   step,
+  headline,
   children,
 }: {
   title: string;
@@ -219,6 +236,8 @@ function CounterPanel({
   resource: Resource<ServerStats>;
   chartOf: (days: ServerDay[], step: Step) => Chart;
   step: Step;
+  /** The figure over the chart, from the counted days. */
+  headline?: (days: ServerDay[]) => ReactNode;
   children?: (stats: ServerStats) => ReactNode;
 }) {
   return (
@@ -233,12 +252,28 @@ function CounterPanel({
                 Счётчики работают с {formatDay(stats.collectedSince)}
               </Text>
             ) : null}
+            {headline?.(days)}
             <TimeChart chart={chartOf(days, step)} />
             {children?.(stats)}
           </>
         );
       }}
     </SourcePanel>
+  );
+}
+
+/** A share of a period with the count behind it: 0,01 % alone does not say whether it was one. */
+function RateHeadline({
+  share,
+  count,
+  what,
+}: {
+  share: number | undefined;
+  count: number;
+  what: string;
+}) {
+  return share === undefined ? null : (
+    <Headline value={formatValue(share, 'rate')} text={`${what}, всего ${formatInt(count)}`} />
   );
 }
 
@@ -289,6 +324,12 @@ export function SystemTab() {
   const verification = useVerification();
   const credentials = useCredentials();
   const server = useServerStats(period.days);
+  const before = usePreviousServer(period.id === 'all' ? null : period.days);
+  // A period the counters did not see whole is not a smaller one: there is nothing to compare with.
+  const earlier =
+    before?.collectedSince && before.collectedSince <= before.from
+      ? before.days.map((day) => day.requests)
+      : [];
   const sheets = useSheetRules();
   return (
     <TabFrame tab="system">
@@ -409,8 +450,20 @@ export function SystemTab() {
             title={METRICS.requests.name}
             hint={`Ответы Бэкенда на запросы к /api/, ${by}`}
             resource={server}
-            chartOf={requestsChart}
+            chartOf={(days) => withTrend(requestsChart(days, step), 'requests', earlier)}
             step={step}
+            headline={(days) => (
+              <Headline
+                value={formatInt(sum(days.map((day) => day.requests)))}
+                text={period.span}
+                percent={changeOfSum(
+                  days.map((day) => day.requests),
+                  earlier,
+                )}
+                against={period.against}
+                growth="plain"
+              />
+            )}
           />
           <CounterPanel
             title={METRICS.latency.name}
@@ -431,6 +484,7 @@ export function SystemTab() {
             resource={server}
             chartOf={errorRateChart}
             step={step}
+            headline={(days) => <RateHeadline {...errorTotals(days)} what="ответов с ошибкой" />}
           />
           <CounterPanel
             title={METRICS.upstream.name}
@@ -438,13 +492,14 @@ export function SystemTab() {
             resource={server}
             chartOf={upstreamChart}
             step={step}
+            headline={(days) => <RateHeadline {...failureTotals(days)} what="запросов не прошли" />}
           >
             {(stats) => {
               const kinds = upstreamFailureSegments(stats);
               return kinds.length ? (
                 <VStack gap={2}>
                   <SubHeading>Сбои по виду</SubHeading>
-                  <SegmentBar segments={kinds} label="Сбои My ITMO по виду" />
+                  <RankList segments={kinds} label="Сбои My ITMO по виду" />
                 </VStack>
               ) : null;
             }}
@@ -459,7 +514,12 @@ export function SystemTab() {
             const rows = routeRows(stats);
             if (!countedDays(stats).length) return <NotCounted stats={stats} />;
             return rows.length ? (
-              <DataTable rows={rows} columns={routeColumns(rows)} label="Запросы по разделам API" />
+              <FoldedTable
+                rows={rows}
+                shown={ROUTE_ROWS}
+                columns={routeColumns(rows)}
+                label="Запросы по разделам API"
+              />
             ) : (
               <Nothing title={`Запросов ${period.span} не было`} />
             );

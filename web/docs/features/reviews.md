@@ -33,12 +33,13 @@ is a Pacific day (Backend `docs/ops/ai-summaries.md`). `SummariesCard` shows the
 reads from `GET /api/admin/reviews/summaries`:
 
 - the model under the title, and the state: `Выключены на сервере`, `Идёт пересчёт`,
-  `Ещё не запускался`, or the last outcome (`Готово`, `Лимит исчерпан`, `Ограничение Google`,
-  `Нет ключа`, `Ключ не принят`, `Ошибка`), with the start time and what started the run
+  `Ещё не запускался`, or the last outcome (`Готово`, `Лимит исчерпан`, `Лимит модели`,
+  `Нет ключа`, `Нет доступа к модели`, `Ошибка`), with the start time and what started the run
   (`по расписанию`, `администратором`);
 - the technical `lastError` after an unsuccessful run;
 - a banner with a link to Система (`/admin/system`, the keys) when the Gemini key is `MISSING`
-  (`Ключ Gemini не задан`), `FAILED` or `EXPIRED` (`Ключ Gemini не принят`);
+  (`Ключ Gemini не задан`), `FAILED` or `EXPIRED` (`Ключ Gemini не принят`). Backend sends `OK` while
+  its provider needs no key (Codex), so the banner is only for Gemini;
 - the counts of ready, queued, failed and hidden summaries, today's requests (`12 из 400`, under the
   budget day), and what the last run built, rejected and requested.
 

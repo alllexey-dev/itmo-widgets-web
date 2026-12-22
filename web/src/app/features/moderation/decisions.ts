@@ -79,6 +79,8 @@ const TEXTS = {
     rejectShown:
       'Ссылка будет снята с публикации: студенты увидят прежнюю одобренную версию, а если её нет, то ничего. Автор увидит причину в приложении.',
     hide: 'Ссылку перестанут видеть все, кроме автора; причину ему не напишут. Заявка закроется, вернуть ссылку можно будет из решённых.',
+    takeDown:
+      'Ссылку перестанут видеть все, кроме автора; причину ему не напишут. Вернуть её можно будет здесь же.',
     restore: 'Ссылку снова увидят студенты.',
     hiddenNote: ' Пока ссылка скрыта, её будет видеть только автор.',
     close:
@@ -98,6 +100,8 @@ const TEXTS = {
     rejectShown:
       'Отзыв будет снят с публикации: студенты увидят прежнюю одобренную версию, а если её нет, то ничего. Автор увидит причину в приложении.',
     hide: 'Отзыв перестанут видеть все, кроме автора; причину ему не напишут. Заявка закроется, вернуть отзыв можно будет из решённых.',
+    takeDown:
+      'Отзыв перестанут видеть все, кроме автора; причину ему не напишут. Вернуть его можно будет здесь же.',
     restore: 'Отзыв снова увидят студенты.',
     hiddenNote: ' Пока отзыв скрыт, его будет видеть только автор.',
     close:
@@ -115,8 +119,9 @@ const TEXTS = {
  *   author was hidden): only close the case. Backend refuses to approve or reject it, and closing
  *   is its `DISMISS`, which changes nothing but the reports.
  * - Hiding is offered only for something students see; bringing back only for something hidden.
- * A resolved case offers only to bring back what was hidden; a withdrawn one and a case whose
- * target is gone offer nothing.
+ * A resolved case offers to hide what students see and to bring back what was hidden, so something
+ * approved can be taken down later; it has no keys, since nothing there waits for a decision. A
+ * withdrawn one and a case whose target is gone offer nothing.
  */
 export function decisionsFor(data: ModerationCase): DecisionOption[] {
   const target = data.target;
@@ -124,10 +129,14 @@ export function decisionsFor(data: ModerationCase): DecisionOption[] {
   const texts = TEXTS[target.targetType];
   const hidden = isHidden(target);
   const restore: DecisionOption = { action: 'RESTORE', label: 'Вернуть', hint: texts.restore };
-  if (data.status !== 'OPEN') return data.status === 'RESOLVED' && hidden ? [restore] : [];
+  const approved = hasApprovedVersion(target);
+  if (data.status === 'WITHDRAWN') return [];
+  if (data.status === 'RESOLVED') {
+    if (hidden) return [restore];
+    return approved ? [{ action: 'HIDE', label: 'Скрыть', hint: texts.takeDown }] : [];
+  }
 
   const status = target.revision.status;
-  const approved = hasApprovedVersion(target);
   const reported = target.reports.length > 0;
   const hiddenNote = hidden ? texts.hiddenNote : '';
   const dismiss: DecisionOption = {

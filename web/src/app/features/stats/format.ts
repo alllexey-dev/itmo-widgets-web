@@ -35,6 +35,11 @@ export function formatPct(value: number, digits: 0 | 1 = 1): string {
   return `${digits ? oneDigit.format(value) : integer.format(value)}${NBSP}%`;
 }
 
+/** "4,3": a mean that is read with one decimal. */
+export function formatDecimal(value: number): string {
+  return upToOne.format(value);
+}
+
 /** The share of a part in a whole as a percentage; zero for an empty whole. */
 export function shareOf(part: number, whole: number): number {
   return whole > 0 ? (100 * part) / whole : 0;

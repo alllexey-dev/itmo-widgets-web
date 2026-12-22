@@ -214,11 +214,12 @@ describe('Statistics sport', () => {
     const rows = within(sections).getAllByRole('row');
     expect(rows[1]).toHaveTextContent(/Плавание.*60.*40.*20.*50 %.*1 ч/);
     expect(rows[2]).toHaveTextContent(/Волейбол.*20.*75 %.*—/);
-    const slots = screen.getByRole('table', { name: 'Когда хотят заниматься' });
-    const times = within(slots).getAllByRole('row');
-    // The busiest first: 60 of the 90 auto entries, half of them got a place.
-    expect(times[1]).toHaveTextContent(/Среда.*15:20.*67 %.*50 %/);
-    expect(times[3]).toHaveTextContent(/Суббота.*10:00/);
+    // The week as a grid, by the start of the lesson; half of the 60 entries got a place.
+    const week = screen.getByRole('table', { name: 'Когда хотят заниматься' });
+    const times = within(week).getAllByRole('row');
+    expect(times[0]).toHaveTextContent(/ПнВтСрЧтПтСбВс/);
+    const afternoon = times.find((row) => row.textContent.includes('15:20'));
+    expect(within(afternoon as HTMLElement).getAllByRole('cell')[2]).toHaveTextContent(/60 50 %/);
   });
 
   it('asks Backend for the chosen period', async () => {

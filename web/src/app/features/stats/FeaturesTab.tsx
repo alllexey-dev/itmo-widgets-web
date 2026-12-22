@@ -21,6 +21,7 @@ import {
   pairingSteps,
   privacyGroups,
   stepOf,
+  friendTotals,
 } from './periodModel';
 import {
   BarCell,
@@ -33,6 +34,7 @@ import {
   TileGrid,
   Tiles,
   type TileView,
+  Headline,
 } from './parts';
 import { DataTable } from './tables';
 import type { Clients, Dashboard, FeatureStats } from './types';
@@ -124,6 +126,7 @@ function tiles({ totals, days }: Dashboard): TileView[] {
       hint: 'Сумма по дням графика ниже',
       value: formatInt(dayTotal(days, 'createdLinks')),
       spark: days.map((day) => day.createdLinks),
+      sparkAs: 'bars',
     },
     {
       label: METRIC_LABEL.webSessions,
@@ -213,9 +216,10 @@ export function FeaturesTab() {
             const segments = linkSegments(data);
             return (
               <>
-                <Text type="supporting" color="secondary" hasTabularNumbers>
-                  {formatInt(sum(segments.map((segment) => segment.value)))} всего
-                </Text>
+                <Headline
+                  value={formatInt(sum(segments.map((segment) => segment.value)))}
+                  text="всего"
+                />
                 <SegmentBar segments={segments} label="Ссылки по состоянию" />
               </>
             );
@@ -240,10 +244,21 @@ export function FeaturesTab() {
       <div className="st-cols st-stretch" data-cols="3">
         <SourcePanel
           title={METRICS.friends_flow.name}
-          hint={`Заявки, которые ещё стоят, и дружбы, которые ещё есть, ${step === 'day' ? 'по дням' : 'по месяцам'} ${period.span}`}
+          hint={`Вверх — отправленные, вниз — принятые, ${step === 'day' ? 'по дням' : 'по месяцам'} ${period.span}. Удалённые и отозванные не считаются.`}
           resource={features}
         >
-          {(data) => <TimeChart chart={friendsFlowChart(data, step)} />}
+          {(data) => {
+            const totals = friendTotals(data);
+            return (
+              <>
+                <Headline
+                  value={formatPct(shareOf(totals.accepted, totals.sent), 0)}
+                  text={`заявок приняты: ${formatInt(totals.accepted)} из ${formatInt(totals.sent)}`}
+                />
+                <TimeChart chart={friendsFlowChart(data, step)} />
+              </>
+            );
+          }}
         </SourcePanel>
         <SourcePanel
           title={METRICS.connections_new.name}
@@ -254,9 +269,10 @@ export function FeaturesTab() {
             const totals = connectionTotals(data);
             return (
               <>
-                <Text type="supporting" color="secondary" hasTabularNumbers>
-                  Подключено {formatInt(totals.created)}, отозвано {formatInt(totals.revoked)}
-                </Text>
+                <Headline
+                  value={formatInt(totals.created)}
+                  text={`подключено, ${formatInt(totals.revoked)} отозвано`}
+                />
                 <TimeChart chart={connectionsChart(data, step)} />
               </>
             );

@@ -680,7 +680,7 @@ describe('HomePage for the admin', () => {
     [
       'a failed AI run',
       { ai: aiSummariesOf({ lastOutcome: 'AUTH_FAILED' }) },
-      'Пересчёт ИИ-сводок: ключ не принят',
+      'Пересчёт ИИ-сводок: нет доступа к модели',
       '/app/admin/reviews',
     ],
     [

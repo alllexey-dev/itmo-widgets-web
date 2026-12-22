@@ -6,6 +6,9 @@ import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/Segme
 import { Text } from '@astryxdesign/core/Text';
 
 import { useQueryState } from '../../lib/router';
+import { daysBefore, moscowToday } from './day';
+
+export { daysBefore, moscowToday };
 
 export type PeriodId = '7' | '30' | '90' | '365' | 'all';
 
@@ -17,6 +20,8 @@ export interface Period {
   label: string;
   /** The period in a phrase: "за 30 дней", "за всё время". */
   span: string;
+  /** What the change of a figure is against: "к прошлым 30 дням"; nothing is before all time. */
+  against?: string;
 }
 
 /**
@@ -26,10 +31,10 @@ export interface Period {
 const ALL_DAYS = 1099;
 
 export const PERIODS: readonly Period[] = [
-  { id: '7', days: 7, label: '7 дней', span: 'за 7 дней' },
-  { id: '30', days: 30, label: '30 дней', span: 'за 30 дней' },
-  { id: '90', days: 90, label: '90 дней', span: 'за 90 дней' },
-  { id: '365', days: 365, label: 'Год', span: 'за год' },
+  { id: '7', days: 7, label: '7 дней', span: 'за 7 дней', against: 'к прошлым 7 дням' },
+  { id: '30', days: 30, label: '30 дней', span: 'за 30 дней', against: 'к прошлым 30 дням' },
+  { id: '90', days: 90, label: '90 дней', span: 'за 90 дней', against: 'к прошлым 90 дням' },
+  { id: '365', days: 365, label: 'Год', span: 'за год', against: 'к прошлому году' },
   { id: 'all', days: ALL_DAYS, label: 'Всё время', span: 'за всё время' },
 ];
 
@@ -49,19 +54,6 @@ export function periodOf(value: string): Period {
   return PERIODS.find((period) => period.id === value) ?? DEFAULT_PERIOD;
 }
 
-const DAY = 86_400_000;
-const MOSCOW = 3 * 3_600_000;
-
-/** Today in Moscow, `YYYY-MM-DD`: the day boundary of every statistic. */
-export function moscowToday(now: number = Date.now()): string {
-  return new Date(now + MOSCOW).toISOString().slice(0, 10);
-}
-
-/** The Moscow day [back] days before [day]. */
-export function daysBefore(day: string, back: number): string {
-  return new Date(Date.parse(`${day}T00:00:00Z`) - back * DAY).toISOString().slice(0, 10);
-}
-
 /**
  * The query of a period of [days] days. Only `from` is sent: Backend ends the period on its own
  * today, so a visitor's clock ahead of Moscow cannot ask for a day in the future. The default 30
@@ -69,6 +61,12 @@ export function daysBefore(day: string, back: number): string {
  */
 export function periodQuery(days: number): { from: string } | undefined {
   return days === DEFAULT_PERIOD.days ? undefined : { from: daysBefore(moscowToday(), days - 1) };
+}
+
+/** The query of the period of the same length right before; `to` is a day that has passed. */
+export function previousQuery(days: number): { from: string; to: string } {
+  const today = moscowToday();
+  return { from: daysBefore(today, 2 * days - 1), to: daysBefore(today, days) };
 }
 
 /** The chosen period of the page. */

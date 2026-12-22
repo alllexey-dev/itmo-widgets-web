@@ -22,6 +22,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { formatNumber } from '../../lib/format';
+import { isHidden } from './decisions';
 import type {
   CaseReason,
   CaseStatus,
@@ -182,19 +183,33 @@ export const REVERT_DENIED =
   'Отменить решение может только модератор, который его принял, или администратор';
 
 /**
- * The toast after a revert: a decision that closed the case opens it again; a `RESTORE`, which was
- * appended to a resolved case, leaves it resolved with the target hidden again.
+ * The toast after a revert: a decision that closed the case opens it again; a `HIDE` or `RESTORE`
+ * appended to a resolved case leaves it resolved with the target as it was before.
  */
 export function revertedText(updated: ModerationCase): string {
   if (updated.status === 'OPEN') return 'Решение отменено, заявка снова в очереди';
-  return updated.targetType === 'TEACHER_REVIEW'
-    ? 'Решение отменено, отзыв снова скрыт'
-    : 'Решение отменено, ссылка снова скрыта';
+  const hidden = updated.target !== null && isHidden(updated.target);
+  if (updated.targetType === 'TEACHER_REVIEW') {
+    return `Решение отменено, отзыв снова ${hidden ? 'скрыт' : 'виден'}`;
+  }
+  return `Решение отменено, ссылка снова ${hidden ? 'скрыта' : 'видна'}`;
 }
 
-/** What undoing a decision brings back, the tooltip of `Отменить` in the log. */
-export function revertHint(action: ModerationAction, targetType: TargetType): string {
+/**
+ * What undoing a decision brings back, the tooltip of `Отменить` in the log. [appended]: the case was
+ * already resolved when the decision came, so it stays resolved.
+ */
+export function revertHint(
+  action: ModerationAction,
+  targetType: TargetType,
+  appended: boolean,
+): string {
   const link = targetType === 'SUBJECT_RESOURCE';
+  if (action === 'HIDE' && appended) {
+    return link
+      ? 'Ссылку снова увидят студенты, заявка останется решённой.'
+      : 'Отзыв снова увидят студенты, заявка останется решённой.';
+  }
   if (action === 'RESTORE') {
     return link
       ? 'Ссылка снова будет скрыта, заявка останется решённой.'
@@ -328,7 +343,8 @@ const MATCH_REASONS = new Map([
   ['RATE_LIMITED', 'Превышен лимит проверок'],
 ]);
 
-/** The verdict belongs to Backend. A missing count is not zero; ALL is an estimate. */
+/** The verdict belongs to Backend. A missing count is not zero. ALL is an estimate over the
+ * students of the subject Backend knows, whatever their flow. */
 export function matchLabel(match: LinkMatchOption) {
   const level = MATCH_LEVELS.get(match.level);
   const counts = [];
@@ -336,7 +352,9 @@ export function matchLabel(match: LinkMatchOption) {
   if (match.matched != null) counts.push(`Совпадений: ${formatNumber(match.matched)}`);
   if (match.audienceSize != null) {
     const size = formatNumber(match.audienceSize);
-    counts.push(match.flowId === null ? `Всего в потоках: около ${size}` : `В потоке: ${size}`);
+    counts.push(
+      match.flowId === null ? `Известных студентов предмета: ${size}` : `В потоке: ${size}`,
+    );
   }
   if (!level) counts.push(MATCH_REASONS.get(match.reason ?? '') ?? 'Не удалось сверить таблицу');
   if (match.tie) counts.push('У нескольких потоков одинаковый состав');

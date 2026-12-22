@@ -156,7 +156,7 @@ rules, and what its tests cover: [`auth.md`](features/auth.md), [`home.md`](feat
   is ignored: the login page checks the session itself. A visitor who lands on an address of the
   shell (back from the login page, say) is sent to `/login` too.
 - A 403 keeps the session and shows the page's access error (`LoadError`).
-- `401 reauth_required` (a moderator or admin route with a phone approval older than 7 days) is not a
+- `401 reauth_required` (a moderator or admin route with a phone approval older than 30 days) is not a
   lost session: the shell shows the dismissible dialog `Подтвердите вход на телефоне`, and the
   student sections keep working. Its `Подтвердить` opens `/login?next=<path>` without signing out,
   which shows a `RENEW` QR; the lost-session `Войти` also passes `next` and gets a `CONNECT` QR.
@@ -196,7 +196,17 @@ const entries = useResource(sportEntries);
 Both return a `Resource<T>`: `data`, `error`, `loading` and `reload()`. The cached answer for the key
 shows at once and a fresh one replaces it on every visit (`loading` is true meanwhile); when the key
 changes (a filter, a page) the last data stays until the new answer arrives. Requests of an unmounted
-or replaced reader are aborted. Nothing retries by itself and nothing reloads on window focus.
+or replaced reader are aborted. A failure is not retried at once.
+
+What is on screen refreshes by itself: an answer older than a minute loads again while the tab is
+visible, and one older than 10 s when the user returns to the tab. It is quiet: the data is replaced
+without `loading`, and a running load is not started twice. A 401 or 403 is not asked again. The
+option `refresh` sets another age, `refresh: false` turns it off where a new answer would disturb
+(the friends graph would be laid out again).
+
+A deploy reaches an open tab too: `useFreshBuild` (`src/app/lib/freshBuild.ts`) asks for the page
+every 5 minutes, and once the entry script has another name the next move to another section loads
+the document instead of a chunk, so nothing the user is typing is lost.
 
 Rendering: `Loadable` (`src/app/lib/Loadable.tsx`) shows the states of one resource:
 

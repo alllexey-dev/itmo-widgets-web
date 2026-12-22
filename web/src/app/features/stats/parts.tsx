@@ -16,7 +16,7 @@ import { createContext, useContext, useId, type ReactNode } from 'react';
 import type { Resource } from '../../lib/data';
 import { ExampleMark } from '../../lib/ExampleMark';
 import { Loadable } from '../../lib/Loadable';
-import { Meter, Sparkline } from './charts';
+import { Meter, Sparkline, type SparkKind } from './charts';
 import { formatDelta } from './format';
 import type { SeriesColor } from './labels';
 import { drawnOn, METRICS, SHOW_EXAMPLES, waitingOn, type MetricId } from './metrics';
@@ -25,6 +25,14 @@ import type { TabId } from './types';
 
 // ---------------------------------------------------------------- tiles
 
+export interface Delta {
+  percent: number;
+  /** What it is compared with: "к прошлой неделе". */
+  against: string;
+  /** Whether growth is good news (the default), bad news, or neither. */
+  growth?: 'good' | 'bad' | 'plain';
+}
+
 export interface TileView {
   label: string;
   /** What exactly the number counts, behind the info mark. */
@@ -32,16 +40,18 @@ export interface TileView {
   value: string;
   note?: string;
   /** The change in percent against an earlier value of the same series, with what it is compared to. */
-  delta?: { percent: number; against: string } | null;
+  delta?: Delta | null;
   spark?: readonly number[];
+  /** Columns for counts of separate days, a line (the default) for a level. */
+  sparkAs?: SparkKind;
   action?: { label: string; href: string };
 }
 
-function DeltaText({ percent, against }: { percent: number; against: string }) {
+function DeltaText({ percent, against, growth = 'good' }: Delta) {
   const direction = percent > 0.05 ? 'up' : percent < -0.05 ? 'down' : 'flat';
   const Arrow = direction === 'up' ? ArrowUpRight : direction === 'down' ? ArrowDownRight : Minus;
   return (
-    <span className="st-delta" data-direction={direction}>
+    <span className="st-delta" data-direction={direction} data-growth={growth}>
       <Arrow size={14} aria-hidden="true" />
       {formatDelta(percent)}
       <span className="st-delta-against">{against}</span>
@@ -100,7 +110,7 @@ function StatTile({
           />
         ) : null}
       </div>
-      {tile.spark ? <Sparkline values={tile.spark} /> : null}
+      {tile.spark ? <Sparkline values={tile.spark} as={tile.sparkAs} /> : null}
     </Card>
   );
 }
@@ -258,6 +268,35 @@ export function SourcePanel<T>({
         {(data) => <VStack gap={4}>{children(data)}</VStack>}
       </Loadable>
     </StatPanel>
+  );
+}
+
+/** The figure a chart adds up to, over the chart: the number, what it is and how it changed. */
+export function Headline({
+  value,
+  text,
+  percent,
+  against,
+  growth,
+}: {
+  value: string;
+  text: string;
+  /** The change in percent; null when there is nothing to compare with. */
+  percent?: number | null;
+  against?: string;
+  growth?: Delta['growth'];
+}) {
+  return (
+    <p className="st-headline">
+      <span className="st-headline-value">{value}</span>{' '}
+      <span className="st-headline-text">{text}</span>
+      {percent != null && against ? (
+        <>
+          {' '}
+          <DeltaText percent={percent} against={against} growth={growth} />
+        </>
+      ) : null}
+    </p>
   );
 }
 

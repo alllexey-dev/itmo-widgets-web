@@ -8,6 +8,7 @@ import {
   minutesAgo,
   mockModeration,
   moderationCase,
+  publishedLink,
   REVIEW_TEXT,
   reviewCase,
   reviewTarget,
@@ -59,6 +60,11 @@ function published(target: SubjectLinkTarget): SubjectLinkTarget {
   target.revision.status = 'APPROVED';
   target.link.status = 'PUBLISHED';
   return target;
+}
+
+/** `Отменить` in the toast of a decision; the toast region is hidden from the accessibility tree. */
+function undoInToast(text: string) {
+  return screen.findByRole('button', { name: `Отменить: ${text}`, hidden: true });
 }
 
 /** A moderator on a wide screen, where the first case opens by itself. */
@@ -214,6 +220,150 @@ describe('ModerationPage', () => {
     expect(titleRow).toHaveTextContent('Новые баллы');
     expect(titleRow).toHaveTextContent('изменено');
     expect(within(diff).getByRole('row', { name: /Адрес/ })).not.toHaveTextContent('изменено');
+  });
+
+  it('shows what the subject already has, the same address first', async () => {
+    moderatorOnWideScreen();
+    const link = linkTarget({ id: 'c1', title: 'Таблица баллов' });
+    link.published = [
+      publishedLink('p1', 'Записи лекций', { category: 'RECORDINGS' }),
+      publishedLink('p2', 'Старые баллы'),
+      publishedLink('p3', 'Баллы потока', { score: 4 }, true),
+    ];
+    mockModeration([moderationCase({ id: 'c1', title: 'Таблица баллов' }, {}, link)]);
+
+    renderApp('/admin/moderation');
+
+    const section = await screen.findByRole('region', { name: /Уже опубликовано по предмету/ });
+    const rows = within(section).getAllByRole('listitem');
+    expect(rows.map((row) => within(row).getByRole('link').textContent)).toEqual([
+      'Баллы потока',
+      'Старые баллы',
+      'Записи лекций',
+    ]);
+    expect(rows[0]).toHaveTextContent('Тот же адрес');
+    expect(rows[1]).not.toHaveTextContent('Тот же адрес');
+  });
+
+  it('folds a long list of published links', async () => {
+    moderatorOnWideScreen();
+    const link = linkTarget({ id: 'c1', title: 'Таблица баллов' });
+    link.published = Array.from({ length: 8 }, (_, index) =>
+      publishedLink(`p${index}`, `Ссылка ${index}`),
+    );
+    mockModeration([moderationCase({ id: 'c1', title: 'Таблица баллов' }, {}, link)]);
+
+    renderApp('/admin/moderation');
+
+    const section = await screen.findByRole('region', { name: /Уже опубликовано по предмету/ });
+    expect(within(section).getAllByRole('listitem')).toHaveLength(5);
+    await userEvent.click(within(section).getByRole('button', { name: 'Показать все 8' }));
+    expect(within(section).getAllByRole('listitem')).toHaveLength(8);
+  });
+
+  it('hides a published link through its own case and leaves the reviewed one open', async () => {
+    moderatorOnWideScreen();
+    const repeat = published(linkTarget({ id: 'done-1', title: 'Баллы потока' }));
+    const link = linkTarget({ id: 'c1', title: 'Таблица баллов' });
+    link.published = [
+      publishedLink('p1', 'Баллы потока', {}, true, 'done-1'),
+      publishedLink('p2', 'Без заявки'),
+    ];
+    const { decisions } = mockModeration([
+      moderationCase({ id: 'c1', title: 'Таблица баллов' }, {}, link),
+      moderationCase(
+        { id: 'done-1', title: 'Баллы потока' },
+        {
+          status: 'RESOLVED',
+          decisions: [decisionOf('d-1', 'APPROVE', { createdAt: minutesAgo(600) })],
+        },
+        repeat,
+      ),
+    ]);
+    renderApp('/admin/moderation');
+    const section = await screen.findByRole('region', { name: /Уже опубликовано по предмету/ });
+    // A link without a case has nothing to be hidden through.
+    expect(within(section).getAllByRole('button', { name: /^Скрыть ссылку/ })).toHaveLength(1);
+    expect(
+      within(section).getByRole('link', { name: 'Заявка ссылки «Баллы потока»' }),
+    ).toHaveAttribute('href', '/app/admin/moderation?case=done-1');
+
+    await userEvent.click(
+      within(section).getByRole('button', { name: 'Скрыть ссылку «Баллы потока»' }),
+    );
+
+    await findToast('Ссылка скрыта');
+    expect(decisions).toMatchObject([{ caseId: 'done-1', body: { action: 'HIDE' } }]);
+    await waitFor(() => expect(within(section).getAllByRole('listitem')).toHaveLength(1));
+    expect(within(detail()).getByRole('button', { name: 'Одобрить' })).toBeInTheDocument();
+
+    // The undo brings the link back to the list and does not leave the case on screen.
+    await userEvent.click(await undoInToast('Ссылка скрыта'));
+    await findToast('Решение отменено, ссылка снова видна');
+    await waitFor(() => expect(within(section).getAllByRole('listitem')).toHaveLength(2));
+    expect(within(detail()).getByRole('button', { name: 'Одобрить' })).toBeInTheDocument();
+  });
+
+  it('says why a published link was not hidden', async () => {
+    moderatorOnWideScreen();
+    const link = linkTarget({ id: 'c1', title: 'Таблица баллов' });
+    link.published = [publishedLink('p1', 'Моя ссылка', {}, false, 'done-1')];
+    mockModeration([moderationCase({ id: 'c1', title: 'Таблица баллов' }, {}, link)]);
+    server.use(
+      http.post('*/api/admin/moderation/cases/done-1/decisions', () =>
+        fail(403, 'permission_denied'),
+      ),
+    );
+    renderApp('/admin/moderation');
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Скрыть ссылку «Моя ссылка»' }),
+    );
+
+    expect(
+      await findToast('Свою ссылку модератор не скрывает, это может администратор'),
+    ).toBeInTheDocument();
+    expect(await openedCase('Математический анализ')).toBeInTheDocument();
+  });
+
+  it('says when nothing else is published, and nothing with a Backend that does not know', async () => {
+    moderatorOnWideScreen();
+    const alone = linkTarget({ id: 'c1', title: 'Первая' });
+    alone.published = [];
+    mockModeration([
+      moderationCase({ id: 'c1', title: 'Первая' }, {}, alone),
+      moderationCase({ id: 'c2', title: 'Вторая', subjectName: 'Физика' }),
+    ]);
+
+    renderApp('/admin/moderation');
+
+    expect(
+      await screen.findByText('Других общих ссылок за это полугодие нет.'),
+    ).toBeInTheDocument();
+    await userEvent.click(within(await queue()).getByRole('button', { name: /Вторая/ }));
+    expect(await openedCase('Физика')).toBeInTheDocument();
+    expect(screen.queryByText(/Уже опубликовано по предмету/)).not.toBeInTheDocument();
+  });
+
+  it('keeps the case that opened by itself while the queue refreshes', async () => {
+    moderatorOnWideScreen();
+    const cases = [
+      moderationCase({ id: 'c1', title: 'Первая', subjectName: 'Физика' }),
+      moderationCase({ id: 'c2', title: 'Вторая' }),
+    ];
+    mockModeration(cases);
+    renderApp('/admin/moderation');
+    expect(await openedCase('Физика')).toBeInTheDocument();
+
+    // Another moderator closes it, and this tab asks again when the user returns to it.
+    const at = Date.now();
+    const now = vi.spyOn(Date, 'now').mockReturnValue(at + 30_000);
+    mockModeration([{ ...cases[0], status: 'RESOLVED' } as ModerationCase, ...cases.slice(1)]);
+    window.dispatchEvent(new Event('focus'));
+
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(await openedCase('Физика')).toBeInTheDocument();
+    now.mockRestore();
   });
 
   it('shows reports and past decisions', async () => {
@@ -1325,8 +1475,42 @@ describe('ModerationPage', () => {
       expect(head).toHaveTextContent('Одобрена');
       expect(head).toHaveTextContent('закрыта');
       expect(screen.getByText('следующая и предыдущая')).toBeInTheDocument();
-      expect(screen.queryByRole('group', { name: 'Действия' })).not.toBeInTheDocument();
+      // What students see can still be taken down, but by no key.
+      const actions = within(screen.getByRole('group', { name: 'Действия' }));
+      expect(actions.getByRole('button', { name: 'Скрыть' })).not.toHaveAttribute(
+        'aria-keyshortcuts',
+      );
       expect(screen.queryByRole('button', { name: 'Одобрить' })).not.toBeInTheDocument();
+    });
+
+    it('takes down an approved link and brings it back', async () => {
+      moderatorOnWideScreen();
+      const { decisions } = mockModeration([approved()]);
+      renderApp('/admin/moderation?status=RESOLVED');
+      await openedCase('Математический анализ');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Скрыть' }));
+      await findToast('Ссылка скрыта');
+      expect(await screen.findByRole('button', { name: 'Вернуть' })).toBeInTheDocument();
+      expect(rows()[0]).toHaveTextContent('Скрыта');
+
+      await userEvent.click(await undoInToast('Ссылка скрыта'));
+      await findToast('Решение отменено, ссылка снова видна');
+      expect(await screen.findByRole('button', { name: 'Скрыть' })).toBeInTheDocument();
+      expect(decisions.map(({ body }) => body.action)).toEqual(['HIDE']);
+    });
+
+    it('offers nothing for a rejected link', async () => {
+      moderatorOnWideScreen();
+      const target = linkTarget({ id: 'done-1', title: 'Спам' });
+      target.revision.status = 'REJECTED';
+      target.link.status = 'REJECTED';
+      mockModeration([
+        moderationCase({ id: 'done-1', title: 'Спам' }, { status: 'RESOLVED' }, target),
+      ]);
+      renderApp('/admin/moderation?status=RESOLVED');
+      await openedCase('Математический анализ');
+      expect(screen.queryByRole('group', { name: 'Действия' })).not.toBeInTheDocument();
     });
   });
 
@@ -1510,10 +1694,6 @@ describe('ModerationPage', () => {
     });
 
     /** The toast lives in a popover, which jsdom leaves out of the accessibility tree. */
-    function undoInToast(text: string) {
-      return screen.findByRole('button', { name: `Отменить: ${text}`, hidden: true });
-    }
-
     function decisionsLog() {
       return within(detail()).getByRole('region', { name: 'Решения' });
     }
@@ -1945,7 +2125,7 @@ describe('ModerationPage', () => {
       const rows = within(section).getAllByRole('listitem');
       expect(rows[0]).toHaveTextContent('Все потоки');
       expect(rows[0]).toHaveTextContent('Частично');
-      expect(rows[0]).toHaveTextContent('около 105');
+      expect(rows[0]).toHaveTextContent('Известных студентов предмета: 105');
       expect(rows[1]).toHaveTextContent('Не похоже');
       expect(rows[1]).toHaveTextContent('Совпадений: 0');
       expect(rows[2]).not.toHaveTextContent('Совпадений');

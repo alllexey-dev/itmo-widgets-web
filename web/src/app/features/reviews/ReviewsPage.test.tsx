@@ -165,7 +165,7 @@ describe('ReviewsPage', () => {
       const card = await summariesCard();
 
       expect(await within(card).findByText('Готово')).toBeInTheDocument();
-      expect(card).toHaveTextContent('Gemini · gemini-flash-lite');
+      expect(card).toHaveTextContent('gemini-flash-lite; пересчитываются');
       expect(card).toHaveTextContent('12 из 400');
       expect(card).toHaveTextContent('Запросов за 6 окт.');
       expect(card).toHaveTextContent('по расписанию');
@@ -200,7 +200,7 @@ describe('ReviewsPage', () => {
       const card = await summariesCard();
 
       expect(await within(card).findByText('Ключ Gemini не принят')).toBeInTheDocument();
-      expect(within(card).getByText('Ключ не принят')).toBeInTheDocument();
+      expect(within(card).getByText('Нет доступа к модели')).toBeInTheDocument();
       expect(within(card).getByText('AUTH 400 API_KEY_INVALID')).toBeInTheDocument();
     });
 

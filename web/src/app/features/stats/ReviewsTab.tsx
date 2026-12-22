@@ -14,8 +14,9 @@ import {
   useReviewsSync,
   useSummaries,
   useVerification,
+  usePreviousModeration,
 } from './api';
-import { Meter, SegmentBar, TimeChart } from './charts';
+import { Meter, SegmentBar, TimeChart, RankList } from './charts';
 import { formatInt, formatPct, formatSpan } from './format';
 import { METRICS } from './metrics';
 import { PeriodControl, usePeriod } from './period';
@@ -29,6 +30,7 @@ import {
   reviewsChart,
   stepOf,
   votesChart,
+  backlogChart,
 } from './periodModel';
 import { REVIEW_CHECK_NAME, SYNC_NAME } from '../../lib/metricLabels';
 import { SYNC_OUTCOMES } from './labels';
@@ -40,6 +42,8 @@ import {
   summarySegments,
   targetSegments,
   verificationSegments,
+  changeOfSum,
+  sum,
 } from './model';
 import {
   Facts,
@@ -51,6 +55,7 @@ import {
   TileGrid,
   Tiles,
   type TileView,
+  Headline,
 } from './parts';
 import type { CasesPage, RestrictionsPage } from './types';
 
@@ -108,6 +113,7 @@ export function ReviewsTab() {
   const step = stepOf(period.days);
   const by = step === 'day' ? 'по дням' : 'по месяцам';
   const stats = useModerationStats(period.days);
+  const before = usePreviousModeration(period.id === 'all' ? null : period.days);
   const open = useOpenCases();
   const resolved = useResolvedCases();
   const restrictions = useActiveRestrictions();
@@ -139,16 +145,13 @@ export function ReviewsTab() {
             const note = sampleNote(page.items.length, page.total, 'самым старым заявкам');
             return (
               <VStack gap={4}>
-                <SegmentBar
+                <RankList
                   segments={reasonSegments(page.items)}
                   label="Открытые заявки по причинам"
                 />
                 <VStack gap={2}>
                   <SubHeading>Что проверяют</SubHeading>
-                  <SegmentBar
-                    segments={targetSegments(page.items)}
-                    label="Открытые заявки по типу"
-                  />
+                  <RankList segments={targetSegments(page.items)} label="Открытые заявки по типу" />
                 </VStack>
                 {note ? (
                   <Text type="supporting" color="secondary">
@@ -178,7 +181,7 @@ export function ReviewsTab() {
                     ['Самое долгое решение', longest === undefined ? '—' : formatSpan(longest)],
                   ]}
                 />
-                <SegmentBar
+                <RankList
                   segments={reasonSegments(page.items)}
                   label="Последние решённые заявки по причинам"
                 />
@@ -196,7 +199,7 @@ export function ReviewsTab() {
             const note = sampleNote(page.items.length, page.total, 'последним ограничениям');
             return (
               <VStack gap={4}>
-                <SegmentBar
+                <RankList
                   segments={capabilitySegments(page.items)}
                   label="Действующие ограничения по действию"
                 />
@@ -276,31 +279,46 @@ export function ReviewsTab() {
           hint={`Отзывы пользователей приложения о преподавателях; ${by}, ${period.span}`}
           resource={stats}
         >
-          {(data) => (
-            <>
-              <Text type="supporting" color="secondary" hasTabularNumbers>
-                Своих отзывов сейчас: {formatInt(data.ownReviews)}
-              </Text>
-              <TimeChart chart={reviewsChart(data, step)} />
-            </>
-          )}
+          {(data) => {
+            const daily = data.days.map((day) => day.newReviews);
+            const earlier = before?.days.map((day) => day.newReviews) ?? [];
+            return (
+              <>
+                <Headline
+                  value={formatInt(sum(daily))}
+                  text={`${period.span}, всего своих ${formatInt(data.ownReviews)}`}
+                  percent={changeOfSum(daily, earlier)}
+                  against={period.against}
+                />
+                <TimeChart chart={reviewsChart(data, step)} />
+              </>
+            );
+          }}
         </SourcePanel>
         <SourcePanel
           title={METRICS.cases_flow.name}
-          hint={`Успевает ли модерация: открытые и решённые заявки ${by}, ${period.span}`}
+          hint={`Успевает ли модерация: вверх — открытые заявки, вниз — решённые, ${by}, ${period.span}`}
           resource={stats}
         >
           {(data) => {
             const backlog = backlogOf(data);
+            const queue = backlogChart(data, step);
+            const waited = data.days.some((day) => day.backlog > 0);
             return (
               <>
                 {backlog ? (
-                  <Text type="supporting" color="secondary" hasTabularNumbers>
-                    В очереди на конец первого дня: {formatInt(backlog.start)}, последнего:{' '}
-                    {formatInt(backlog.end)}
-                  </Text>
+                  <Headline
+                    value={formatInt(backlog.end)}
+                    text={`в очереди сейчас, ${formatInt(backlog.start)} в начале периода`}
+                  />
                 ) : null}
-                <TimeChart chart={casesFlowChart(data, step)} />
+                <TimeChart chart={casesFlowChart(data, step)} height={waited ? 180 : 240} />
+                {waited ? (
+                  <VStack gap={2}>
+                    <SubHeading>Очередь на конец дня</SubHeading>
+                    <TimeChart chart={queue} height={110} />
+                  </VStack>
+                ) : null}
               </>
             );
           }}
@@ -344,7 +362,7 @@ export function ReviewsTab() {
             const totals = reportTotals(data);
             return (
               <>
-                <SegmentBar segments={reasons} label="Жалобы по причинам" />
+                <RankList segments={reasons} label="Жалобы по причинам" />
                 <Facts
                   rows={[
                     ['Всего жалоб', formatInt(totals.total)],

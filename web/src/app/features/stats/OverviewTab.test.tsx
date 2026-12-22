@@ -12,7 +12,7 @@ import {
 } from '../../test/admin';
 import { renderApp } from '../../test/render';
 import { mockSession, userOf } from '../../test/server';
-import { audienceStatsOf, clientsOf, mockStats, serverStatsOf, sportRunOf } from '../../test/stats';
+import { audienceStatsOf, mockStats, serverStatsOf, sportRunOf } from '../../test/stats';
 import type * as Metrics from './metrics';
 
 // The examples of metrics without data are off here: these tests are about the real blocks, which
@@ -75,31 +75,29 @@ describe('Statistics overview', () => {
     expect(links[0]).toHaveAttribute('href', '/app/admin/moderation');
   });
 
-  it('counts active clients, not people, and compares them with the week before', async () => {
+  it('counts active people, not clients, and compares them with the week before', async () => {
     mockSession(userOf(['ADMIN']));
     mockStats();
 
     renderApp('/admin/dashboard');
 
-    // 520 Android, 70 iOS and 30 web clients in 7 days; the nightly total grew from 613 to 620.
-    const clients = await screen.findByRole('group', { name: 'Активные клиенты' });
-    expect(clients).toHaveTextContent('620');
-    expect(clients).toHaveTextContent('+1,1 %');
-    expect(clients).toHaveTextContent('к прошлой неделе');
+    const people = await screen.findByRole('group', { name: 'Люди за 7 дней' });
+    expect(people).toHaveTextContent('520');
+    expect(people).toHaveTextContent('к прошлой неделе');
     expect(
-      within(clients).getByRole('button', { name: 'Что считает «Активные клиенты»' }),
+      within(people).getByRole('button', { name: 'Что считает «Люди за 7 дней»' }),
     ).toBeInTheDocument();
   });
 
-  it('draws the active clients of the last 30 days and where they come from', async () => {
+  it('draws the active people of the last 30 days and where the clients come from', async () => {
     mockSession(userOf(['ADMIN']));
     mockStats();
 
     renderApp('/admin/dashboard');
 
-    const active = await screen.findByRole('region', { name: 'Активные клиенты' });
+    const active = await screen.findByRole('region', { name: 'Активные люди' });
     expect(
-      await within(active).findByRole('figure', { name: 'Активные клиенты по дням, 30 дней' }),
+      await within(active).findByRole('figure', { name: 'Активные люди по дням, 30 дней' }),
     ).toBeInTheDocument();
     const kinds = screen.getByRole('region', { name: 'Откуда заходят' });
     expect(within(kinds).getByText('Android').parentElement).toHaveTextContent(/800.*83,3/);
@@ -201,17 +199,15 @@ describe('Statistics overview', () => {
     );
   });
 
-  it('dates the last nightly total next to the tile that counts up to now', async () => {
+  it('dates the last nightly total of the people', async () => {
     mockSession(userOf(['ADMIN']));
     mockStats();
 
     renderApp('/admin/dashboard');
 
-    const active = await screen.findByRole('region', { name: 'Активные клиенты' });
+    const active = await screen.findByRole('region', { name: 'Активные люди' });
     await within(active).findByRole('figure');
-    expect(active).toHaveTextContent(
-      'По итогам каждого дня, последний — за 30 сент.; плитка выше — на сейчас',
-    );
+    expect(active).toHaveTextContent('279 за 30 сент.');
   });
 
   it('names failed and partial catalog runs apart, never as one sum', async () => {
@@ -303,7 +299,7 @@ describe('Statistics overview', () => {
     renderApp('/admin/dashboard');
     expect(await screen.findByText('Не удалось загрузить итоги')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Пользователи' })).not.toBeInTheDocument();
-    expect(await screen.findByRole('group', { name: 'Активные клиенты' })).toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: 'Люди за 7 дней' })).toBeInTheDocument();
 
     mockStats();
     const users = screen.getByRole('region', { name: 'Новые пользователи' });
@@ -313,15 +309,15 @@ describe('Statistics overview', () => {
     expect(await within(users).findByRole('figure')).toBeInTheDocument();
   });
 
-  it('says so when the client history is still empty', async () => {
+  it('says so when the history of people is still empty', async () => {
     mockSession(userOf(['ADMIN']));
-    mockStats({ clients: clientsOf({ history: [] }) });
+    mockStats({ audience: audienceStatsOf({ peopleHistory: [] }) });
 
     renderApp('/admin/dashboard');
 
-    const active = await screen.findByRole('region', { name: 'Активные клиенты' });
+    const active = await screen.findByRole('region', { name: 'Активные люди' });
     expect(await within(active).findByText('Истории пока нет')).toBeInTheDocument();
-    expect(await screen.findByRole('group', { name: 'Активные клиенты' })).toHaveTextContent('620');
+    expect(await screen.findByRole('group', { name: 'Люди за 7 дней' })).toHaveTextContent('520');
   });
 
   it('shows retention, auto sign-up and the errors of the server and of My ITMO', async () => {
@@ -334,9 +330,9 @@ describe('Statistics overview', () => {
     const retention = await screen.findByRole('group', { name: 'Остаются через 4 недели' });
     expect(retention).toHaveTextContent('67 %');
     expect(retention).toHaveTextContent('по 2 неделям регистрации');
-    // 60 of the 82 finished entries got a place; the waiting ones are not finished.
+    // 60 of the 76 finished entries got a place; the waiting and the cancelled ones do not count.
     const auto = await screen.findByRole('group', { name: 'Автозапись сработала' });
-    expect(auto).toHaveTextContent('73,2 %');
+    expect(auto).toHaveTextContent('78,9 %');
     const errors = await screen.findByRole('group', { name: 'Ошибки сервера' });
     expect(errors).toHaveTextContent('0,4 %');
     expect(errors).toHaveTextContent('за 7 дней');

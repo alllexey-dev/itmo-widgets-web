@@ -27,6 +27,7 @@ import { INCOMING_REQUESTS_PATH, NAV, OPEN_CASES_PATH, OPEN_CASES_QUERY } from '
 import { useNotify } from './notify';
 import { usePages } from './pages';
 import { BASE, matchRoute, type RouteSpec, type Section } from './router';
+import { useFreshBuild } from './freshBuild';
 import { displayName, hasAccess, roleLabel, useSession, type User } from './session';
 import { SessionDialogs } from './SessionDialogs';
 import { isThemeMode, THEME_LABELS, THEME_MODES, useThemeMode } from './themeMode';
@@ -156,6 +157,7 @@ function SignedIn({ user, routes }: { user: User; routes: readonly RouteSpec[] }
   const section = matchRoute(routes, pathname)?.spec.section;
   const counts = useNavCounts(user);
   usePrefetch(routes, user);
+  useFreshBuild();
   const [isCollapsed, setCollapsed] = useNavCollapsed();
 
   return (

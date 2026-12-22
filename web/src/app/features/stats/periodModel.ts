@@ -29,7 +29,8 @@ import {
   WEEKDAYS,
   type SeriesColor,
 } from './labels';
-import { sum, type Chart, type ChartSeries, type Segment } from './model';
+import { dayMarks, sum, withTrend, type Chart, type ChartSeries, type Segment } from './model';
+import { moscowToday } from './day';
 import { DAILY_LIMIT } from './period';
 import type {
   AudienceStats,
@@ -110,14 +111,16 @@ function chartOf<T>(
   return {
     kind,
     unit,
-    series: lines.map(({ key, label: name, color }) => ({ key, label: name, color })),
+    series: lines.map(({ key, label: name, color, as }) => ({ key, label: name, color, as })),
     points: buckets.map((bucket) => {
       const values: Record<string, number> = {};
       for (const line of lines) {
         const value = line.value(bucket.rows);
         if (value !== undefined) values[line.key] = value;
       }
-      return { label: bucket.label, full: bucket.label, values };
+      const marks =
+        step === 'day' ? dayMarks(bucket.key) : { isOpen: bucket.key >= moscowToday().slice(0, 7) };
+      return { label: bucket.label, full: bucket.label, values, ...marks };
     }),
     label,
     per: step,
@@ -175,7 +178,7 @@ export function growthChart(stats: AudienceStats, step: Step, isWhole = false): 
     running += day.newUsers;
     ends.set(day.date, running);
   }
-  return chartOf(
+  const chart = chartOf(
     userBuckets(stats, step, isWhole),
     [
       {
@@ -190,28 +193,50 @@ export function growthChart(stats: AudienceStats, step: Step, isWhole = false): 
     step,
     `${GROWTH} ${STEP_WORDS[step]}, на конец периода ${formatValue(running, 'count')}`,
   );
+  // From zero, a month of a grown audience is a flat line: the axis follows the values instead.
+  return { ...chart, fit: !isWhole };
 }
 
-const PEOPLE_SERIES: ChartSeries[] = [
-  { key: 'active1d', label: 'За день', color: 'blue' },
-  { key: 'active7d', label: 'За 7 дней', color: 'orange' },
-  { key: 'active30d', label: 'За 30 дней', color: 'green' },
-];
-
-/** The nightly counts of active people, oldest first. */
-export function peopleChart(history: readonly PeopleDay[]): Chart {
-  return {
+/**
+ * How many people came on each of the last [count] nights of the history, with where it goes. The
+ * nights before them, which the history also has, give the averages something to start from.
+ */
+export function peopleChart(history: readonly PeopleDay[], count: number): Chart {
+  const shown = history.slice(-count);
+  const before = history.slice(0, history.length - shown.length);
+  const chart: Chart = {
     kind: 'line',
     unit: 'count',
-    series: PEOPLE_SERIES,
-    points: history.map((day) => ({
+    series: [{ key: 'active1d', label: 'Людей за день', color: 'blue', as: 'area' }],
+    points: shown.map((day) => ({
       label: formatDay(day.day),
       full: formatDay(day.day),
-      values: { active1d: day.active1d, active7d: day.active7d, active30d: day.active30d },
+      values: { active1d: day.active1d },
+      ...dayMarks(day.day),
     })),
-    label: `Активные люди по дням, ${counted(history.length, ['день', 'дня', 'дней'])}`,
+    label: `Активные люди по дням, ${counted(shown.length, ['день', 'дня', 'дней'])}`,
     per: 'day',
   };
+  return withTrend(
+    chart,
+    'active1d',
+    before.map((day) => day.active1d),
+  );
+}
+
+const WEEK = 7;
+
+/**
+ * On how many of the last 7 days one of the week's people (or clients) comes, on average: the daily
+ * counts of the week added up, over everybody of the week. A month would say the same of a steady
+ * audience and too little of a growing one, most of which was not there at its start.
+ */
+export function daysPerActive(
+  history: readonly { active1d: number; active7d: number }[],
+): number | null {
+  const week = history.at(-1)?.active7d ?? 0;
+  if (history.length < WEEK || !week) return null;
+  return total(history.slice(-WEEK), (day) => day.active1d) / week;
 }
 
 /** How many weeks after registration the cohort table and the curve show. */
@@ -235,7 +260,9 @@ export interface CohortRow extends Record<string, unknown> {
 
 /** Registration weeks, newest first: who is still seen N weeks later or after. */
 export function cohortRows(cohorts: readonly RetentionCohort[]): CohortRow[] {
-  return [...cohorts].reverse().map((cohort) => ({
+  // A week nobody registered in has nothing to keep: weeks before the launch are not rows.
+  const lived = cohorts.filter((cohort) => cohort.size > 0);
+  return [...lived].reverse().map((cohort) => ({
     id: cohort.weekStart,
     label: weekSpan(cohort.weekStart),
     size: cohort.size,
@@ -244,6 +271,19 @@ export function cohortRows(cohorts: readonly RetentionCohort[]): CohortRow[] {
       return retained === undefined || cohort.size === 0 ? null : shareOf(retained, cohort.size);
     }),
   }));
+}
+
+/** Every cohort together, week by week: the row the single weeks are read against. */
+export function cohortMean(cohorts: readonly RetentionCohort[]): CohortRow {
+  return {
+    id: 'mean',
+    label: 'В среднем',
+    size: total(cohorts, (cohort) => cohort.size),
+    weeks: Array.from(
+      { length: COHORT_WEEKS },
+      (_, week) => retainedAfter(cohorts, week + 1)?.share ?? null,
+    ),
+  };
 }
 
 /**
@@ -284,7 +324,7 @@ export function classicRetentionChart(cohorts: readonly ClassicCohort[]): Chart 
       );
     return {
       label: `${week}${NBSP}нед.`,
-      full: `${week}-я неделя после регистрации`,
+      full: `${week}-я неделя, по ${formatValue(size, 'count')} новичкам`,
       values,
     };
   });
@@ -372,7 +412,7 @@ export function featureRows(stats: FeatureStats): FeatureRow[] {
 
 export function friendsFlowChart(stats: FeatureStats, step: Step): Chart {
   const days = stats.days;
-  return chartOf(
+  const chart = chartOf(
     bucketsOf(days, (day) => day.date, step),
     [
       {
@@ -384,16 +424,23 @@ export function friendsFlowChart(stats: FeatureStats, step: Step): Chart {
       {
         key: 'accepted',
         label: 'Приняты',
-        color: 'orange',
+        color: 'green',
         value: (rows) => total(rows, (day) => day.friendAccepts),
       },
     ],
-    'line',
+    'bars',
     'count',
     step,
     named('Заявки в друзья и принятые', step),
   );
+  return { ...chart, mirror: true };
 }
+
+/** Requests and friendships are counted on their own days, so a share of a short period is rough. */
+export const friendTotals = (stats: FeatureStats) => ({
+  sent: total(stats.days, (day) => day.friendRequests),
+  accepted: total(stats.days, (day) => day.friendAccepts),
+});
 
 export function connectionTotals(stats: FeatureStats): { created: number; revoked: number } {
   const of = (side: 'connectionsCreated' | 'connectionsRevoked') =>
@@ -564,10 +611,7 @@ export function sectionRows(stats: SportStats): SectionRow[] {
   }));
 }
 
-export interface SlotRow extends Record<string, unknown> {
-  id: string;
-  name: string;
-  time: string;
+export interface Slot {
   entries: number;
   /** The share of all auto entries of the period, in percent. */
   share: number;
@@ -575,25 +619,34 @@ export interface SlotRow extends Record<string, unknown> {
   success: number;
 }
 
-/** How many slots the table names: the busiest ones. */
-export const SLOT_ROWS = 10;
+/** The lesson times auto entries target, as a week: a row per start time, seven days across. */
+export interface SlotWeek {
+  /** The entries of the busiest slot. */
+  max: number;
+  rows: { time: string; days: (Slot | null)[] }[];
+}
 
-/** The lesson times auto entries target, the busiest first. */
-export function slotRows(stats: SportStats): SlotRow[] {
+export function slotWeek(stats: SportStats): SlotWeek {
   const all = total(stats.slots, (slot) => slot.entries);
-  return [...stats.slots]
-    .sort(
-      (a, b) =>
-        b.entries - a.entries || a.weekday - b.weekday || a.timeStart.localeCompare(b.timeStart),
-    )
-    .map((slot) => ({
-      id: `${slot.weekday}-${slot.timeStart}`,
-      name: WEEKDAYS[slot.weekday - 1] ?? String(slot.weekday),
-      time: slot.timeStart,
-      entries: slot.entries,
-      share: shareOf(slot.entries, all),
-      success: shareOf(slot.satisfied, slot.entries),
-    }));
+  const times = [...new Set(stats.slots.map((slot) => slot.timeStart))].sort();
+  return {
+    max: Math.max(...stats.slots.map((slot) => slot.entries), 0),
+    rows: times.map((time) => ({
+      time,
+      days: WEEKDAYS.map((_, index) => {
+        const slot = stats.slots.find(
+          (item) => item.timeStart === time && item.weekday === index + 1,
+        );
+        return slot
+          ? {
+              entries: slot.entries,
+              share: shareOf(slot.entries, all),
+              success: shareOf(slot.satisfied, slot.entries),
+            }
+          : null;
+      }),
+    })),
+  };
 }
 
 // ---------------------------------------------------------------- reviews and moderation
@@ -621,11 +674,11 @@ export function reviewsChart(stats: ModerationStats, step: Step): Chart {
 }
 
 /**
- * Opened and resolved per point. The queue is another scale (tens of cases against a few a day), so
- * it is not a line of this chart but the figures next to it (`backlogOf`).
+ * Opened and resolved per point, up and down from one line: a day that is longer above it grew the
+ * queue. The queue itself is another scale and has its own chart (`backlogChart`).
  */
 export function casesFlowChart(stats: ModerationStats, step: Step): Chart {
-  return chartOf(
+  const chart = chartOf(
     bucketsOf(stats.days, (day) => day.date, step),
     [
       {
@@ -637,15 +690,16 @@ export function casesFlowChart(stats: ModerationStats, step: Step): Chart {
       {
         key: 'resolved',
         label: 'Решено',
-        color: 'orange',
+        color: 'green',
         value: (rows) => total(rows, (day) => day.casesResolved),
       },
     ],
-    'line',
+    'bars',
     'count',
     step,
     named('Открытые и решённые заявки', step),
   );
+  return { ...chart, mirror: true };
 }
 
 /** The cases open at the end of the first and of the last day of the period. */
@@ -653,6 +707,26 @@ export function backlogOf(stats: ModerationStats): { start: number; end: number 
   const first = stats.days[0];
   const last = stats.days.at(-1);
   return first && last ? { start: first.backlog, end: last.backlog } : null;
+}
+
+/** The cases open at the end of each day; a month is its last day. */
+export function backlogChart(stats: ModerationStats, step: Step): Chart {
+  return chartOf(
+    bucketsOf(stats.days, (day) => day.date, step),
+    [
+      {
+        key: 'backlog',
+        label: 'В очереди',
+        color: 'orange',
+        as: 'area',
+        value: (rows) => rows.at(-1)?.backlog,
+      },
+    ],
+    'line',
+    'count',
+    step,
+    named('Очередь на конец дня', step),
+  );
 }
 
 export function votesChart(stats: ModerationStats, step: Step): Chart {
@@ -861,8 +935,25 @@ export function upstreamChart(days: readonly ServerDay[], step: Step): Chart {
   );
 }
 
-/** How many days the headline shares of the server cover. */
-const WEEK = 7;
+/** The errors of the server over the days given: how many, and their share of the answers. */
+export const errorTotals = (days: readonly ServerDay[]) => ({
+  count: total(days, (day) => day.errors5xx),
+  share: rateOf(
+    [...days],
+    (day) => day.errors5xx,
+    (day) => day.requests,
+  ),
+});
+
+/** The failed calls to My ITMO over the days given. */
+export const failureTotals = (days: readonly ServerDay[]) => ({
+  count: total(days, (day) => day.myItmoFailures),
+  share: rateOf(
+    [...days],
+    (day) => day.myItmoFailures,
+    (day) => day.myItmoCalls,
+  ),
+});
 
 /**
  * A share over the last 7 counted days of the answer and its value by day, for a tile: the errors of

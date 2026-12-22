@@ -64,7 +64,7 @@ describe('Statistics reviews and moderation', () => {
     expect(await within(queue).findByText('Что проверяют')).toBeInTheDocument();
     expect(rowOf(queue, 'Проверка перед публикацией')).toHaveTextContent(/2.*66,7/);
     expect(rowOf(queue, 'Жалобы')).toHaveTextContent(/1.*33,3/);
-    expect(rowOf(queue, 'Голоса против')).toHaveTextContent('0');
+    expect(queue).toHaveTextContent('Нет: Голоса против');
     expect(rowOf(queue, 'Ссылки по предметам')).toHaveTextContent('2');
     expect(rowOf(queue, 'Отзывы о преподавателях')).toHaveTextContent('1');
     expect(queue).not.toHaveTextContent('Разбивка по');
@@ -211,13 +211,13 @@ describe('Statistics reviews and moderation', () => {
     expect(
       await within(reviews).findByRole('figure', { name: 'Новые отзывы по дням, всего 30' }),
     ).toBeInTheDocument();
-    expect(reviews).toHaveTextContent('Своих отзывов сейчас: 140');
+    expect(reviews).toHaveTextContent('30 за 30 дней, всего своих 140');
     const cases = await region('Открытые и решённые заявки по дням');
     const flow = within(cases).getByRole('figure', { name: 'Открытые и решённые заявки по дням' });
     flow.focus();
     await userEvent.keyboard('{End}');
     expect(within(flow).getByRole('status')).toHaveTextContent(/Открыто\s*2.*Решено\s*2/);
-    expect(cases).toHaveTextContent('В очереди на конец первого дня: 5, последнего: 5');
+    expect(cases).toHaveTextContent('5 в очереди сейчас');
     const votes = await region('Голоса за отзывы и ссылки');
     expect(
       within(votes).getByRole('figure', { name: 'Голоса за отзывы и ссылки по дням, всего 270' }),

@@ -1,5 +1,5 @@
-// The time chart of the statistics page: lines, columns and stacked columns over days, runs, weeks
-// or months, drawn in SVG. It is built for moving through: the crosshair, the active points and the
+// The time chart of the statistics page: lines, columns, stacked columns and two opposite flows over
+// days, runs, weeks or months, drawn in SVG. It is built for moving through: the crosshair, the active points and the
 // tooltip glide from point to point, a change of data morphs the old shape into the new one, and the
 // state of the pointer lives in a store of the chart, so moving over it re-renders nothing else.
 
@@ -16,8 +16,8 @@ import {
   type RefObject,
 } from 'react';
 
-import { formatTick, formatValue, type Unit } from './format';
-import { sum, type Chart, type ChartPoint, type ChartSeries } from './model';
+import { formatDecimal, formatTick, formatValue, type Unit } from './format';
+import { isOverlay, sum, type Chart, type ChartPoint, type ChartSeries } from './model';
 
 // ---------------------------------------------------------------- measures
 
@@ -31,8 +31,10 @@ const LABEL_GAP = 28;
 /** The fewest x labels a chart shows: what it starts from while its width is not known. */
 const MIN_LABELS = 2;
 const MAX_BAR = 24;
-const BAR_SHARE = 0.78;
-const BAR_RADIUS = 3;
+const BAR_SHARE = 0.72;
+const BAR_RADIUS = 2;
+/** Weekends are shaded while a day is wide enough to see; more days than this are a blur. */
+const REST_UP_TO = 92;
 /** A line with this many points or fewer shows each of them as a dot. */
 const DOTS_UP_TO = 8;
 
@@ -80,7 +82,14 @@ function useWidth(): [RefObject<HTMLDivElement | null>, number | null] {
  * every render, and a chart must not start moving because of that.
  */
 function useSettled(chart: Chart): Chart {
-  const signature = JSON.stringify([chart.kind, chart.unit, chart.series, chart.points]);
+  const signature = JSON.stringify([
+    chart.kind,
+    chart.unit,
+    chart.fit,
+    chart.mirror,
+    chart.series,
+    chart.points,
+  ]);
   const [settled, setSettled] = useState({ chart, signature });
   if (settled.signature !== signature) setSettled({ chart, signature });
   return settled.signature === signature ? settled.chart : chart;
@@ -88,20 +97,23 @@ function useSettled(chart: Chart): Chart {
 
 // ---------------------------------------------------------------- scale and frames
 
-/** Round axis values from zero up to the first one above `max`. */
-function niceTicks(max: number, unit: Unit): number[] {
-  const rough = (max || 1) / 4;
+/** Round axis values from the last one below `low` up to the first one above `high`. */
+function niceTicks(low: number, high: number, unit: Unit): number[] {
+  const rough = (high - low || 1) / 4;
   const power = 10 ** Math.floor(Math.log10(rough));
   const lead = rough / power;
   let step = (lead <= 1 ? 1 : lead <= 2 ? 2 : lead <= 5 ? 5 : 10) * power;
   if (unit === 'count') step = Math.max(1, step);
-  const top = Math.max(step, Math.ceil((max || 1) / step) * step);
-  const ticks: number[] = [];
-  for (let tick = 0; tick <= top + step / 1000; tick += step) {
-    ticks.push(Math.round(tick * 1000) / 1000);
-  }
-  return ticks;
+  const first = Math.floor(low / step);
+  const last = Math.max(first + 1, Math.ceil(high / step));
+  return Array.from(
+    { length: last - first + 1 },
+    (_, index) => Math.round((first + index) * step * 1000) / 1000,
+  );
 }
+
+/** Whether a series is a line: every one of a line chart, and an overlay of any other. */
+const isLineIn = (chart: Chart, series: ChartSeries) => chart.kind === 'line' || isOverlay(series);
 
 interface FramePoint {
   key: string;
@@ -111,14 +123,23 @@ interface FramePoint {
   values: (number | null)[];
 }
 
-/** What a chart draws at one moment: the points and the value at the top of the y axis. */
+/** What a chart draws at one moment: the points and the values at the two ends of the y axis. */
 interface Frame {
+  bottom: number;
   top: number;
   points: FramePoint[];
 }
 
+/** The frame a chart comes to rest in, with its axis values. */
+interface Target extends Frame {
+  ticks: number[];
+}
+
+/** The part of the span a fitted axis leaves free under the lowest value. */
+const FIT_ROOM = 0.15;
+
 /** The frame a chart comes to rest in. A hidden series of columns gives its room to the others. */
-function frameOf(chart: Chart, hidden: readonly string[]): Frame {
+function frameOf(chart: Chart, hidden: readonly string[]): Target {
   const isLine = chart.kind === 'line';
   const count = chart.points.length;
   const seen = new Map<string, number>();
@@ -129,32 +150,45 @@ function frameOf(chart: Chart, hidden: readonly string[]): Frame {
     return {
       key: repeat ? `${point.full}#${repeat}` : point.full,
       at: isLine ? (count > 1 ? index / (count - 1) : 0.5) : (index + 0.5) / count,
-      values: chart.series.map((series) => {
+      values: chart.series.map((series, order) => {
         const value = point.values[series.key];
         if (value === undefined) return null;
-        return !isLine && hidden.includes(series.key) ? 0 : value;
+        if (!isLineIn(chart, series) && hidden.includes(series.key)) return 0;
+        // The second of two opposite flows is drawn under the zero line.
+        return chart.mirror && order === 1 ? -value : value;
       }),
     };
   });
-  const visible = chart.series.flatMap((series, index) =>
-    hidden.includes(series.key) ? [] : [index],
+  const shown = chart.series.flatMap((series, index) =>
+    hidden.includes(series.key) ? [] : [{ index, isLine: isLineIn(chart, series) }],
   );
-  const highest = Math.max(
-    0,
-    ...points.map((point) => {
-      const values = visible.map((index) => point.values[index] ?? 0);
-      return chart.kind === 'stacked' ? sum(values) : Math.max(0, ...values);
-    }),
-  );
-  return { top: niceTicks(highest, chart.unit).at(-1) ?? 1, points };
+  const extremes = points.flatMap((point) => {
+    const of = (list: typeof shown) => list.flatMap(({ index }) => point.values[index] ?? []);
+    const columns = of(shown.filter((item) => !item.isLine));
+    return [
+      ...of(shown.filter((item) => item.isLine)),
+      ...(chart.kind === 'stacked' ? [sum(columns)] : columns),
+    ];
+  });
+  const high = Math.max(0, ...extremes);
+  const lowest = extremes.length ? Math.min(...extremes) : 0;
+  const low = chart.fit
+    ? Math.max(0, lowest - (high - lowest || high || 1) * FIT_ROOM)
+    : Math.min(0, lowest);
+  const ticks = niceTicks(low, high, chart.unit);
+  return { bottom: ticks[0] ?? 0, top: ticks.at(-1) ?? 1, ticks, points };
 }
+
+/** Where columns stand and shapes grow from: zero, or the bottom of a fitted axis. */
+const floorOf = (frame: Frame) => Math.max(0, frame.bottom);
 
 /** The frame a chart grows from: every point in its place with nothing in it yet. */
 const flat = (frame: Frame): Frame => ({
+  bottom: frame.bottom,
   top: frame.top,
   points: frame.points.map((point) => ({
     ...point,
-    values: point.values.map((value) => (value === null ? null : 0)),
+    values: point.values.map((value) => (value === null ? null : floorOf(frame))),
   })),
 });
 
@@ -165,6 +199,7 @@ const flat = (frame: Frame): Frame => ({
 function startOf(from: Frame, to: Frame): Frame {
   const known = new Map(from.points.map((point) => [point.key, point]));
   return {
+    bottom: from.bottom,
     top: from.top,
     points: to.points.map((point) => {
       const before = known.get(point.key);
@@ -172,7 +207,7 @@ function startOf(from: Frame, to: Frame): Frame {
         key: point.key,
         at: before?.at ?? point.at,
         values: point.values.map((value, index) =>
-          value === null ? null : (before?.values[index] ?? 0),
+          value === null ? null : (before?.values[index] ?? floorOf(to)),
         ),
       };
     }),
@@ -183,6 +218,7 @@ const lerp = (from: number, to: number, share: number) => from + (to - from) * s
 
 function between(from: Frame, to: Frame, share: number): Frame {
   return {
+    bottom: lerp(from.bottom, to.bottom, share),
     top: lerp(from.top, to.top, share),
     points: to.points.map((point, index) => {
       const start = from.points[index];
@@ -279,44 +315,27 @@ interface Plot {
 }
 
 const xOf = (plot: Plot, at: number) => plot.left + at * (plot.right - plot.left);
-const yOf = (plot: Plot, value: number, top: number) =>
-  plot.bottom - (top > 0 ? value / top : 0) * (plot.bottom - plot.top);
+const yOf = (plot: Plot, value: number, { bottom, top }: Pick<Frame, 'bottom' | 'top'>) =>
+  plot.bottom - (top > bottom ? (value - bottom) / (top - bottom) : 0) * (plot.bottom - plot.top);
 
-/** A curve through the points that never overshoots a value: a monotone cubic. */
-function smoothPath(points: readonly (readonly [number, number])[]): string {
-  const count = points.length;
-  if (count === 0) return '';
-  const x = points.map((point) => point[0]);
-  const y = points.map((point) => point[1]);
-  if (count < 3) return `M${points.map((point) => point.join(',')).join('L')}`;
-  const step = x.slice(1).map((value, index) => value - (x[index] ?? 0) || 1e-6);
-  const slope = y.slice(1).map((value, index) => (value - (y[index] ?? 0)) / (step[index] ?? 1));
-  const tangent = x.map((_, index) => {
-    if (index === 0) return slope[0] ?? 0;
-    if (index === count - 1) return slope[count - 2] ?? 0;
-    const before = slope[index - 1] ?? 0;
-    const after = slope[index] ?? 0;
-    if (before * after <= 0) return 0;
-    const left = step[index - 1] ?? 1;
-    const right = step[index] ?? 1;
-    return (3 * (left + right)) / ((2 * right + left) / before + (right + 2 * left) / after);
-  });
-  let path = `M${x[0]},${y[0]}`;
-  for (let index = 0; index < count - 1; index += 1) {
-    const third = (step[index] ?? 0) / 3;
-    const fromX = x[index] ?? 0;
-    const fromY = y[index] ?? 0;
-    const toX = x[index + 1] ?? 0;
-    const toY = y[index + 1] ?? 0;
-    path += `C${fromX + third},${fromY + (tangent[index] ?? 0) * third},${toX - third},${toY - (tangent[index + 1] ?? 0) * third},${toX},${toY}`;
-  }
-  return path;
-}
+/** Straight from point to point: a curve would draw values nobody counted. */
+const linePath = (points: readonly (readonly [number, number])[]): string =>
+  points.length ? `M${points.map((point) => point.join(',')).join('L')}` : '';
 
-/** A column or a part of one; `isTop` rounds its upper corners. */
-function barPath(x: number, y: number, width: number, height: number, isTop: boolean): string {
-  const radius = isTop ? Math.min(BAR_RADIUS, width / 2, height) : 0;
-  return `M${x},${y + height}V${y + radius}Q${x},${y} ${x + radius},${y}H${x + width - radius}Q${x + width},${y} ${x + width},${y + radius}V${y + height}Z`;
+/** A column or a part of one; `round` names the end that gets rounded corners. */
+function barPath(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  round: 'top' | 'bottom' | null,
+): string {
+  const radius = round ? Math.min(BAR_RADIUS, width / 2, height) : 0;
+  const right = x + width;
+  const end = y + height;
+  return round === 'bottom'
+    ? `M${x},${y}V${end - radius}Q${x},${end} ${x + radius},${end}H${right - radius}Q${right},${end} ${right},${end - radius}V${y}Z`
+    : `M${x},${end}V${y + radius}Q${x},${y} ${x + radius},${y}H${right - radius}Q${right},${y} ${right},${y + radius}V${end}Z`;
 }
 
 /**
@@ -349,23 +368,43 @@ interface MarksProps {
 }
 
 function Lines({ chart, frame, plot, hidden, lit }: MarksProps) {
+  const id = useId();
   return (
     <>
       {chart.series.map((series, index) => {
+        if (!isLineIn(chart, series)) return null;
         const points = frame.points.flatMap((point) => {
           const value = point.values[index];
-          return value == null ? [] : [[xOf(plot, point.at), yOf(plot, value, frame.top)] as const];
+          return value == null ? [] : [[xOf(plot, point.at), yOf(plot, value, frame)] as const];
         });
+        const path = linePath(points);
+        const first = points[0];
+        const last = points.at(-1);
+        const floor = yOf(plot, floorOf(frame), frame);
         return (
           <g
             key={series.key}
             className="st-series"
             data-series={series.color}
+            data-as={series.as}
             data-hidden={hidden.includes(series.key)}
             data-dim={lit !== null && lit !== series.key}
           >
-            <path className="st-line" d={smoothPath(points)} />
-            {points.length <= DOTS_UP_TO
+            {series.as === 'area' && first && last ? (
+              <>
+                <linearGradient id={`${id}-${index}`} x1="0" x2="0" y1="0" y2="1">
+                  <stop className="st-fade-from" offset="0" />
+                  <stop className="st-fade-to" offset="1" />
+                </linearGradient>
+                <path
+                  className="st-area"
+                  fill={`url(#${id}-${index})`}
+                  d={`${path}L${last[0]},${floor}L${first[0]},${floor}Z`}
+                />
+              </>
+            ) : null}
+            <path className="st-line" d={path} />
+            {!isOverlay(series) && points.length <= DOTS_UP_TO
               ? points.map(([x, y], dot) => (
                   // The points of a short line are told apart by their order alone.
                   <circle key={dot} className="st-dot" cx={x} cy={y} r="3" />
@@ -382,26 +421,32 @@ function Columns({ chart, frame, plot, hidden, lit, barsRef }: MarksProps) {
   const isStacked = chart.kind === 'stacked';
   const band = (plot.right - plot.left) / Math.max(frame.points.length, 1);
   const width = Math.min(MAX_BAR, band * BAR_SHARE);
-  const shown = chart.series.filter((series) => !hidden.includes(series.key));
-  const side = isStacked ? width : width / Math.max(shown.length, 1);
-  const lastShown = shown.at(-1)?.key;
+  const columns = chart.series.flatMap((series, index) =>
+    isLineIn(chart, series) ? [] : [{ series, index }],
+  );
+  const shown = columns.filter(({ series }) => !hidden.includes(series.key));
+  // Stacked parts and opposite flows share one place; anything else stands side by side.
+  const isShared = isStacked || chart.mirror === true;
+  const side = isShared ? width : width / Math.max(shown.length, 1);
+  const lastShown = shown.at(-1)?.series.key;
   return (
     <g ref={barsRef} className="st-bars" data-stacked={isStacked && !chart.oneOf}>
-      {frame.points.map((point) => {
+      {frame.points.map((point, position) => {
         const centre = xOf(plot, point.at);
         let below = 0;
         let place = 0;
         return (
-          <g key={point.key} className="st-col">
-            {chart.series.map((series, index) => {
+          <g key={point.key} className="st-col" data-open={chart.points[position]?.isOpen}>
+            {columns.map(({ series, index }) => {
               const value = point.values[index] ?? 0;
               const isHidden = hidden.includes(series.key);
               const base = isStacked ? below : 0;
-              const x = isStacked ? centre - width / 2 : centre - width / 2 + place * side;
+              const x = centre - width / 2 + (isShared ? 0 : place * side);
               if (isStacked) below += value;
               else if (!isHidden) place += 1;
-              const y = yOf(plot, base + value, frame.top);
-              const height = Math.max(0, yOf(plot, base, frame.top) - y);
+              const ends = [yOf(plot, base, frame), yOf(plot, base + value, frame)];
+              const y = Math.min(...ends);
+              const isEnd = !isStacked || chart.oneOf === true || series.key === lastShown;
               return (
                 <path
                   key={series.key}
@@ -413,13 +458,38 @@ function Columns({ chart, frame, plot, hidden, lit, barsRef }: MarksProps) {
                     x,
                     y,
                     side,
-                    height,
-                    !isStacked || chart.oneOf === true || series.key === lastShown,
+                    Math.max(...ends) - y,
+                    isEnd ? (value < 0 ? 'bottom' : 'top') : null,
                   )}
                 />
               );
             })}
           </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/** Saturdays and Sundays as a faint band behind the marks: a weekly dip explains itself. */
+function RestDays({ chart, frame, plot }: Pick<MarksProps, 'chart' | 'frame' | 'plot'>) {
+  const count = chart.points.length;
+  if (count < 3 || count > REST_UP_TO) return null;
+  const band = (plot.right - plot.left) / (chart.kind === 'line' ? count - 1 : count);
+  return (
+    <g className="st-rest" aria-hidden="true">
+      {frame.points.map((point, index) => {
+        if (!chart.points[index]?.isRest) return null;
+        const left = Math.max(plot.left, xOf(plot, point.at) - band / 2);
+        const right = Math.min(plot.right, xOf(plot, point.at) + band / 2);
+        return (
+          <rect
+            key={point.key}
+            x={left}
+            width={Math.max(0, right - left)}
+            y={plot.top}
+            height={plot.bottom - plot.top}
+          />
         );
       })}
     </g>
@@ -508,6 +578,17 @@ function HoverMarks({
   );
 }
 
+/** The swatch of a series: a line for a line, a box for columns. */
+function SeriesKey({ chart, series }: { chart: Chart; series: ChartSeries }) {
+  return (
+    <span
+      className={isLineIn(chart, series) ? 'st-key-line' : 'st-key-box'}
+      data-series={series.color}
+      data-as={series.as}
+    />
+  );
+}
+
 interface TipRow {
   series: ChartSeries;
   value: number;
@@ -518,8 +599,14 @@ function tipRows(chart: Chart, point: ChartPoint, hidden: readonly string[]): Ti
     const value = point.values[series.key];
     return value === undefined || hidden.includes(series.key) ? [] : [{ series, value }];
   });
-  // Stacked columns are drawn bottom to top; the readout lists them top to bottom.
-  return chart.kind === 'stacked' ? rows.reverse() : rows;
+  // Stacked columns are drawn bottom to top; the readout lists them top to bottom, then the lines
+  // that lie over them.
+  return chart.kind === 'stacked'
+    ? [
+        ...rows.filter(({ series }) => !isOverlay(series)).reverse(),
+        ...rows.filter(({ series }) => isOverlay(series)),
+      ]
+    : rows;
 }
 
 const TIP_GAP = 14;
@@ -571,26 +658,31 @@ function HoverTip({
   }, [index, xs, band, kind, plot.top, width, glide]);
 
   const rows = point ? tipRows(chart, point, hidden) : [];
+  const parts = rows.filter(({ series }) => !isOverlay(series));
   return (
     <div ref={box} className="st-tip" role="status" data-on={index !== null}>
       {point ? (
         <>
-          <div className="st-tip-title">{point.full}</div>
+          <div className="st-tip-title">
+            {point.full}
+            {point.isOpen ? `, ${chart.per === 'month' ? 'месяц' : 'день'} ещё идёт` : ''}
+          </div>
           {rows.map(({ series, value }) => (
             <div className="st-tip-row" key={series.key}>
-              <span
-                className={chart.kind === 'line' ? 'st-key-line' : 'st-key-box'}
-                data-series={series.color}
-              />
+              <SeriesKey chart={chart} series={series} />
               <span className="st-tip-label">{series.label}</span>
-              <span className="st-tip-value">{formatValue(value, chart.unit)}</span>
+              <span className="st-tip-value">
+                {isOverlay(series) && chart.unit === 'count' && value < 100
+                  ? formatDecimal(value)
+                  : formatValue(value, chart.unit)}
+              </span>
             </div>
           ))}
-          {chart.kind === 'stacked' && !chart.oneOf && rows.length > 1 ? (
+          {chart.kind === 'stacked' && !chart.oneOf && parts.length > 1 ? (
             <div className="st-tip-row st-tip-total">
               <span className="st-tip-label">Всего</span>
               <span className="st-tip-value">
-                {formatValue(sum(rows.map((row) => row.value)), chart.unit)}
+                {formatValue(sum(parts.map((row) => row.value)), chart.unit)}
               </span>
             </div>
           ) : null}
@@ -607,7 +699,9 @@ function summaryOf(chart: Chart): string {
   const first = chart.points.at(0);
   const last = chart.points.at(-1);
   if (!first || !last) return 'Нет данных.';
-  const series = chart.series.flatMap((item) => {
+  // The averages lie over a series that is already told.
+  const told = chart.series.filter((item) => !isOverlay(item));
+  const series = told.flatMap((item) => {
     const values = chart.points.flatMap((point) => point.values[item.key] ?? []);
     const latest = values.at(-1);
     if (latest === undefined) return [];
@@ -640,9 +734,10 @@ export function TimeChart({ chart: given, height = 240 }: { chart: Chart; height
   const frame = useFrame(target, width !== null && !isStill);
   const glide = isStill ? 0 : GLIDE_MS;
 
-  const ticks = niceTicks(target.top, chart.unit);
-  const yWidth =
-    Math.max(...ticks.map((tick) => formatTick(tick, chart.unit).length)) * LABEL_CHAR + 12;
+  const { ticks } = target;
+  const isLine = chart.kind === 'line';
+  const tickText = (tick: number) => formatTick(chart.mirror ? Math.abs(tick) : tick, chart.unit);
+  const yWidth = Math.max(...ticks.map((tick) => tickText(tick).length)) * LABEL_CHAR + 12;
   const plot: Plot = {
     left: yWidth,
     right: Math.max(yWidth + 1, (width ?? 0) - PAD_RIGHT),
@@ -651,7 +746,6 @@ export function TimeChart({ chart: given, height = 240 }: { chart: Chart; height
   };
   const labels = chart.points.map((point) => point.label);
   const labelled = labelIndexes(labels, width === null ? null : plot.right - plot.left);
-  const isLine = chart.kind === 'line';
 
   const geometry = useMemo<HoverGeometry>(() => {
     const area = { left: plot.left, right: plot.right, top: plot.top, bottom: plot.bottom };
@@ -662,14 +756,14 @@ export function TimeChart({ chart: given, height = 240 }: { chart: Chart; height
       lines:
         chart.kind === 'line'
           ? chart.series.flatMap((series, index) =>
-              out.includes(series.key)
+              out.includes(series.key) || isOverlay(series)
                 ? []
                 : [
                     {
                       series,
                       ys: target.points.map((point) => {
                         const value = point.values[index];
-                        return value == null ? null : yOf(area, value, target.top);
+                        return value == null ? null : yOf(area, value, target);
                       }),
                     },
                   ],
@@ -742,7 +836,7 @@ export function TimeChart({ chart: given, height = 240 }: { chart: Chart; height
                 onFocus={() => setLit(series.key)}
                 onBlur={() => setLit(null)}
               >
-                <span className={isLine ? 'st-key-line' : 'st-key-box'} />
+                <SeriesKey chart={chart} series={series} />
                 {series.label}
               </button>
             </li>
@@ -753,11 +847,12 @@ export function TimeChart({ chart: given, height = 240 }: { chart: Chart; height
         <svg className="st-plot-svg" width={width ?? 0} height={height} role="presentation">
           {width === null ? null : (
             <>
+              <RestDays chart={chart} frame={frame} plot={plot} />
               <g className="st-grid" aria-hidden="true">
                 {ticks.map((tick) => {
-                  const y = yOf(plot, tick, frame.top);
-                  return y < plot.top - 1 ? null : (
-                    <g key={tick}>
+                  const y = yOf(plot, tick, frame);
+                  return y < plot.top - 1 || y > plot.bottom + 1 ? null : (
+                    <g key={tick} data-zero={chart.mirror === true && tick === 0}>
                       <line x1={plot.left} x2={plot.right} y1={y} y2={y} />
                       <text
                         className="st-axis-label"
@@ -766,7 +861,7 @@ export function TimeChart({ chart: given, height = 240 }: { chart: Chart; height
                         dy="0.32em"
                         textAnchor="end"
                       >
-                        {formatTick(tick, chart.unit)}
+                        {tickText(tick)}
                       </text>
                     </g>
                   );
@@ -791,7 +886,8 @@ export function TimeChart({ chart: given, height = 240 }: { chart: Chart; height
                   );
                 })}
               </g>
-              {isLine ? <Lines {...marks} /> : <Columns {...marks} />}
+              {isLine ? null : <Columns {...marks} />}
+              <Lines {...marks} />
               <HoverMarks hover={hover} geometry={geometry} barsRef={barsRef} glide={glide} />
               <rect
                 className="st-hit"

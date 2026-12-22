@@ -18,7 +18,7 @@ The browser is a connected client of the user's account (Backend `docs/contracts
 client `web`): the phone approves it, Backend sets the httpOnly `iw_client` cookie with its
 connection token, and the browser has no ITMO.ID session. The connection ends after 30 days without
 requests, on Выйти (`DELETE /api/client/self`) or when the user disconnects it on the phone or in
-Устройства. Moderator and admin routes want a phone approval at most 7 days old; an older one gets
+Устройства. Moderator and admin routes want a phone approval at most 30 days old (Backend's `WEB_ADMIN_MAX_AGE`); an older one gets
 `401 reauth_required` and a `RENEW` QR. Only the phone app approves; a browser cannot approve
 another. What happens when a connection ends is described in `../architecture.md` (Session).
 

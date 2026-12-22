@@ -10,6 +10,7 @@ import type {
   ModerationAction,
   ModerationCase,
   ModerationDecision,
+  PublishedSubjectLink,
   SubjectLinkTarget,
   TeacherReviewTarget,
 } from '../features/moderation/types';
@@ -58,6 +59,22 @@ export function pageOf<T>(all: readonly T[], request: Request, defaultSize = 20)
     size,
     total: all.length,
   } satisfies AdminPage<T>;
+}
+
+/** A link of the subject that is already published, as the moderator sees it next to a new one. */
+export function publishedLink(
+  id: string,
+  title: string,
+  overrides: Partial<PublishedSubjectLink['link']> = {},
+  sameUrl = false,
+  caseId: string | null = null,
+): PublishedSubjectLink {
+  const { link, author } = linkTarget({ id, title });
+  return {
+    link: { ...link, status: 'PUBLISHED', author, ...overrides },
+    sameUrl,
+    caseId,
+  };
 }
 
 interface CaseSeed {
@@ -392,7 +409,12 @@ function decidedTarget(
         return {
           ...target,
           revision,
-          link: { ...link, visibility: revision.visibility, flowId: revision.flowId, audienceLabel },
+          link: {
+            ...link,
+            visibility: revision.visibility,
+            flowId: revision.flowId,
+            audienceLabel,
+          },
         };
       }
       return {
@@ -492,7 +514,9 @@ function isAccepted(target: Target | null, action: DecisionRequest['action']): b
  * The queue, case details and decisions over [cases], the way Backend keeps them:
  * - open cases come oldest first, closed ones most recently closed first;
  * - a terminal decision resolves the case and changes its target; `RESTRICT_USER` and
- *   `HIDE_ALL_BY_USER` keep it open;
+ *   `HIDE_ALL_BY_USER` keep it open; a resolved case still takes `HIDE` and `RESTORE`;
+ * - a published link next to a reviewed one is gone from the list while the case it names (`caseId`)
+ *   has it hidden;
  * - an author has one history per kind of content and one set of restrictions, the same on every
  *   case of theirs and in [restrictions], which a `RESTRICT_USER` decision adds to;
  * - `HIDE_ALL_BY_USER` hides everything published by the author, rejects what waits for review
@@ -612,7 +636,14 @@ export function moderationBackend(
           expiresAt,
         })),
     };
-    return { ...item, target: { ...target, submitterHistory } as Target };
+    const answered = { ...target, submitterHistory } as Target;
+    if (answered.targetType === 'SUBJECT_RESOURCE' && answered.published) {
+      answered.published = answered.published.filter(({ caseId }) => {
+        const about = caseId ? state.get(caseId)?.target : null;
+        return !about || !isHidden(about);
+      });
+    }
+    return { ...item, target: answered };
   }
 
   // When a case left the queue, for the ones that did so here.
@@ -652,7 +683,9 @@ export function moderationBackend(
       decisions.push({ caseId: id, body, csrf: request.headers.get('X-Web-Request') });
       const current = state.get(id);
       if (!current) return fail(404, 'not_found');
-      if (current.status !== 'OPEN' && body.action !== 'RESTORE') {
+      const appended =
+        current.status === 'RESOLVED' && (body.action === 'HIDE' || body.action === 'RESTORE');
+      if (current.status !== 'OPEN' && !appended) {
         return fail(409, 'business_rule_violation');
       }
       if (!isValidFlow(current.target, body)) return fail(400, 'invalid_request_data');

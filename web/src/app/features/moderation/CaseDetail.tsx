@@ -31,7 +31,7 @@ import { casePath, decide, DECISION_FORGETS, MODERATION } from './api';
 import { CaseAuthor } from './CaseAuthor';
 import { CaseChanges } from './CaseChanges';
 import { CaseHistory } from './CaseHistory';
-import { LinkFlows, LinkPreview, ReviewPreview } from './CasePreview';
+import { LinkFlows, LinkPreview, PublishedLinks, ReviewPreview } from './CasePreview';
 import { FlowDialog, HideAllDialog, RejectDialog, RestrictDialog } from './DecisionDialogs';
 import {
   canApproveForAnotherFlow,
@@ -202,18 +202,34 @@ export function CaseDetail({
   });
   const pending = decision.isPending;
 
+  /** Hides a link published next to the reviewed one, through its own case; this case stays open. */
+  const takeDown = useApiMutation({
+    run: async (publishedCaseId: string) => {
+      const updated = await decide(publishedCaseId, { action: 'HIDE' });
+      announce(doneText('HIDE', updated.targetType), updated, true);
+      return updated;
+    },
+    forgets: DECISION_FORGETS,
+    failed: 'Не удалось скрыть ссылку',
+    errors: {
+      business_rule_violation: 'Ссылка изменилась, обновите страницу',
+      permission_denied: 'Свою ссылку модератор не скрывает, это может администратор',
+      not_found: 'Ссылку уже удалили',
+    },
+  });
+
   /**
    * The toast of a decision, with `Отменить` while Backend offers it. The button is reached by the
    * pointer or by Tab, never by a single key: the keys that decide stay one press from a decision,
    * and none of them is one press from an undo.
    */
-  function announce(text: string, updated: ModerationCase) {
+  function announce(text: string, updated: ModerationCase, aside = false) {
     const latest = updated.decisions.at(-1);
     if (!latest || !canRevert(latest)) {
       notify.show(text);
       return;
     }
-    const request = { caseId: updated.id, targetType: updated.targetType, decision: latest };
+    const request = { caseId: updated.id, targetType: updated.targetType, decision: latest, aside };
     const dismiss = toast({
       body: text,
       autoHideDuration: UNDO_TOAST_MS,
@@ -453,6 +469,13 @@ export function CaseDetail({
                       ) : (
                         <ReviewPreview target={target} />
                       )}
+                      {link ? (
+                        <PublishedLinks
+                          target={link}
+                          onHide={(id) => takeDown.mutate(id)}
+                          hidingId={takeDown.isPending ? takeDown.variables : null}
+                        />
+                      ) : null}
                       {link ? (
                         <LinkFlows
                           options={flows}

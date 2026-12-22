@@ -122,4 +122,29 @@ describe('TimeChart', () => {
     const chart = screen.getByRole('figure', { name: 'Активные клиенты по дням' });
     expect(within(chart).queryByRole('button')).not.toBeInTheDocument();
   });
+
+  it('reads two opposite flows as counts, whichever side of zero they are drawn on', async () => {
+    const mirrored = { ...chartOf('bars'), mirror: true };
+    renderInApp(<TimeChart chart={{ ...mirrored, series: mirrored.series.slice(0, 2) }} />);
+    const chart = screen.getByRole('figure', { name: 'Активные клиенты по дням' });
+
+    chart.focus();
+    await userEvent.keyboard('{End}');
+
+    expect(within(chart).getByRole('status')).toHaveTextContent(/^3 сент\.За день12За 7 дней22$/);
+  });
+
+  it('says that the count of today is not final', async () => {
+    const chart = chartOf('bars');
+    const points = chart.points.map((point, index) => ({ ...point, isOpen: index === 2 }));
+    renderInApp(<TimeChart chart={{ ...chart, series: chart.series.slice(0, 1), points }} />);
+    const figure = screen.getByRole('figure', { name: 'Активные клиенты по дням' });
+
+    figure.focus();
+    await userEvent.keyboard('{End}');
+    expect(within(figure).getByRole('status')).toHaveTextContent('день ещё идёт');
+
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(within(figure).getByRole('status')).not.toHaveTextContent('день ещё идёт');
+  });
 });

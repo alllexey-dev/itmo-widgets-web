@@ -77,6 +77,8 @@ export interface RevertRequest {
   caseId: string;
   targetType: TargetType;
   decision: ModerationDecision;
+  /** The decision was about something next to the case on screen, which stays there after the undo. */
+  aside?: boolean;
 }
 
 /**

@@ -41,15 +41,12 @@ describe('Statistics audience', () => {
 
     renderApp('/admin/dashboard?tab=audience');
 
-    expect(await group('Пользователи')).toHaveTextContent(/1\s250/);
-    expect(await group('Новые за 7 дней')).toHaveTextContent('42');
-    const period = await group('Новые за период');
-    expect(period).toHaveTextContent('30');
-    expect(period).toHaveTextContent('за 30 дней');
     const users = await region('Новые пользователи');
     expect(
       await within(users).findByRole('figure', { name: 'Новые пользователи по дням, всего 30' }),
     ).toBeInTheDocument();
+    expect(users).toHaveTextContent('30 за 30 дней');
+    expect(await region('Рост числа пользователей')).toHaveTextContent(/1\s250 сейчас/);
   });
 
   it('counts the clients of every kind together by default', async () => {
@@ -61,8 +58,11 @@ describe('Statistics audience', () => {
     expect(await group('Активны за сутки')).toHaveTextContent('350');
     expect(await group('Активны за 7 дней')).toHaveTextContent('620');
     expect(await group('Активны за 30 дней')).toHaveTextContent('960');
-    // 350 of the 960 clients of the month came in the last day.
-    expect(await group('Заходят каждый день')).toHaveTextContent('36,5 %');
+    // The clients of the last seven nights over those of the week: how many days one of them comes.
+    const section = await region('Клиенты');
+    expect(within(section).getByRole('group', { name: 'Дней в неделю' })).toHaveTextContent(
+      'заходит в среднем клиент',
+    );
     const kinds = await region('Откуда заходят');
     expect(rowOf(kinds, 'Android')).toHaveTextContent(/800.*83,3/);
     expect(rowOf(kinds, 'iOS')).toHaveTextContent(/100.*10,4/);
@@ -119,9 +119,9 @@ describe('Statistics audience', () => {
     expect(await group('Активны за сутки')).toHaveTextContent('10');
     const browsers = await region('Браузеры');
     expect(rowOf(browsers, 'Chrome 131')).toHaveTextContent(/40.*66,7/);
-    const versions = await region('Как расходятся версии');
-    expect(versions).toHaveTextContent('У сайта одна сборка на всех');
-    expect(within(versions).queryByRole('figure')).not.toBeInTheDocument();
+    const visits = await region('Сколько заходят на сайт');
+    expect(visits).toHaveTextContent('У сайта одна сборка на всех');
+    expect(within(visits).getByRole('figure')).toBeInTheDocument();
   });
 
   it('says so when no client of the chosen kind came in 30 days', async () => {
@@ -132,30 +132,36 @@ describe('Statistics audience', () => {
 
     expect(await group('Активны за сутки')).toHaveTextContent('0');
     expect(await screen.findAllByText('За 30 дней никто не заходил')).toHaveLength(2);
-    expect(screen.getAllByText('Истории пока нет')).toHaveLength(2);
+    expect(screen.getAllByText('Истории пока нет')).toHaveLength(1);
   });
 
   it('cuts the client charts to the chosen period of their history', async () => {
     mockSession(userOf(['ADMIN']));
     mockStats({ clients: clientsOf({ history: clientHistoryOf(90) }) });
     renderApp('/admin/dashboard?tab=audience');
-    const active = await region('Активные клиенты');
+    const active = await region('Кто заходит каждый день');
     expect(
-      await within(active).findByRole('figure', { name: 'Активные клиенты по дням, 30 дней' }),
+      await within(active).findByRole('figure', {
+        name: 'Активные за день клиенты по типам клиентов, 30 дней',
+      }),
     ).toBeInTheDocument();
 
     const periods = screen.getByRole('radiogroup', { name: 'Период' });
     await userEvent.click(within(periods).getByRole('radio', { name: '90 дней' }));
 
     expect(
-      await within(active).findByRole('figure', { name: 'Активные клиенты по дням, 90 дней' }),
+      await within(active).findByRole('figure', {
+        name: 'Активные за день клиенты по типам клиентов, 90 дней',
+      }),
     ).toBeInTheDocument();
     expect(window.location.search).toBe('?tab=audience&period=90');
 
     await userEvent.click(within(periods).getByRole('radio', { name: '7 дней' }));
 
     expect(
-      await within(active).findByRole('figure', { name: 'Активные клиенты по дням, 7 дней' }),
+      await within(active).findByRole('figure', {
+        name: 'Активные за день клиенты по типам клиентов, 7 дней',
+      }),
     ).toBeInTheDocument();
   });
 
@@ -165,16 +171,13 @@ describe('Statistics audience', () => {
 
     renderApp('/admin/dashboard?tab=audience');
 
-    const active = await region('Активные клиенты');
+    const active = await region('Кто заходит каждый день');
     expect(
-      await within(active).findByRole('figure', { name: 'Активные клиенты по дням, 12 дней' }),
-    ).toBeInTheDocument();
-    expect(active).toHaveTextContent('История клиентов — 12 дней');
-    expect(
-      within(await region('Кто заходит каждый день')).getByRole('figure', {
+      await within(active).findByRole('figure', {
         name: 'Активные за день клиенты по типам клиентов, 12 дней',
       }),
     ).toBeInTheDocument();
+    expect(active).toHaveTextContent('История клиентов — 12 дней');
   });
 
   it('keeps the tiles of the rolling windows as they are in any period', async () => {
@@ -187,8 +190,10 @@ describe('Statistics audience', () => {
     const periods = screen.getByRole('radiogroup', { name: 'Период' });
     await userEvent.click(within(periods).getByRole('radio', { name: '7 дней' }));
 
-    const active = await region('Активные клиенты');
-    await within(active).findByRole('figure', { name: 'Активные клиенты по дням, 7 дней' });
+    const active = await region('Кто заходит каждый день');
+    await within(active).findByRole('figure', {
+      name: 'Активные за день клиенты по типам клиентов, 7 дней',
+    });
     expect(month.textContent).toBe(before);
   });
 
@@ -196,7 +201,8 @@ describe('Statistics audience', () => {
     mockSession(userOf(['ADMIN']));
     const requested = mockStats();
     renderApp('/admin/dashboard?tab=audience');
-    expect(await group('Новые за период')).toHaveTextContent('за 30 дней');
+    const users = await region('Новые пользователи');
+    expect(await within(users).findByText('за 30 дней')).toBeInTheDocument();
     // The default 30 days are Backend's own: no parameter at all.
     expect(requested).toContain('/api/admin/stats/audience');
 
@@ -205,9 +211,10 @@ describe('Statistics audience', () => {
 
     const from = daysBefore(moscowToday(), 6);
     await waitFor(() => expect(requested).toContain(`/api/admin/stats/audience?from=${from}`));
-    await waitFor(async () =>
-      expect(await group('Новые за период')).toHaveTextContent('за 7 дней'),
-    );
+    expect(await within(users).findByText('за 7 дней')).toBeInTheDocument();
+    // And the seven days before them, to compare with.
+    const earlier = `from=${daysBefore(moscowToday(), 13)}&to=${daysBefore(moscowToday(), 7)}`;
+    await waitFor(() => expect(requested).toContain(`/api/admin/stats/audience?${earlier}`));
   });
 
   it('draws the new users and the growth of accounts of the period', async () => {
@@ -217,7 +224,7 @@ describe('Statistics audience', () => {
     renderApp('/admin/dashboard?tab=audience');
 
     const users = await region('Новые пользователи');
-    expect(await within(users).findByText('30 за 30 дней')).toBeInTheDocument();
+    expect(await within(users).findByRole('figure')).toBeInTheDocument();
     const growth = await region('Рост числа пользователей');
     // 1 220 accounts before September and one new a day.
     expect(
@@ -252,6 +259,8 @@ describe('Statistics audience', () => {
       }),
     ).toBeInTheDocument();
     expect(users).toHaveTextContent('120 за всё время');
+    // All time has nothing before it.
+    expect(users).not.toHaveTextContent('к прошлым');
     await userEvent.click(within(users).getByRole('button', { name: 'Данные по месяцам' }));
     const table = within(users).getByRole('table', {
       name: 'Данные по месяцам: Новые пользователи',
@@ -290,10 +299,11 @@ describe('Statistics audience', () => {
 
     const table = await screen.findByRole('table', { name: 'Удержание по неделям регистрации' });
     const rows = within(table).getAllByRole('row');
-    expect(rows).toHaveLength(7);
-    // Newest week first; a week not lived through yet is a dash.
-    expect(rows[1]).toHaveTextContent(/21 сент\. – 27 сент\..*5.*—/);
-    expect(rows[6]).toHaveTextContent(/17 авг\. – 23 авг\..*40.*90 %.*80 %.*75 %.*70 %.*65 %.*—/);
+    expect(rows).toHaveLength(8);
+    // The mean of all weeks leads; then the newest week first, and one not lived through is a dash.
+    expect(rows[1]).toHaveTextContent('В среднем');
+    expect(rows[2]).toHaveTextContent(/21 сент\. – 27 сент\..*5.*—/);
+    expect(rows[7]).toHaveTextContent(/17 авг\. – 23 авг\..*40.*90 %.*80 %.*75 %.*70 %.*65 %.*—/);
     expect(requested).toContain(
       `/api/admin/stats/audience?from=${daysBefore(moscowToday(), COHORT_DAYS - 1)}`,
     );
@@ -326,11 +336,9 @@ describe('Statistics audience', () => {
 
     renderApp('/admin/dashboard?tab=audience');
 
-    expect(await screen.findByText('Не удалось загрузить аудиторию')).toBeInTheDocument();
-    expect(screen.getByText('Не удалось загрузить активных людей')).toBeInTheDocument();
-    expect(await group('Пользователи')).toHaveTextContent(/1\s250/);
-    expect(await group('Новые за 7 дней')).toHaveTextContent('42');
+    expect(await screen.findByText('Не удалось загрузить активных людей')).toBeInTheDocument();
     expect(await group('Активны за сутки')).toHaveTextContent('350');
+    expect(await region('Активные устройства')).toHaveTextContent(/За 30 дней\s*900/);
     expect(screen.queryByRole('group', { name: 'Люди за сутки' })).not.toBeInTheDocument();
   });
 
@@ -366,9 +374,13 @@ describe('Statistics audience', () => {
       /Android.*2\.2\.0.*GitHub.*Официальная.*Предыдущая.*100.*180/,
     );
     // The announced versions are about the official app: a fork and the web have no state.
-    expect(rows[3]).toHaveTextContent(/Своя сборка · example\/widgets-fork.*Своя.*—.*20/);
-    expect(rows[4]).toHaveTextContent(/iOS.*2\.3\.0.*TestFlight.*Актуальная/);
-    expect(rows[5]).toHaveTextContent(/Сайт.*abc1234.*Официальная.*—/);
+    expect(rows[3]).toHaveTextContent(/iOS.*2\.3\.0.*TestFlight.*Актуальная.*100/);
+    expect(rows[4]).toHaveTextContent(/Сайт.*abc1234.*Официальная.*—.*60/);
+    expect(rows[5]).toHaveTextContent(/Своя сборка · example\/widgets-fork.*Своя.*—.*20/);
+    // The same builds by state: 700 of the 900 installs run the version they should.
+    const states = screen.getByRole('img', { name: 'Приложения по состоянию версии' })
+      .parentElement as HTMLElement;
+    expect(rowOf(states, 'Актуальная')).toHaveTextContent(/700.*77,8/);
     // Versions are listed in this one table: there is no second list by device.
     expect(screen.queryByRole('region', { name: 'Версии приложения' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Сборки' })).not.toBeInTheDocument();
@@ -418,7 +430,8 @@ describe('Statistics audience', () => {
     expect(rows[1]).toHaveTextContent(/2\.3\.0.*Бета/);
     expect(rows[2]).toHaveTextContent(/2\.2\.0.*Актуальная/);
     expect(rows[4]).toHaveTextContent(/2\.0\.1.*Устарела/);
-    expect(rows[5]).toHaveTextContent(/2\.2\.0-beta\.3.*Бета/);
+    // A beta comes before its release, so it is below the minimum that is the release itself.
+    expect(rows[5]).toHaveTextContent(/2\.2\.0-beta\.3.*Устарела/);
   });
 
   it('still lists the builds when the announced versions did not load', async () => {
@@ -490,11 +503,10 @@ describe('Statistics audience', () => {
     expect(devices).toHaveTextContent('Android 2.2 и старше или не обновлялись');
     expect(rowOf(devices, 'Android')).toHaveTextContent(/880.*97,8/);
     expect(rowOf(devices, 'iOS')).toHaveTextContent('20');
-    const logins = await region('Последний вход устройств');
-    expect(
-      within(logins).getByRole('figure', { name: 'Последний вход устройств по дням, всего 60' }),
-    ).toBeInTheDocument();
-    expect(logins).toHaveTextContent('это давность, а не посещаемость по дням');
+    const logins = await region('Когда заходили последний раз');
+    // Two devices a day in the 30 days of the dashboard.
+    expect(rowOf(logins, 'Сегодня')).toHaveTextContent(/2.*3,3/);
+    expect(logins).toHaveTextContent('каждое учтено один раз');
   });
 
   it('keeps the devices when the count of devices without a version fails', async () => {
@@ -515,7 +527,7 @@ describe('Statistics audience', () => {
     mockSession(userOf(['ADMIN']));
     mockStats();
     renderApp('/admin/dashboard?tab=audience');
-    await group('Пользователи');
+    await region('Новые пользователи');
     const section = screen.getByRole('region', { name: 'Устройства' });
     const scrolled = vi.fn();
     section.scrollIntoView = scrolled;
@@ -533,7 +545,7 @@ describe('Statistics audience', () => {
     renderApp('/admin/dashboard?tab=audience');
 
     expect(await screen.findByText('Не удалось загрузить статистику клиентов')).toBeInTheDocument();
-    expect(await group('Пользователи')).toHaveTextContent(/1\s250/);
+    expect(await region('Рост числа пользователей')).toHaveTextContent(/1\s250/);
     expect(await region('Активные устройства')).toHaveTextContent(/За 30 дней\s*900/);
     expect(screen.queryByRole('group', { name: 'Активны за сутки' })).not.toBeInTheDocument();
     expect(await group('Люди за сутки')).toHaveTextContent('300');
