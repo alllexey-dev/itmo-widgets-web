@@ -3,3 +3,4 @@ dist
 coverage
 # A preview the Astryx theme editor writes when it shows a theme.
 themes/*/preview.html
+*.tsbuildinfo

@@ -28,11 +28,9 @@ export const IS_IN_APP_STORE: boolean = true;
  */
 export const IS_IN_GOOGLE_PLAY: boolean = true;
 
-/**
- * The map and the ideas board. They move to `/map/` and `/ideas/` of this site (ITMO.Widgets #890,
- * #891); change the addresses here once the services answer there.
- */
-export const MAP: string = 'https://map.alllexey.dev/';
+/** The map is a service of this site; the development site has none. */
+export const MAP = '/map/';
+/** The ideas board moves to `/ideas/` of this site (ITMO.Widgets #890): change the address then. */
 export const IDEAS: string = 'https://fb.widgets.alllexey.dev/';
 
 export const WEB_APP = '/app/';
