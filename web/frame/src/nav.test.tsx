@@ -4,7 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { fail, ok, server } from '../../src/app/test/server';
 import { FrameProviders } from './FrameProviders';
 import { Header, menuOf } from './Header';
-import { configureSite, forgetNav, resetNavForTests, type Nav, type NavService } from './nav';
+import {
+  configureSite,
+  currentVisit,
+  forgetNav,
+  keptUser,
+  resetNavForTests,
+  type Nav,
+  type NavService,
+} from './nav';
 
 const MAP: NavService = { id: 'map', name: 'Карта', path: '/map/' };
 const IDEAS: NavService = { id: 'ideas', name: 'Идеи', path: '/ideas/' };
@@ -67,8 +75,13 @@ describe('the header of the site', () => {
     show();
     expect(items()).toEqual(['ITMO.Widgets', 'Кабинет', 'Идеи', 'Карта']);
 
+    sessionStorage.setItem('kept-by-a-service', 'Анна');
+    const visit = currentVisit();
     forgetNav();
-    expect(sessionStorage.getItem('iw-nav')).toBeNull();
+    expect(sessionStorage).toHaveLength(0);
+    expect(keptUser()).toBeNull();
+    // Other tabs learn from it that what they keep is of an ended sign-in.
+    expect(currentVisit()).not.toBe(visit);
   });
 
   it('asks nothing on a domain of its own and links to the site', async () => {

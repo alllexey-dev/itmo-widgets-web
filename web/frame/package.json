@@ -1,6 +1,6 @@
 {
   "name": "@itmo-widgets/frame",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Theme, header and page transition shared by the web services of ITMO.Widgets",
   "type": "module",

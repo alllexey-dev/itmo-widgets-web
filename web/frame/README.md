@@ -44,7 +44,8 @@ export default defineConfig({ base: '/map/', plugins: [framePage(), react()] });
   down the open service is still there.
 - `AccountMenu withServices={MAP}`: the same menu with the services in it, for a page without a header on a phone.
 - `useNav()`: the visitor (`user`) and the services. The last answer is kept in `sessionStorage` (`iw-nav`) until a
-  sign-out or the end of the tab, so the next page draws its header at once.
+  sign-out or the end of the tab, so the next page draws its header at once. A sign-out clears the whole
+  `sessionStorage` of the tab: a service may keep there what belongs to the visitor.
 - `useThemeMode()`: the choice of `Оформление`, one for the whole site (`localStorage`, `iw-theme`).
 - `configureSite('https://widgets.alllexey.dev')`: for a service that still has a domain of its own. Its header links to
   the site and does not ask for the visitor.

@@ -10,10 +10,11 @@ import {
 } from 'react';
 import type { ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { forgetNav, refreshNav } from '../../../frame/src/nav';
+import { forgetNav, refreshNav, startVisit } from '../../../frame/src/nav';
 import { api, ApiError, onReauthRequired, onSessionLost, SESSION_PATH } from '../api/client';
 import type { components } from '../api/schema';
 import { dropPageCache, SESSION_KEY } from './data';
+import { forgetRemembered, remember } from './remembered';
 import type { Access } from './router';
 
 export type Role = 'MODERATOR' | 'ADMIN';
@@ -151,6 +152,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [lost, setLost] = useState(false);
   const [reauth, setReauth] = useState(false);
 
+  // A user kept from the last page is not signed in until Backend says so again.
+  const isConfirmed = useRef(false);
+  useEffect(() => {
+    if (query.isFetchedAfterMount) isConfirmed.current = true;
+  }, [query.isFetchedAfterMount]);
+  useEffect(() => {
+    const keep = () => (lost ? forgetRemembered() : remember(client));
+    window.addEventListener('pagehide', keep);
+    return () => window.removeEventListener('pagehide', keep);
+  }, [client, lost]);
+
   // What the signal listeners and the actions read at the moment they run.
   const here = useRef({ path: location.pathname, back: location.pathname + location.search });
   const leaving = useRef(false);
@@ -172,7 +184,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const offLost = onSessionLost(() => {
       // The login page checks the session itself; a sign-out expects its own 401.
       if (isLogin(here.current.path) || leaving.current) return;
-      if (client.getQueryData<User | null>(SESSION_KEY)) {
+      if (isConfirmed.current && client.getQueryData<User | null>(SESSION_KEY)) {
         setLost(true);
         return;
       }
@@ -224,6 +236,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setReauth(false);
     // Another phone may have approved: cached pages belong to the old user.
     dropPageCache(client);
+    startVisit();
     void refreshNav();
     await client.resetQueries({ queryKey: SESSION_KEY });
   }, [client]);

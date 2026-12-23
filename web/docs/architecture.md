@@ -177,6 +177,14 @@ rules, and what its tests cover: [`auth.md`](features/auth.md), [`home.md`](feat
   already revoked) counts as signed out; any other failure rejects, and the shell shows the toast
   `Не удалось выйти`.
 
+- The site's services are separate documents, so a return to the cabinet starts it anew. On `pagehide`
+  `src/app/lib/remembered.ts` keeps the user and the cached answers in `sessionStorage`, and the next
+  start puts them into the new cache: the page is there at once and refreshes. They are used within
+  10 minutes, for the same sign-in (`currentVisit()` of `frame/src/nav.ts`, changed by every sign-in
+  and sign-out in any tab) and for the person the site's menu names. Answers under `/api/admin` and
+  `/api/moderation` are never kept. Until Backend confirms a kept user, a lost session goes to
+  `/login` without the dialog.
+
 Both dialogs live in `src/app/lib/SessionDialogs.tsx`. The login flow is described in
 [`features/auth.md`](features/auth.md).
 

@@ -4,6 +4,8 @@ Dates are production deploys; before 2026-10-02 they are commit dates.
 
 ## Unreleased
 
+- `Идеи` in the header and the footer of the landing opens the ideas board at `/ideas/`, on the site itself, instead of `fb.widgets.alllexey.dev`; the policy names the new address. Goes out together with the move of the board (alllexey-dev/ITMO.Widgets#890).
+- The cabinet opened again in the same tab, after the map or the ideas board, shows its last data at once and refreshes it. The data stays in the tab for at most 10 minutes and only for the same sign-in; a sign-out in any tab ends it, and what staff see about other people is never kept. The privacy policy says so, its date moves to 23 December 2026.
 - The profile says the right rule for staff: phone approval every 30 days, not 7.
 - Кто видит in the profile has День рождения, `Друзья` or `Никто`, as in the app: until now it could be changed only there. The API snapshot is of Backend 1.27.1.
 - `Карта` in the header and the footer of the landing opens the new map at `/map/`, with all six buildings, instead of `map.alllexey.dev` (alllexey-dev/ITMO.Widgets#891).

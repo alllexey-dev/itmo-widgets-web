@@ -89,11 +89,41 @@ export async function refreshNav(): Promise<void> {
   }
 }
 
-/** Forgets the visitor: on a sign-out, before anybody else uses this tab. */
+/** Forgets the visitor and all this tab kept for them: on a sign-out, before anybody else uses it. */
 export function forgetNav() {
   asked += 1;
+  startVisit();
+  try {
+    sessionStorage.clear();
+  } catch {
+    // Storage is closed: nothing was kept.
+  }
   publish(null);
 }
+
+/** Changes with every sign-in and sign-out in this browser, in any tab. */
+const VISIT_KEY = 'iw-visit';
+
+/** What a page keeps for its visitor is good only while this stays the same. */
+export function currentVisit(): string | null {
+  try {
+    return localStorage.getItem(VISIT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Another person may be here from now on. */
+export function startVisit() {
+  try {
+    localStorage.setItem(VISIT_KEY, `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  } catch {
+    // Storage is closed: nothing is kept there either.
+  }
+}
+
+/** The visitor in the last answer of this tab. */
+export const keptUser = (): NavUser | null => kept()?.user ?? null;
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

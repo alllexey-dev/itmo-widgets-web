@@ -114,7 +114,7 @@ scripts/verify.sh site   # собирает Docker-образ и проверя�
 
 ## Обратная связь
 
-Ошибки и идеи: [форма обратной связи](https://fb.widgets.alllexey.dev),
+Ошибки и идеи: [форма обратной связи](https://widgets.alllexey.dev/ideas/),
 [Issues](https://github.com/alllexey-dev/itmo-widgets-web/issues) или
 [@itmowidgets](https://t.me/itmowidgets).
 
