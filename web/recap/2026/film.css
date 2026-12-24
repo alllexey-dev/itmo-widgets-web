@@ -1,0 +1,63 @@
+/* Flat colour, big text, plates like the address plates of Petersburg. */
+:root { --display: "Noto Serif Display", "Playfair Display", Georgia, serif; --text: "Golos Text", "Segoe UI", Roboto, sans-serif; --bg: #0b0e2a; --ink: #fff; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--text); overscroll-behavior: none; }
+#stage { position: fixed; inset: 0; margin: auto; max-width: calc(100vh * .5625); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+@media (max-width: 600px) { #stage { max-width: none; } }
+canvas { width: 100%; height: 100%; display: block; }
+.ui { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: var(--ink); }
+.ui svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ui line { stroke: var(--plate); stroke-width: 1.5; }
+.ui circle { fill: var(--plate); }
+.bars { position: absolute; left: 6.2%; right: 6.2%; top: calc(12px + env(safe-area-inset-top)); display: flex; gap: 4px; }
+.bars i { flex: 1; height: 2px; background: var(--ink); opacity: .28; transition: opacity .3s; }
+.bars i.on { opacity: 1; }
+.mask { position: absolute; overflow: hidden; white-space: pre; }
+.mask span { position: absolute; top: 0; white-space: pre; will-change: transform; font-variant-numeric: lining-nums; }
+/* The name of the app in the corner of every page, painted into pictures and videos too */
+.sign { position: absolute; left: calc(6.2% - 5px); bottom: calc(8px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 5px; padding: 1px 6px 2px 5px; border-radius: 2px; font: 600 12px/1.25 var(--text); opacity: .8; background: color-mix(in srgb, var(--bg) 62%, transparent); }
+.sign svg { position: static; width: 13px; height: 13px; flex: none; }
+.sign b { font-weight: 600; }
+.plate { position: absolute; left: 0; top: 0; padding: 6px 9px 7px; background: var(--plate); color: var(--plate-ink); border-radius: 2px; font: 500 13px/1.2 var(--text); white-space: nowrap; opacity: 0; box-shadow: inset 0 0 0 2px var(--plate), inset 0 0 0 3px color-mix(in srgb, var(--plate-ink) 45%, transparent); }
+.plate b { display: block; font-weight: 600; }
+.plate span { display: block; opacity: .92; }
+.plate.main { font-size: 15px; padding: 7px 11px 8px; }
+/* What to do with the year: words of the poster on the dark foot of the city, the line over them shows how far the video is */
+#end { --done: 1; position: fixed; left: 0; right: 0; bottom: calc(32px + env(safe-area-inset-bottom)); margin: auto; width: min(100vw, calc(100vh * .5625)); padding: 0 6.2vw; display: flex; justify-content: space-between; opacity: 0; pointer-events: none; transition: opacity .5s; }
+#end::before { content: ""; position: absolute; left: 6.2vw; right: 6.2vw; top: 0; height: 1px; background: linear-gradient(to right, var(--ink) calc(var(--done) * 100%), color-mix(in srgb, var(--ink) 30%, transparent) 0); }
+@media (min-width: 601px) { #end { padding: 0 calc(min(100vw, 100vh * .5625) * .062); } #end::before { left: calc(min(100vw, 100vh * .5625) * .062); right: calc(min(100vw, 100vh * .5625) * .062); } }
+.last #end { opacity: 1; pointer-events: auto; transition-delay: 1.2s; }
+#end button { display: flex; align-items: center; gap: 9px; min-height: 56px; margin: 0; padding: 4px 0 6px; border: 0; background: none; color: var(--ink); font: 700 29px/1 var(--display); font-stretch: 62.5%; letter-spacing: -.005em; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; cursor: pointer; transition: opacity .15s; }
+#end svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; transition: transform .25s; }
+@media (hover: hover) { #end #pic:hover svg { transform: translate(2px, -2px); } #end #vid:hover svg { transform: translateY(2px); } }
+#end #stop { display: none; font: 500 16px/1 var(--text); font-stretch: 100%; letter-spacing: 0; opacity: .8; }
+/* the first page: how to go on, when nothing has been touched for a while */
+#cue { position: fixed; right: max(6.2vw, calc(50vw - 28.125vh + 24px)); bottom: calc(44px + env(safe-area-inset-bottom)); margin: 0; display: flex; align-items: center; gap: 7px; font: 600 16px/1 var(--text); color: var(--ink); opacity: 0; pointer-events: none; transition: opacity .3s; }
+#cue svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; }
+.ready.first:not(.going) #cue { opacity: 1; transition: opacity .8s 3.2s; }
+.clean #cue { display: none; }
+#end button:active { opacity: .6; }
+#end button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
+#end button:disabled { opacity: .5; cursor: default; }
+.ui { z-index: 1; }
+#stage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 200px; background: linear-gradient(to top, var(--bg) 26%, transparent); opacity: 0; transition: opacity .5s; pointer-events: none; }
+.last #stage::after { opacity: .92; transition-delay: 1.2s; }
+#who { position: fixed; right: 16px; top: 16px; display: none; }
+@media (min-width: 900px) { #who { display: block; } .clean #who { display: none; } }
+#who select { font: 500 14px var(--text); padding: 9px 12px; border: 1px solid currentColor; border-radius: 2px; background: var(--bg); color: var(--ink); }
+#gl { opacity: 0; } .ready #gl { opacity: 1; transition: opacity .6s; } .clean #gl { transition: none; }
+#fail { position: fixed; inset: auto 24px 40%; margin: auto; max-width: 340px; z-index: 5; font-size: 19px; line-height: 1.35; } #fail[hidden] { display: none; } #fail p { margin: 0 0 14px; }
+#fail button { padding: 6px 0; border: 0; background: none; color: var(--ink); font: 700 29px/1 var(--display); font-stretch: 62.5%; cursor: pointer; } #fail button[hidden] { display: none; }
+.failed :is(.ui, #end, #cue, #who) { visibility: hidden; } body.failed #gl { opacity: .15; }
+.clean .bars i, .clean #end, .clean #stage::after { transition: none; }
+.tick { position: absolute; left: 0; top: 0; transform-origin: 0 0; font: 500 12px/1.25 var(--text); white-space: nowrap; opacity: 0; }
+.tick.back { padding: 2px 7px 3px; background: color-mix(in srgb, var(--bg) 74%, transparent); border-radius: 2px; }
+.plate.small { font-size: 11.5px; padding: 2px 4px 3px; box-shadow: none; background: rgba(8,6,24,.42); color: #fff; }
+.clean .tick, .clean .plate { transition: none; }
+#stage > .copy { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* A video is being made: its own frames are shown a bit smaller, how far it is stands under them */
+#stage > .take { position: absolute; left: 0; right: 0; top: 3vh; margin: auto; width: min(92%, calc(82vh * .5625)); height: auto; aspect-ratio: 9 / 16; border-radius: 6px; z-index: 2; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent), 0 12px 50px rgba(0,0,0,.5); }
+.taking #gl, .taking .ui, .taking #who { visibility: hidden; } :is(.taking, .got) #pic { display: none !important; } :is(.taking, .got) #end #stop { display: flex; }
+.taking #end { opacity: 1; transition: none; } .taking #end button:disabled { opacity: 1; } .taking #end svg { display: none; }
+.got #vid svg { display: none; }
+#room { position: fixed; left: -9999px; top: 0; visibility: hidden; overflow: hidden; }

@@ -237,6 +237,30 @@ request /img/icon.webp 200
 security_headers /img/icon.webp
 [ "$(header Cache-Control)" = 'public, max-age=604800' ] || fail '/img/icon.webp is not cached for a week'
 
+# The year recap: the app opens it in a web view and hands the year over itself. The page is
+# revalidated, the files of its build are cached for good, and no student is among them.
+request /recap/2026/ 200
+security_headers /recap/2026/
+[ "$(header Cache-Control)" = no-cache ] || fail '/recap/2026/ must be served with Cache-Control: no-cache'
+[ "$(header X-Robots-Tag)" = noindex ] || fail '/recap/2026/ lacks X-Robots-Tag: noindex'
+lacks /recap/2026/ '://'
+lacks /recap/2026/ '<style'
+[ -z "$(scripts | grep -v ' src="[0-9a-f]\{10\}/')" ] || fail '/recap/2026/ has an inline or external script'
+RECAP=$(grep -oE '[0-9a-f]{10}/boot\.js' "$TMP/body" | head -n 1)
+RECAP=${RECAP%/boot.js}
+[ -n "$RECAP" ] || fail '/recap/2026/ names no build'
+for file in boot.js film.js worker.js figures/index.js film.css fonts/fonts.css \
+    fonts/golos-text-cyrillic.woff2 dots.json dots.bin plans.json routes.json; do
+    request "/recap/2026/$RECAP/$file" 200
+    security_headers "/recap/2026/$RECAP/$file"
+    [ "$(header Cache-Control)" = 'public, max-age=31536000, immutable' ] ||
+        fail "/recap/2026/$RECAP/$file is not cached as immutable"
+    cmp -s "$TMP/body" "$WEB/recap/2026/$file" || fail "$file of the recap differs from web/recap/2026"
+done
+request /recap/2026 301
+[ "$(header Location)" = /recap/2026/ ] || fail '/recap/2026 must redirect to /recap/2026/'
+request "/recap/2026/$RECAP/profiles.js" 404
+
 # What does not exist is a 404, not a page; build inputs are not served.
 for path in /missing /assets/missing.js /img/missing.webp /.vite/manifest.json /50x.html; do
     request "$path" 404

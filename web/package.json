@@ -10,7 +10,7 @@
     "dev": "vite",
     "dev:demo": "DEMO=1 vite",
     "dev:demo:student": "DEMO=1 DEMO_ROLES= DEMO_PORT=5185 vite",
-    "build": "vite build && vite build --ssr src/public/prerender.tsx --outDir node_modules/.cache/prerender --emptyOutDir && node node_modules/.cache/prerender/prerender.js",
+    "build": "vite build && vite build --ssr src/public/prerender.tsx --outDir node_modules/.cache/prerender --emptyOutDir && node node_modules/.cache/prerender/prerender.js && node recap/build.mjs",
     "preview": "vite preview",
     "preview:demo": "DEMO=1 vite preview",
     "lint": "eslint .",

@@ -1,0 +1,13 @@
+// Two examples of the style
+import { TAU, norm } from "../engine.js"; import * as pp from "./people.js";
+export default { rules: [[/волейбол/i, "volleyball"], [/йога/i, "yoga"],
+  // names that are not in the catalog yet, by their most general word
+  [/counter.?strike|cs:? ?go/i, "cs2"], [/world of tanks|wot/i, "tanks"], [/офп|физическ\S* подготовк|силов/i, "pushups"], [/аэробик/i, "stepaero"], [/танц|хореограф|dance/i, "contemporary"], [/скандинавск|северн\S* ходьб/i, "nordic"], [/борьб/i, "wrestling"], [/функциональн/i, "ropes"], [/гребл/i, "rowing"], [/чир/i, "cheerpyramid"], [/гимнастик/i, "acrobatics"], [/триатлон/i, "cycling"], [/жим/i, "powerlifting"], [/ушу|айкидо/i, "martial"]], figures: {
+  // the ball flies over the net
+  volleyball(F) { const R = .205, at = [.09, .19, .02], face = (k, s, t) => { const a = Math.tan(s * Math.PI / 4), b = Math.tan(t * Math.PI / 4), v = [0, 0, 0]; v[k % 3] = k < 3 ? 1 : -1; v[(k + 1) % 3] = a; v[(k + 2) % 3] = b; return norm(v); }; // six faces, three strips on each
+    F.put(at, { rx: .42, ry: -.62, rz: .20 }, () => { F.ball(R, [0, 0, 0], { c: "#ffe7b0", b: .9 }); for (let k = 0; k < 6; k++) for (const t of [-1, -1 / 3, 1 / 3, 1]) F.add(.055 * R * 1.7, (r) => { const n = face(k, r() * 2 - 1, t); return { p: n.map((v) => v * R * 1.004 + (r() + r() - 1) * .002), n, soft: true, b: .6 + .4 * r() }; }, { c: "#ffb638", line: true, d: 1.4 }); });
+    F.c("#58a6ff"); for (let i = 0; i < 6; i++) F.line([[-.47, -.44 + i * .055, -.06], [.47, -.44 + i * .055, -.06]], { w: .0015, b: .55 }); for (let i = 0; i <= 17; i++) F.line([[-.47 + i / 17 * .94, -.44, -.06], [-.47 + i / 17 * .94, -.12, -.06]], { w: .0015, b: .55 }); for (const y of [-.125, -.090]) F.line([[-.47, y, -.06], [.47, y, -.06]], { c: "#ffffff", w: .0022, d: 1.6 }); F.add(.94 * .035 * 1.2, (r) => ({ p: [(r() - .5) * .94, -.125 + r() * .035, -.06], b: .45 }), { c: "#ffffff" });
+    F.flow([[-.46, .02, .16], [-.34, .20, .12], [-.20, .27, .07], [-.12, .27, .04]], { c: "#ffb638", smooth: true, w: .018, tail: true, speed: .5 }); },
+  // warrior pose
+  yoga(F) { pp.stage(F); const { C } = pp, J = pp.person(F, { hip: [-.055, -.150, 0], neck: [-.055, .150, 0], arch: [0, 0, .010], face: [0, 0, 1], look: [-1, .05, .25], lh: [-.480, .112, 0], rh: [.370, .112, 0], le: [0, -1, 0], re: [0, -1, 0], lp: [-1, 0, 0], rp: [1, 0, 0], lf: [-.330, -.472, .02], lk: [-1, .6, .2], lt: [-1, 0, .1], rf: [.385, -.462, -.02], rk: [.2, 1, .4], rt: [.35, 0, 1], ...pp.on(.98, .025) }, { c: C.violet, hair: C.pink, n: 8000 }); pp.bun(F, J, C.pink, { R: .028 }); pp.mat(F, .92, .28, C.mint); F.ring(.36, [-.03, .04, -.10], [0, 0, 1], { c: C.amber, w: .003 }); F.ring(.39, [-.03, .04, -.10], [0, 0, 1], { c: C.amber, w: .0015, b: .4 }); },
+} };

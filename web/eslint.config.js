@@ -81,6 +81,7 @@ export default defineConfig(
     'coverage',
     'node_modules',
     'public',
+    'recap/2026',
     'themes',
     'src/themes',
     'astryx-themes.js',
