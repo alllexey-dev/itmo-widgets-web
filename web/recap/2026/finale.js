@@ -1,5 +1,5 @@
 // The end of the film is one world too: lanterns over the Neva, one for every student of ITMO.Widgets, then the camera rises over the whole city.
-import { MODE } from "./glow.js"; import { TAU, clamp, rng } from "./engine.js"; import { Cloud, dim } from "./cloud.js"; import { town } from "./town.js"; import { LOOK, slow } from "./pictures.js"; import { PARTS, tile } from "./logo.js"; import { eye } from "./track.js"; import { num, plural, place } from "./facts.js";
+import { MODE } from "./glow.js"; import { TAU, clamp, rng } from "./engine.js"; import { Cloud, dim } from "./cloud.js"; import { town } from "./town.js"; import { LOOK, slow } from "./pictures.js"; import { PARTS, tile } from "./logo.js"; import { eye } from "./track.js"; import { place } from "./facts.js"; import { say, num, plural } from "./words.js";
 // The lanterns are lit one after another in the order of the students, the first ones slowly: share of the lit ones at t seconds, and the time of a share
 const LIT = 5.4, lit = (t) => .01 + .99 * Math.pow(clamp((t - .5) / LIT), 1.7), when = (o) => .5 + LIT * Math.pow(clamp((o - .01) / .99), 1 / 1.7);
 const CODE = { 13: 1, 273: 2, 275: 3, 279: 4, 15: 5 };
@@ -18,7 +18,7 @@ export function finale(f, all, D) {
   cl.dust(Math.min(cl.left, 12000), [1500, 900, 1500], .9, ["#ffd9a0", "#9fc4ff"]);
   // the camera of the lanterns stands at (-325, 890) and looks along the river
   const own = Object.fromEntries(f.buildings.map((b, i) => [CODE[b.id], ["#ff5f4a", "#ffb638", "#3fd6a4", "#c58bff", "#7ee6ff"][i]])), way = Array.from({ length: 40 }, (_, i) => [-280 + i * 26, 760 - i * 70]), { layer, jobs } = town(D, { o, X: -250, Z: 300, S: 2100, way, own, reach: 480, size: 1.3, parts: 4 });
-  if (mine) plates.push({ a: "Ты", b: `№ ${num(me)}`, at: mine, color: "#ff5f4a", ink: "#160504", d: come ? 1.4 : Math.max(1.4, when(mineAt) + .15), lift: 24 }); if (f.caught < 3 && all?.caught) plates.push({ tick: true, a: `${num(all.caught)}\u00a0${plural(all.caught, "запись", "записи", "записей")} на физкультуру`, back: true, at: [0, 0, 0], px: 24, py: 58, size: 15, weight: 600, alpha: 1, d: 2.4 }, { tick: true, a: "за год через автозапись и очередь", back: true, at: [0, 0, 0], px: 24, py: 34, size: 15, weight: 600, alpha: 1, d: 2.5 });
+  if (mine) plates.push({ a: say("Ты", "You"), b: say(`№ ${num(me)}`, `No. ${num(me)}`), at: mine, color: "#ff5f4a", ink: "#160504", d: come ? 1.4 : Math.max(1.4, when(mineAt) + .15), lift: 24 }); if (f.caught < 3 && all?.caught) plates.push({ tick: true, a: `${num(all.caught)}\u00a0${say(plural(all.caught, "запись", "записи", "записей") + " на физкультуру", "PE bookings")}`, back: true, at: [0, 0, 0], px: 24, py: 58, size: 15, weight: 600, alpha: 1, d: 2.4 }, { tick: true, a: say("за год через автозапись и очередь", "this year, by auto-booking and waitlist"), back: true, at: [0, 0, 0], px: 24, py: 34, size: 15, weight: 600, alpha: 1, d: 2.5 });
   const common = { world: "finale", same: "lanterns", cl, gain: 1 };
   return { jobs, layer, pics: {
     people: { ...common, cam: low, look: LOOK.night, plates, order: lit, candles: true, watch: LIT + 1, dof: .12, fade: .45 },

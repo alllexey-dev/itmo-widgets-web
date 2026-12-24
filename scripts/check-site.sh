@@ -165,6 +165,7 @@ has /privacy.html 'Действует с'
 has /privacy.html 'по умолчанию видят день и месяц рождения'
 has /privacy.html 'в том числе с пометкой «Только я»'
 has /privacy.html 'Синхронизация настроек между вашими устройствами'
+has /privacy.html 'Итоги собирает сам телефон'
 lacks /privacy.html 'очередь этот отчёт не влияет'
 [ -z "$(scripts)" ] || fail '/privacy.html must load no script'
 

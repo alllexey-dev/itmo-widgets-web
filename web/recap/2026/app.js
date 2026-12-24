@@ -1,7 +1,8 @@
 // The page inside the ITMO.Widgets app (docs/features/recap.md of the app): the app hands over the year of one student, hears when the first page is
 // drawn and takes the files to share. In a browser `inside` is false: the prototype shows the students of profiles.js, the site asks to open the app (boot.js).
 // Messages are JSON with a type. To the app: ready; drawn; ahead; failed { reason: offline | broken | old }; file { name, mime, size }, piece { data }, share.
-// From the app: start { year: { student, all }, top, bottom }, next, shared { done }, refused.
+// From the app: start { year: { student, all }, top, bottom, language: ru | en }, next, shared { done }, refused.
+import { speak, language } from "./words.js";
 const port = window.itmoRecap || window.webkit?.messageHandlers?.itmoRecap; // Android puts the first one on the page of its own origin only, iOS the second one
 export const inside = !!port;
 export const edge = { top: 0, bottom: 0 }; // the bars of the system over the page, in CSS pixels
@@ -17,8 +18,13 @@ const known = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) =
 const whole = (s) => { s = known(s); return { start: 0, subjects: [], teachers: [], lessons: [], grades: [], friends: [], ...s, hours: s.hours?.n ? known(s.hours) : null, sport: s.sport?.visits?.length && s.sport.points !== null ? s.sport : null, widgets: { auto: {}, line: {}, ...known(s.widgets) } }; };
 export async function year() {
   if (!inside) return import("./profiles.js");
-  const start = wait("start"); tell("ready"); const { year: { student, all }, top, bottom } = await start; Object.assign(edge, { top, bottom }); dress();
+  const start = wait("start"); tell("ready"); const { year: { student, all }, top, bottom, language } = await start; speak(language); Object.assign(edge, { top, bottom }); translate(); dress();
   return { PROFILES: [whole(student)], ALL: all?.students ? { growth: [all.students], caught: all.sportSignUps || 0 } : null };
+}
+// index.html is in Russian; everything else is said by the scripts
+export function translate() {
+  if (language() === "ru") return; document.documentElement.lang = language(); document.title = "Your year at ITMO, 2026"; const $ = (q) => document.querySelector(q);
+  for (const [id, text, label] of [["#pic", "Share", "Share a picture"], ["#vid", "Video", "Save a video"], ["#stop", "Cancel"]]) { $(id).firstElementChild.textContent = text; if (label) $(id).setAttribute("aria-label", label); } $("#cue").firstChild.textContent = "Next ";
 }
 // The picture goes under the bars of the system, the words keep clear of them; between the line of pages and the title there is room for the close button of the app
 function dress() {

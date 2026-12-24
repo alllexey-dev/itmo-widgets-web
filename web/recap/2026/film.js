@@ -4,7 +4,7 @@ import { clamp, mix, smooth } from "./engine.js";
 import { glow } from "./glow.js";
 import { letters } from "./cloud.js"; import { ease, eye, mixCam, camAt, curveAt, thick, detail } from "./track.js";
 import { inside as inApp, year, edge, hand as handOver } from "./app.js";
-import { facts, phrases } from "./facts.js";
+import { facts, phrases } from "./facts.js"; import { say, language } from "./words.js";
 import { createUI } from "./ui.js"; import { DISPLAY, TEXT } from "./fonts.js";
 
 const $ = (q) => document.querySelector(q), stage = $("#stage"), canvas = $("#gl"), query = new URLSearchParams(location.search), root = document.documentElement.style, INK = "#fff";
@@ -58,7 +58,7 @@ function drop(group) {
   if (turn) return void setTimeout(() => drop(group), 300); const now = pages[cur]; maps.forEach((m) => m?.tex && G.drop(m.tex)); maps = []; wish = null; pages = pages.filter((p) => !group.includes(p));
   if (!pages.length) return failed("no pages"); if (group.includes(now)) { cur = Math.min(cur, pages.length - 1); want(cur); if (open && !busy) until(() => fresh(cur)).then(() => enter(cur)); } else { cur = pages.indexOf(now); if (now.shown) ui.bars(pages.length, cur); }
 }
-function load(i) { forget(true); tries.clear(); late.length = 0; person = i; F = facts(PROFILES[i]); const w = phrases(F, ALL); seq++; pages = ORDER.filter((k) => w[k]).map((id) => ({ id, ...w[id], pic: null, asked: null })); maps = []; loads = []; turn = wish = null; cur = 0; ask({ do: "start", seq, person: PROFILES[i], all: ALL, ids: pages.map((p) => p.id), digits }); }
+function load(i) { forget(true); tries.clear(); late.length = 0; person = i; F = facts(PROFILES[i]); const w = phrases(F, ALL); seq++; pages = ORDER.filter((k) => w[k]).map((id) => ({ id, ...w[id], pic: null, asked: null })); maps = []; loads = []; turn = wish = null; cur = 0; ask({ do: "start", seq, language: language(), person: PROFILES[i], all: ALL, ids: pages.map((p) => p.id), digits }); }
 // Waits until a condition holds, the builder keeps working
 const until = async (f) => { for (let i = 0; !f(); i++) { if (!chore()) await new Promise((r) => setTimeout(r, 4)); pour(); if (window.TROUBLE) throw new Error(window.TROUBLE); } };
 const pour = (all) => { while (loads.length) { const [o, step] = loads[0], f = step(); if (f) { o.f = f; o.born = clock; loads.shift(); } if (!all) return true; } return false; };
@@ -187,15 +187,15 @@ async function video(progress) {
 // and it stays when the sheet has been closed
 const pic = $("#pic"), vid = $("#vid"), halt = $("#stop"), end = $("#end"), name = (b, s) => b.firstElementChild.textContent = s, names = [pic, vid, halt].map((b) => b.textContent); let ready = null;
 const hands = (off) => { pic.disabled = vid.disabled = off; }, told = async (b, s) => { name(b, s); await wait(2500); name(b, names[b === pic ? 0 : 1]); };
-function keep(file) { ready = file; document.body.classList.toggle("got", !!file); name(vid, file ? file.label : names[1]); name(halt, file ? "Не сейчас" : names[2]); }
-async function hand(b, blob, file, label) { const r = await give(blob, file); if (r === "late" || (r === "closed" && b === vid)) keep({ blob, file, label }); else { if (ready) keep(null); if (r === "saved") await told(b, "Сохранено"); } }
-pic.onclick = async () => { hands(true); try { const p = await picture(); if (p) await hand(pic, p, "itmo-2026.png", "Отправить"); } catch (e) { console.error(e); await told(pic, "Не получилось"); } finally { hands(false); } };
+function keep(file) { ready = file; document.body.classList.toggle("got", !!file); name(vid, file ? file.label : names[1]); name(halt, file ? say("Не сейчас", "Not now") : names[2]); }
+async function hand(b, blob, file, label) { const r = await give(blob, file); if (r === "late" || (r === "closed" && b === vid)) keep({ blob, file, label }); else { if (ready) keep(null); if (r === "saved") await told(b, say("Сохранено", "Saved")); } }
+pic.onclick = async () => { hands(true); try { const p = await picture(); if (p) await hand(pic, p, "itmo-2026.png", say("Отправить", "Send")); } catch (e) { console.error(e); await told(pic, say("Не получилось", "Didn’t work")); } finally { hands(false); } };
 halt.onclick = () => { if (ready) keep(null); else stop = true; }; addEventListener("keydown", (e) => { if (e.key === "Escape") halt.onclick(); });
 vid.onclick = async () => {
   hands(true); try { if (ready) return await hand(vid, ready.blob, ready.file, ready.label);
-    const v = await video((k) => { name(vid, `Записываю, ${Math.round(k * 100)}%`); end.style.setProperty("--done", k); }); end.style.removeProperty("--done"); name(vid, names[1]);
-    if (v) await hand(vid, v, "itmo-2026." + (v.type.includes("mp4") ? "mp4" : "webm"), "Отправить видео"); else if (!stop) await told(vid, "Здесь не записать"); }
-  catch (e) { console.error(e); await told(vid, "Не получилось"); } finally { hands(false); end.style.removeProperty("--done"); }
+    const v = await video((k) => { name(vid, `${say("Записываю", "Recording")}, ${Math.round(k * 100)}%`); end.style.setProperty("--done", k); }); end.style.removeProperty("--done"); name(vid, names[1]);
+    if (v) await hand(vid, v, "itmo-2026." + (v.type.includes("mp4") ? "mp4" : "webm"), say("Отправить видео", "Send the video")); else if (!stop) await told(vid, say("Здесь не записать", "Can’t record here")); }
+  catch (e) { console.error(e); await told(vid, say("Не получилось", "Didn’t work")); } finally { hands(false); end.style.removeProperty("--done"); }
 };
 
 // ---------- start ----------
