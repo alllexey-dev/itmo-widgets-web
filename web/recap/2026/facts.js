@@ -4,9 +4,12 @@ const count = (list) => { const m = new Map(); for (const x of list) m.set(x, (m
 // "Математический анализ (продвинутый уровень)" -> "Математический анализ"
 const short = (s) => s.replace(/\s*\(.*?\)\s*/g, " ").split(" / ")[0].trim();
 
+// The name a room has on the plan: its own, without the part ("2433/1"), or the bare number ("1224в", its letter may be missing there)
+export const onPlan = (room, has) => [room, room.split("/")[0], room.slice(0, 4)].find(has);
+
 export function facts(p) {
   const L = p.lessons, own = L.filter((l) => known(l[1])), b = count(own.map((l) => l[1])).filter(([, n]) => n >= 3).slice(0, 5), top = b[0]?.[0] || 13;
-  const every = count(L.filter((l) => l[2] && known(l[1])).map((l) => l[1] + "|" + l[2])).map(([k, n]) => ({ b: +k.split("|")[0], room: k.split("|")[1], n })), rooms = every.filter((r) => ROOMS[r.b].has(r.room) || ROOMS[r.b].has(r.room.split("/")[0])), main = b.some(([id]) => id === rooms[0]?.b) ? rooms[0].b : top; // the film starts at the building of the room of the year
+  const every = count(L.filter((l) => l[2] && known(l[1])).map((l) => l[1] + "|" + l[2])).map(([k, n]) => ({ b: +k.split("|")[0], room: k.split("|")[1], n })), rooms = every.filter((r) => onPlan(r.room, (n) => ROOMS[r.b].has(n))), main = b.some(([id]) => id === rooms[0]?.b) ? rooms[0].b : top; // the film starts at the building of the room of the year
   const byDay = new Map(); for (const l of own) (byDay.get(l[0]) || byDay.set(l[0], new Set()).get(l[0])).add(l[1]); const moves = [...byDay.values()].filter((s) => s.size > 1).length;
   const subjects = count(L.map((l) => short(p.subjects[l[3]]))).map(([name, n]) => ({ name, n })), byTeacher = count(L.filter((l) => l[4] >= 0).map((l) => l[4])), teachers = byTeacher.map(([i, n]) => { const [last, first, ...mid] = p.teachers[i].split(" "); return { last, first: first || "", mid: mid.join(" "), n }; });
   const nth = new Map(subjects.map((s, i) => [s.name, i])), grades = [...p.grades].map((g) => ({ ...g, name: short(g.name), s: nth.get(short(g.name)) ?? -1 })).sort((a, c) => c.points - a.points), kinds = [0, 1, 2].map((k) => L.filter((l) => l[5] === k).length);
