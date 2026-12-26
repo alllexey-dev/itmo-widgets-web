@@ -116,7 +116,7 @@ let paper = "#000", pinch = null, down = null; // what the fingers do
 function draw(dt, out = null) { const { o, textK } = step(dt); paper = css(o.look.bg2); root.setProperty("--bg", paper); root.setProperty("--ink", INK); G.render(o, out); const second = !!turn && turn.half !== turn.to < turn.from; ui.frame(t, textK, (q) => G.project(q, ui.width, ui.height, second), dt || 1, lens, clear()); }
 
 // ---------- size, loop, quality ----------
-let shaped = 0, was = 0;
+let shaped = 0, was = 0, checks = 30;
 function fit() { const w = stage.clientWidth, h = stage.clientHeight, d = Math.min(devicePixelRatio || 1, 2) * scale; ui.size(w, h); G.resize(Math.max(2, Math.round(w * d)), Math.max(2, Math.round(h * d))); if (shape() !== was) { was = shape(); shaped = performance.now(); } }
 let prev = 0, slow = 0, times = [], frozen = query.has("still"), open = false, lost = false;
 // Fewer points and a smaller picture when frames are slow. A phone that saves power shows 30 frames a second whatever is drawn: a cheap picture is
@@ -135,7 +135,7 @@ document.addEventListener("visibilitychange", () => { times = []; revive(); });
 function loop(now) {
   requestAnimationFrame(loop); if (frozen || busy || !open || lost) { prev = now; times = []; return; } const gap = now - prev; prev = now; const dt = Math.min(.05, gap / 1000 || 0); tune(gap);
   // lists are made for the shape of the screen: made again when it has settled
-  fit(); if (now - shaped > 250 || !pages[cur + 1]?.pic) near(); draw(dt); pour() || chore();
+  fit(); if (now - shaped > 250 || !pages[cur + 1]?.pic) near(); draw(dt); if (checks && --checks % 6 === 5 && G.mend()) draw(0); pour() || chore();
 }
 
 // ---------- gestures: tap or swipe turns the page, drag turns the city, a long press stops time, two fingers zoom, then one finger moves the picture ----------
