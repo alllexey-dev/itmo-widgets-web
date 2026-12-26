@@ -99,7 +99,10 @@ export function glow(canvas) {
   const parts = ({ p, c, m }) => { const n = c.length / 4, f = trio(n, null, null, null); let y = 0; const H = n / SIDE; return () => { const h = Math.min(256, H - y), cut = (a) => a.subarray(y * SIDE * 4, (y + h) * SIDE * 4); gl.activeTexture(gl.TEXTURE15); for (const [t, a, type] of [[f.P, p, gl.FLOAT], [f.C, c, gl.UNSIGNED_BYTE], [f.M, m, gl.FLOAT]]) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, SIDE, h, gl.RGBA, type, cut(a)); } y += h; return y >= H ? f : null; }; };
   const pairs = (a) => texture(SIDE, SIDE, a, { internal: gl.RG32UI, format: gl.RG_INTEGER, type: gl.UNSIGNED_INT, nearest: true }), none = texture(1, 1, new Uint32Array(2), { internal: gl.RG32UI, format: gl.RG_INTEGER, type: gl.UNSIGNED_INT, nearest: true });
   let last = null;
-  const G = { gl, E, N, SIDE, upload, parts, pairs, free, drop: (t) => gl.deleteTexture(t), resize, get W() { return W; }, get H() { return H; }, use: 1, hdr: E.hdr,
+  // Android web views such as 113 can lose the buffer of the first canvas of an app when it is shown before anything is drawn: everything
+  // drawn later goes nowhere, without an error. What the last pass draws is never see-through; a new size makes a new buffer.
+  const mend = () => { const q = new Uint8Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, q); if (q[3]) return false; canvas.height = H + 1; canvas.height = H; return true; };
+  const G = { gl, E, N, SIDE, mend, upload, parts, pairs, free, drop: (t) => gl.deleteTexture(t), resize, get W() { return W; }, get H() { return H; }, use: 1, hdr: E.hdr,
     // layer: one more picture of the same kind that only stands under the main one (the city): { ...picture, gain }
     // a, b: { f: uploaded picture, cam, t: seconds on the page, order: 0..1, fade: far fade, dof, size, spin }; k: 0..1 flight from a to b
     // map: pairs of points (match.js), null = the same points in both; fly: [share of time standing still, spread in time, bend, early colour]
