@@ -8,15 +8,24 @@ import { Text } from '@astryxdesign/core/Text';
 import { Token } from '@astryxdesign/core/Token';
 import {
   ArrowUpRight,
+  BookOpen,
   Bot,
+  Building2,
+  CalendarSync,
   CircleOff,
+  DoorOpen,
   Download,
+  FileText,
   KeyRound,
+  Languages,
   Server,
   ServerCog,
   ShieldCheck,
   Smartphone,
   Star,
+  Users,
+  Wallet,
+  Wifi,
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -47,13 +56,16 @@ import { landingCopy, type LandingCopy } from './copy';
 
 import './landing.css';
 
-type Hue = 'blue' | 'pink' | 'yellow' | 'purple' | 'green';
+type Hue = 'blue' | 'pink' | 'yellow' | 'purple' | 'green' | 'teal' | 'orange';
 
 /** Opens an outside address in a new tab without sending this page as the referrer. */
 const external = { target: '_blank', rel: 'noreferrer' } as const;
 
+/** The pixels of a screenshot with its phone frame; both keep the proportions of the real screen. */
+const FRAME = { android: { width: 560, height: 1197 }, ios: { width: 560, height: 1167 } } as const;
+
 /**
- * A screenshot of one platform in the system colour scheme. The browser picks the file from the
+ * A screenshot of one platform in the system colour scheme, already in a phone frame. The browser picks the file from the
  * media query, so the prerendered HTML is right before any script runs.
  */
 function PlatformScreenshot({
@@ -73,8 +85,8 @@ function PlatformScreenshot({
       <img
         src={`/img/light/${file}.webp`}
         alt={alt}
-        width={540}
-        height={960}
+        width={FRAME[platform].width}
+        height={FRAME[platform].height}
         loading={isLazy ? 'lazy' : undefined}
       />
     </picture>
@@ -138,7 +150,7 @@ function PlatformSwitch({ legend }: { legend: string }) {
   );
 }
 
-/** Full phone in a device frame, used in the hero composition. */
+/** A whole phone of the hero composition. */
 function Phone({ name, alt, className }: { name: string; alt: string; className: string }) {
   return (
     <figure className={`la-phone ${className}`}>
@@ -147,27 +159,10 @@ function Phone({ name, alt, className }: { name: string; alt: string; className:
   );
 }
 
-/** Vertical focus of a cropped screenshot in percent; each value has a class in `landing.css`. */
-type ShotFocus = 0 | 4 | 8 | 12 | 55 | 100;
-
-/** A focus of the iPhone frame alone, where the two platforms lay the screen out differently. */
-type IosShotFocus = 70;
-
-/** Screenshot crop peeking out of a bento tile; `iosY` replaces `y` for the iPhone frame. */
-function Shot({
-  name,
-  alt,
-  y = 0,
-  iosY,
-}: {
-  name: string;
-  alt: string;
-  y?: ShotFocus;
-  iosY?: IosShotFocus;
-}) {
-  const ios = iosY === undefined ? '' : ` la-shot--ios-y${iosY}`;
+/** A phone in a bento tile: whole, only its foot goes under the edge of the tile. */
+function Shot({ name, alt }: { name: string; alt: string }) {
   return (
-    <figure className={`la-shot la-shot--y${y}${ios}`}>
+    <figure className="la-shot">
       <Screenshot name={name} alt={alt} isLazy />
     </figure>
   );
@@ -309,8 +304,13 @@ function Hero({ copy, shots }: { copy: LandingCopy['hero']; shots: LandingCopy['
   return (
     <section className="site-wrap la-hero">
       <VStack gap={5} className="la-hero-copy">
-        <HStack>
+        <HStack gap={3} wrap="wrap" vAlign="center" className="la-hero-top">
           <Token label={copy.token} color="blue" />
+          {/* `public/users.js` puts the number in and shows the line. */}
+          <span id="user-count" className="la-users" title={copy.usersTitle} hidden>
+            <Users size={14} aria-hidden="true" />
+            {copy.users} <b />
+          </span>
         </HStack>
         <Heading
           level={1}
@@ -327,7 +327,6 @@ function Hero({ copy, shots }: { copy: LandingCopy['hero']; shots: LandingCopy['
         <HStack gap={2} wrap="wrap" vAlign="center">
           {IS_IN_GOOGLE_PLAY ? <GooglePlayButton /> : null}
           <AppStoreButton />
-          <TestFlightButton label={copy.testflight} />
           <Link
             href="#download"
             isStandalone
@@ -351,7 +350,7 @@ function Hero({ copy, shots }: { copy: LandingCopy['hero']; shots: LandingCopy['
         <div className="la-stage">
           <Shapes />
           <Phone className="la-phone--left" name="qr" alt={shots.qr} />
-          <Phone className="la-phone--right" name="sport-mine" alt={shots.sportMine} />
+          <Phone className="la-phone--right" name="widgets" alt={shots.widgets} />
           <Phone className="la-phone--center" name="home" alt={shots.homeHero} />
         </div>
         <PlatformSwitch legend={copy.platformLegend} />
@@ -363,8 +362,11 @@ function Hero({ copy, shots }: { copy: LandingCopy['hero']; shots: LandingCopy['
 interface TileProps {
   copy: [title: string, text: string];
   variant: CardVariant;
-  /** `wide` spans two columns, `split` also puts the copy beside the visual. */
-  layout?: 'single' | 'wide' | 'split';
+  /**
+   * `wide` spans two columns, `split` also puts the copy beside the visual; `full` spans the row,
+   * and `band` is a full row with the copy beside the visual.
+   */
+  layout?: 'single' | 'wide' | 'split' | 'full' | 'band';
   /** A tile without screenshots, which takes only the height of its content where it can. */
   isCompact?: boolean;
   children: ReactNode;
@@ -430,6 +432,18 @@ function LinkRow({
   );
 }
 
+/** In the order of `moreItems` in `copy.ts`. */
+const moreIcons: { icon: LucideIcon; hue: Hue }[] = [
+  { icon: DoorOpen, hue: 'teal' },
+  { icon: FileText, hue: 'yellow' },
+  { icon: Wallet, hue: 'green' },
+  { icon: Building2, hue: 'orange' },
+  { icon: BookOpen, hue: 'purple' },
+  { icon: CalendarSync, hue: 'blue' },
+  { icon: Wifi, hue: 'pink' },
+  { icon: Languages, hue: 'blue' },
+];
+
 function Features({ copy, shots }: { copy: LandingCopy['features']; shots: LandingCopy['shots'] }) {
   return (
     <section id="features" className="site-wrap la-section">
@@ -440,25 +454,47 @@ function Features({ copy, shots }: { copy: LandingCopy['features']; shots: Landi
           <Shot name="widgets" alt={shots.widgets} />
         </Tile>
         <Tile variant="pink" copy={copy.qr}>
-          <Shot name="qr" alt={shots.qr} y={100} />
+          <Shot name="qr" alt={shots.qr} />
         </Tile>
         <Tile variant="yellow" copy={copy.schedule}>
-          <Shot name="lesson" alt={shots.lesson} />
+          <Shot name="schedule" alt={shots.schedule} />
         </Tile>
         <Tile variant="purple" copy={copy.recordbook}>
-          <Shot name="recordbook" alt={shots.recordbook} y={12} />
+          <Shot name="subject" alt={shots.subject} />
         </Tile>
         <Tile layout="wide" variant="green" copy={copy.sport}>
-          <Shot name="sport" alt={shots.sport} y={8} />
-          <Shot name="sport-mine" alt={shots.sportMine} y={8} />
+          <Shot name="sport-mine" alt={shots.sportMine} />
+          <Shot name="sport" alt={shots.sport} />
         </Tile>
-        <Tile variant="blue" copy={copy.friends}>
-          <Shot name="friends" alt={shots.friends} y={4} iosY={70} />
+        <Tile variant="teal" copy={copy.map}>
+          <Shot name="route" alt={shots.route} />
         </Tile>
-        <Tile layout="split" variant="yellow" copy={copy.reviews}>
-          <Shot name="teacher" alt={shots.teacher} y={55} />
+        <Tile variant="cyan" copy={copy.friends}>
+          <Shot name="friends" alt={shots.friends} />
         </Tile>
-        <Tile layout="wide" variant="default" copy={copy.open} isCompact>
+        <Tile layout="split" variant="orange" copy={copy.reviews}>
+          <Shot name="teacher" alt={shots.teacher} />
+        </Tile>
+        <Tile variant="pink" copy={copy.themes}>
+          <Shot name="theme" alt={shots.theme} />
+        </Tile>
+        <Tile layout="full" variant="default" copy={copy.more} isCompact>
+          <ul className="la-more">
+            {copy.moreItems.map((item, index) => {
+              const { icon: Icon, hue } = moreIcons[index];
+              return (
+                <li key={item.title} className="la-more-item">
+                  <IconChip icon={<Icon size={18} />} hue={hue} />
+                  <span className="la-link-row-copy">
+                    <span className="la-link-row-title">{item.title}</span>
+                    <span className="la-link-row-text">{item.text}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </Tile>
+        <Tile layout="band" variant="default" copy={copy.open} isCompact>
           <div className="la-links">
             <LinkRow
               icon={<BrandIcon brand="github" size={20} />}

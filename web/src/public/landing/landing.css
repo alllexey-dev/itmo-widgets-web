@@ -24,6 +24,29 @@
   max-width: 34rem;
 }
 
+/* Shown by `public/users.js` once it has the number; the row keeps its height either way. */
+.la-hero-top {
+  min-height: 24px;
+}
+
+.la-users {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1-5);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.la-users[hidden] {
+  display: none;
+}
+
+.la-users b {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
 .la-hero-note {
   color: var(--color-icon-secondary);
 }
@@ -114,7 +137,7 @@
   position: relative;
   width: 100%;
   max-width: 600px;
-  aspect-ratio: 640 / 520;
+  aspect-ratio: 640 / 500;
   margin-inline: auto;
 }
 
@@ -159,13 +182,7 @@
 
 .la-phone {
   position: absolute;
-  box-sizing: border-box;
   margin: 0;
-  padding: 1.2%;
-  border: 1px solid var(--color-border-emphasized);
-  border-radius: 9% / 5.2%;
-  background: var(--color-background-surface);
-  box-shadow: var(--shadow-high);
 }
 
 /* The <picture> only chooses the file; the image is laid out as a child of the frame. */
@@ -173,30 +190,32 @@
   display: contents;
 }
 
-.la-phone img {
+/* The phone body is part of the picture, with transparent corners, so the shadow follows its shape. */
+.la-phone img,
+.la-shot img {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 8% / 4.5%;
+  filter: drop-shadow(0 10px 22px color-mix(in srgb, black 24%, transparent));
 }
 
 .la-phone--center {
-  left: 29%;
-  top: 2%;
-  width: 42%;
+  left: 32%;
+  top: 0;
+  width: 36%;
 }
 
 .la-phone--left {
-  left: 3%;
-  top: 13%;
-  width: 34%;
+  left: 4%;
+  top: 9%;
+  width: 31%;
   transform: rotate(-7deg);
 }
 
 .la-phone--right {
-  right: 3%;
-  top: 13%;
-  width: 34%;
+  right: 4%;
+  top: 9%;
+  width: 31%;
   transform: rotate(7deg);
 }
 
@@ -322,8 +341,8 @@
 .la-bento {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: 400px 400px 330px;
-  grid-auto-rows: 400px;
+  grid-template-rows: repeat(3, 440px);
+  grid-auto-rows: auto;
   gap: var(--spacing-4);
 }
 
@@ -331,7 +350,8 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  overflow: hidden;
+  /* `clip`, not `hidden`: a phone taller than its tile must not make the tile scroll. */
+  overflow: clip;
 }
 
 .la .la-tile--wide,
@@ -339,8 +359,23 @@
   grid-column: span 2;
 }
 
-.la .la-tile--split {
+.la .la-tile--split,
+.la .la-tile--band {
   flex-direction: row;
+}
+
+.la .la-tile--full,
+.la .la-tile--band {
+  grid-column: 1 / -1;
+}
+
+.la .la-tile--band {
+  align-items: center;
+}
+
+.la-tile--band .la-tile-copy {
+  flex: 1 1 0;
+  padding-block-end: var(--spacing-5);
 }
 
 .la-tile-copy {
@@ -369,61 +404,57 @@
   padding-block-start: var(--spacing-5);
 }
 
+/* A compact tile is as tall as its content. */
+.la-tile--compact .la-tile-visual {
+  flex: 1 0 auto;
+}
+
+.la-tile--band .la-tile-visual {
+  flex: 1.2 1 0;
+  padding-block-start: var(--spacing-5);
+}
+
 .la .la-tile-title {
   font-size: var(--font-size-xl);
   line-height: 1.3;
 }
 
+/* At 440px of a tile the whole QR code of the pass is above the edge. */
 .la-shot {
-  box-sizing: border-box;
+  flex: 0 1 180px;
+  min-width: 0;
+  margin: 0;
+}
+
+.la-tile--split .la-shot {
+  flex-basis: 210px;
+}
+
+.la-tile--wide .la-tile-visual {
+  gap: var(--spacing-8);
+}
+
+/* The small things: an icon, a name and a line under it, four in a row. */
+.la-more {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-5) var(--spacing-4);
+  width: 100%;
+  margin: 0;
+  padding: 0 0 var(--spacing-5);
+  list-style: none;
+}
+
+.la-more-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+  min-width: 0;
+}
+
+.la-more-item .la-link-row-copy {
   flex: 1 1 0;
   min-width: 0;
-  max-width: 250px;
-  margin: 0;
-  padding: 5px 5px 0;
-  border: 1px solid var(--color-border-emphasized);
-  border-bottom: 0;
-  border-radius: 26px 26px 0 0;
-  background: var(--color-background-surface);
-  box-shadow: var(--shadow-med);
-  overflow: hidden;
-}
-
-.la-shot img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 21px 21px 0 0;
-  object-fit: cover;
-  object-position: 50% 0%;
-}
-
-/* Vertical focus of the crop, see `ShotFocus`. */
-
-.la-shot--y4 img {
-  object-position: 50% 4%;
-}
-
-.la-shot--y8 img {
-  object-position: 50% 8%;
-}
-
-.la-shot--y12 img {
-  object-position: 50% 12%;
-}
-
-.la-shot--y55 img {
-  object-position: 50% 55%;
-}
-
-.la-shot--y100 img {
-  object-position: 50% 100%;
-}
-
-/* The focus of the iPhone frame alone, see `IosShotFocus`: on iPhone the friend picker is a half-height sheet. */
-
-.la-shot--ios-y70 .la-os--ios img {
-  object-position: 50% 70%;
 }
 
 .la .la-links {
@@ -572,6 +603,16 @@
   --la-chip-fg: var(--color-icon-green);
 }
 
+.la-chip--teal {
+  --la-chip-bg: var(--color-background-teal);
+  --la-chip-fg: var(--color-icon-teal);
+}
+
+.la-chip--orange {
+  --la-chip-bg: var(--color-background-orange);
+  --la-chip-fg: var(--color-icon-orange);
+}
+
 /* Data and download */
 
 .la-facts {
@@ -614,17 +655,17 @@
     grid-auto-flow: dense;
   }
 
-  /* Rows size to their tiles here, so a compact tile alone in its row is not 400px tall. */
+  /* Rows size to their tiles here, so a compact tile alone in its row is not 440px tall. */
   .la .la-tile {
-    height: 400px;
+    height: 440px;
   }
 
   .la .la-tile--compact {
     height: auto;
   }
 
-  .la-tile--compact .la-tile-visual {
-    flex: none;
+  .la-more {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .la-facts {
@@ -658,8 +699,15 @@
     grid-column: auto;
   }
 
-  .la .la-tile--split {
+  .la .la-tile--split,
+  .la .la-tile--band {
     flex-direction: column;
+    align-items: stretch;
+  }
+
+  .la-tile--band .la-tile-visual {
+    flex: none;
+    padding-block-start: 0;
   }
 
   .la-tile--split .la-tile-copy {
@@ -674,11 +722,20 @@
   }
 
   .la-shot {
-    height: 250px;
+    flex-basis: 190px;
+    height: 350px;
+  }
+
+  .la-tile--wide .la-tile-visual {
+    gap: var(--spacing-4);
   }
 
   .la-tile--wide .la-shot {
-    height: 215px;
+    height: 300px;
+  }
+
+  .la-more {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .la-facts {
