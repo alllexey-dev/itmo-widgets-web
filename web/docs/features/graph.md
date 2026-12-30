@@ -37,7 +37,7 @@ dropped (`censusOf` in `model.ts`): one line per pair.
 or `color=course` in the address; any other value, and any value while the answer names no groups,
 is no colouring.
 
-- **By faculty.** The eight largest faculties have a colour each; the rest share the neutral of
+- **By faculty.** The eleven largest faculties have a colour each; the rest share the neutral of
   `Другие`. A faculty takes the colour of its rank among all users Backend sent, not among those
   on screen, so it keeps the colour when the people nobody is linked to are shown or hidden.
 - **By course.** One step of an ordered scale per course from 1 to 6: four steps of blue for the
@@ -80,7 +80,8 @@ overlap, as courses do).
 
 Colours come from Astryx's data tokens (`graph.css`, the `fg-ink-*` probes): the categorical
 accents in the order of the statistics charts without cyan and indigo, which small dots do not
-keep apart from blue, teal and purple; `--color-data-neutral` for the others; the sequential blue
+keep apart from blue, teal and purple, then the far ends of the pink, green and blue ramps (dark in
+light, light in dark); `--color-data-neutral` for the others; the sequential blue
 and orange ramps for the courses, each mode of the theme taking the steps that show on its
 surface (`light-dark()`), a later course further from it.
 
@@ -164,7 +165,7 @@ shell's `Нет доступа` without a request.
 
 | Module             | What it holds                                                                                                                                                                                              |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `types.ts`         | the wire shapes, still written by hand although the snapshot has them: make them aliases of its schemas                                                                     |
+| `types.ts`         | the wire shapes, still written by hand although the snapshot has them: make them aliases of its schemas                                                                                                    |
 | `model.ts`         | `censusOf` (friends and requests per user, totals), `networkOf` (who is on screen, links, neighbours), `findPeople`, `topPeople`                                                                           |
 | `coloring.ts`      | `coloringOf`: the shade of every person on screen, the legend and the clusters, by faculty or by course                                                                                                    |
 | `layout.ts`        | `Layout`: the d3-force simulation, stepped by the scene; when the people change, those who stay keep their places and those who join start around the picture; `cluster` gathers the people of a colouring |

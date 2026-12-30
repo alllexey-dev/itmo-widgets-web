@@ -12,10 +12,22 @@ export function isColorMode(value: string): value is ColorMode {
 }
 
 /**
- * The faculties that get a colour of their own, the largest first: as many as the categorical
- * accents that stay apart as small dots. The rest share the neutral of `other`.
+ * The faculties that get a colour of their own, the largest first: as many as colours that stay
+ * apart as small dots. The rest share the neutral of `other`.
  */
-export const FACULTY_INKS = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'] as const;
+export const FACULTY_INKS = [
+  'f1',
+  'f2',
+  'f3',
+  'f4',
+  'f5',
+  'f6',
+  'f7',
+  'f8',
+  'f9',
+  'f10',
+  'f11',
+] as const;
 /** The courses of the ordered scale: `c1` is the first course. */
 export const COURSE_INKS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'] as const;
 

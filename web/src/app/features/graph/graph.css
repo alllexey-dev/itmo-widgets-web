@@ -159,6 +159,20 @@
   color: var(--color-data-categorical-brown);
 }
 
+/* The accents end here. The last three are the far ends of the pink, green and blue ramps, dark in
+   light and light in dark: further from the eight above than some of those are from each other. */
+.fg-ink-f9 {
+  color: light-dark(var(--color-data-pink-5), var(--color-data-pink-2));
+}
+
+.fg-ink-f10 {
+  color: light-dark(var(--color-data-shamrock-5), var(--color-data-shamrock-2));
+}
+
+.fg-ink-f11 {
+  color: light-dark(var(--color-data-blue-5), var(--color-data-blue-2));
+}
+
 /* The faculties without a colour of their own, and a course outside the scale. */
 .fg-ink-other {
   color: var(--color-data-neutral);

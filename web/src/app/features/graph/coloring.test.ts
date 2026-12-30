@@ -44,9 +44,9 @@ describe('coloringOf', () => {
   });
 
   it('puts the faculties beyond the palette together and the people without a group apart', () => {
-    // Ten faculties, of 11 down to 2 people: the palette has eight colours.
-    const faculties = Array.from({ length: 10 }, (_, index) =>
-      classOf(`Ф${index + 1}`, 1, 11 - index),
+    // Thirteen faculties, of 14 down to 2 people: the palette has eleven colours.
+    const faculties = Array.from({ length: 13 }, (_, index) =>
+      classOf(`Ф${index + 1}`, 1, 14 - index),
     );
     const nobody = [
       graphUserOf(539001, 'Без группы', null, null),
@@ -59,7 +59,7 @@ describe('coloringOf', () => {
     const coloring = coloringOf(census, networkOf(census, false), 'faculty');
 
     expect(coloring.shades.map((shade) => shade.ink)).toEqual([...FACULTY_INKS, 'other', 'none']);
-    expect(legendOf(coloring).slice(-3)).toEqual(['Ф8 4', 'Другие 5', 'Без группы 2']);
+    expect(legendOf(coloring).slice(-3)).toEqual(['Ф11 4', 'Другие 5', 'Без группы 2']);
   });
 
   it('keeps the colour of a faculty when the people nobody is linked to come and go', () => {
@@ -128,8 +128,8 @@ describe('coloringOf', () => {
 
 describe('the clusters of a colouring', () => {
   it('are the faculties themselves, also those that share the colour of the others', () => {
-    const faculties = Array.from({ length: 10 }, (_, index) =>
-      classOf(`К${index + 1}`, 1, 11 - index),
+    const faculties = Array.from({ length: 13 }, (_, index) =>
+      classOf(`К${index + 1}`, 1, 14 - index),
     );
     const nobody = [
       graphUserOf(539011, 'Без группы', null, null),
@@ -141,13 +141,13 @@ describe('the clusters of a colouring', () => {
 
     const { clusterOf, shadeOf, shades } = coloringOf(census, networkOf(census, false), 'faculty');
 
-    // Ten faculties are ten clusters, though the last two are one shade.
-    expect(new Set(clusterOf).size).toBe(11);
-    const ninth = faculties[8]?.length ?? 0;
-    const tenthAt = clusterOf.length - nobody.length - 1;
-    expect(shades[shadeOf[tenthAt] ?? 0]?.ink).toBe('other');
-    expect(shadeOf[tenthAt]).toBe(shadeOf[tenthAt - ninth]);
-    expect(clusterOf[tenthAt]).not.toBe(clusterOf[tenthAt - ninth]);
+    // Thirteen faculties are thirteen clusters, though the last two are one shade.
+    expect(new Set(clusterOf).size).toBe(14);
+    const lastButOne = faculties[11]?.length ?? 0;
+    const lastAt = clusterOf.length - nobody.length - 1;
+    expect(shades[shadeOf[lastAt] ?? 0]?.ink).toBe('other');
+    expect(shadeOf[lastAt]).toBe(shadeOf[lastAt - lastButOne]);
+    expect(clusterOf[lastAt]).not.toBe(clusterOf[lastAt - lastButOne]);
     // Somebody without a group is of no cluster: their friends place them.
     expect([...clusterOf.slice(-2)]).toEqual([0, 0]);
   });
