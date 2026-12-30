@@ -134,7 +134,7 @@ const ru: LandingCopy = {
       'Сегодня и виджеты',
       'Какая пара идёт, в какой аудитории и сколько ещё сидеть. Приложение можно и не открывать: всё это есть в виджетах.',
     ],
-    qr: ['QR-пропуск', 'В одно касание у турникета. Последний код работает и без сети.'],
+    qr: ['QR-пропуск', 'Открывается в одно касание, даже без сети.'],
     schedule: [
       'Расписание',
       'Лента на недели вперёд. Перенесли пару или сменили аудиторию — придёт уведомление.',
@@ -276,7 +276,7 @@ const en: LandingCopy = {
       'Today and widgets',
       'Which class is on, where it is and how long is left. You can skip opening the app: it is all in the widgets.',
     ],
-    qr: ['QR pass', 'One tap at the turnstile. The last code works offline too.'],
+    qr: ['QR pass', 'Opens with one tap, even offline.'],
     schedule: [
       'Schedule',
       'A feed of the weeks ahead. If a class moves or changes rooms, you get a notification.',
