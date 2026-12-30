@@ -53,6 +53,8 @@ const session: RequestHandler[] = [
   http.delete('*/api/client/self', () => ok(null)),
   http.post('*/api/client/sso', () => ok(null)),
   // The menu of the site; the services themselves are other repositories.
+  // The line on the landing (`public/users.js`).
+  http.get('*/api/app/stats', () => ok({ users: 1173 })),
   http.get('*/api/nav', () =>
     ok({
       user: { isu: user.isu, name: user.name },

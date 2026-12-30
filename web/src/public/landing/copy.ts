@@ -8,6 +8,9 @@ import type { Lang } from '../site/i18n';
 export interface LandingCopy {
   hero: {
     token: string;
+    /** Followed by the number of accounts. */
+    users: string;
+    usersTitle: string;
     title: string;
     pitch: string;
     otherWays: string;
@@ -25,11 +28,13 @@ export interface LandingCopy {
     homeHero: string;
     home: string;
     widgets: string;
-    lesson: string;
-    recordbook: string;
+    schedule: string;
+    subject: string;
     sport: string;
+    route: string;
     friends: string;
     teacher: string;
+    theme: string;
   };
   features: {
     title: string;
@@ -38,8 +43,12 @@ export interface LandingCopy {
     schedule: [string, string];
     recordbook: [string, string];
     sport: [string, string];
+    map: [string, string];
     friends: [string, string];
     reviews: [string, string];
+    themes: [string, string];
+    more: [string, string];
+    moreItems: { title: string; text: string }[];
     open: [string, string];
     repoText: string;
     starsTitle: string;
@@ -90,10 +99,12 @@ export interface LandingCopy {
 
 const ru: LandingCopy = {
   hero: {
+    users: 'Нас уже',
+    usersTitle: 'Столько людей подключились к серверу ITMO.Widgets',
     token: 'Для студентов ИТМО · Android и iPhone',
     title: 'My ITMO, который вы заслужили',
     pitch:
-      'Расписание, QR-пропуск, зачётка и спорт в одном приложении. Ближайшая пара видна прямо на главном экране, в виджете.',
+      'Куда идти, сколько осталось до конца пары и что с баллами. Пропуск, запись на спорт и карта кампуса тоже здесь.',
     otherWays: 'Другие способы',
     testflight: 'TestFlight',
     stars: 'GitHub',
@@ -108,36 +119,51 @@ const ru: LandingCopy = {
     sportMine: 'Спорт: баллы за семестр и записи',
     homeHero: 'Сегодня: пара, на которую идти, и день на линии времени',
     home: 'Сегодня: текущая пара, аудитория и время до конца',
-    widgets: 'Виджеты «Расписание на день» и «Список пар»',
-    lesson: 'Карточка пары: аудитория, маршрут и друзья на паре',
-    recordbook: 'Зачётка: баллы и их источники',
+    widgets: 'Виджеты: ближайшая пара и баллы за спорт',
+    schedule: 'Расписание: неделя, текущая пара и следующие дни',
+    subject: 'Баллы предмета: итог, лабораторные и контрольные',
     sport: 'Запись на спорт: поиск, фильтры и свободные места',
+    route: 'Карта кампуса: маршрут по этажу до аудитории 2310',
     friends: 'Чьё расписание: где сейчас друзья',
     teacher: 'ИИ-сводка и отзывы о преподавателе',
+    theme: 'Оформление: светлая и тёмная тема, цвет приложения',
   },
   features: {
-    title: 'Что внутри',
+    title: 'Чем пользуются каждый день',
     today: [
-      'Сегодня и виджеты',
-      'Ближайшая пара, аудитория и сколько осталось до конца. В приложении и на главном экране.',
+      'Сегодня и виджеты',
+      'Какая пара идёт, в какой аудитории и сколько ещё сидеть. Приложение можно и не открывать: всё это есть в виджетах.',
     ],
-    qr: ['QR-пропуск', 'Открывается в одно касание. Последний код работает и без сети.'],
+    qr: ['QR-пропуск', 'В одно касание у турникета. Последний код работает и без сети.'],
     schedule: [
-      'Расписание и маршрут',
-      'Дорога до аудитории на карте кампуса. Если расписание поменяется, приложение скажет.',
+      'Расписание',
+      'Лента на недели вперёд. Перенесли пару или сменили аудиторию — придёт уведомление.',
     ],
     recordbook: [
-      'Зачётка и баллы',
-      'Баллы из БАРС, My ITMO и таблиц преподавателей в одном месте. Новая оценка приходит уведомлением.',
+      'Баллы',
+      'My ITMO, БАРС и таблица преподавателя в одном месте. Новая оценка приходит уведомлением.',
     ],
     sport: [
-      'Спорт и автозапись',
-      'Очередь ловит освободившееся место, а автозапись сама записывает на занятие каждые две недели.',
+      'Спорт без охоты за местами',
+      'Мест нет? Встаньте в очередь, и приложение запишет вас, когда место освободится. На любимое занятие автозапись ходит каждые две недели.',
     ],
-    friends: ['Друзья', 'Видно, где сейчас друзья и какие пары у вас общие.'],
+    map: ['Карта кампуса', 'Планы этажей и маршрут до двери, даже если она в другом корпусе.'],
+    friends: ['Друзья', 'Кто где сейчас и с кем вы на одной паре.'],
     reviews: [
-      'Отзывы о преподавателях',
+      'Отзывы о преподавателях',
       'Отзывы студентов, по умолчанию анонимные, и короткая ИИ-сводка по ним.',
+    ],
+    themes: ['Свои цвета', 'Семь готовых, любой свой или как обои. На iPhone красятся виджеты.'],
+    more: ['И ещё', 'То, за чем обычно лезут на сайты университета.'],
+    moreItems: [
+      { title: 'Брони', text: 'Аудитория или место в коворкинге прямо с карты' },
+      { title: 'Заявки и справки', text: 'Подать и следить за статусом' },
+      { title: 'Стипендия и оплата', text: 'Выплаты по месяцам и платежи за обучение' },
+      { title: 'Общежитие', text: 'Договор, баланс и ближайший платёж' },
+      { title: 'Материалы', text: 'Ссылки и чаты предметов' },
+      { title: 'Календарь', text: 'Пары в календаре телефона или файлом .ics' },
+      { title: 'Wi-Fi ИТМО', text: 'Логин и пароль от сети под рукой' },
+      { title: 'Языки', text: 'Русский, English и русскій дореформенный' },
     ],
     open: [
       'Открытый код',
@@ -152,11 +178,12 @@ const ru: LandingCopy = {
     title: 'Агент и MCP-сервер',
     lead: 'Программы для своего компьютера или сервера. Подключаются по QR-коду: «Профиль → Устройства».',
     agent: {
-      tagline: 'Автозапись на спорт без участия телефона',
+      tagline: 'Автозапись на спорт и проверки без телефона',
       audience: 'Для тех, у кого есть всегда включённый ноутбук, NAS или сервер.',
       points: [
         'Записывает из очереди, как только освобождается место, даже если телефон не в сети.',
-        'Токен ИТМО хранится только на вашей машине.',
+        'Если разрешите, замечает новые оценки и изменения в расписании и будит телефон.',
+        'Токен ИТМО хранится только на вашей машине.',
       ],
       setup: 'Linux, macOS, Windows, FreeBSD или Docker.',
       link: 'Установка на GitHub',
@@ -214,17 +241,19 @@ const ru: LandingCopy = {
 
 const en: LandingCopy = {
   hero: {
+    users: 'Users so far:',
+    usersTitle: 'This many people have connected to the ITMO.Widgets server',
     token: 'For ITMO students · Android and iPhone',
     title: 'The My ITMO you deserve',
     pitch:
-      'Schedule, QR pass, record book and sport in one app. Your next class is right on the home screen, in a widget.',
+      'Where to go, how long until class ends and how your points are doing. The pass, sport sign-up and the campus map are here too.',
     otherWays: 'Other ways',
     testflight: 'TestFlight',
     stars: 'GitHub',
     starsTitle: 'Stars on GitHub',
     downloadsTitle: 'Downloads from GitHub',
     telegram: 'Telegram channel',
-    note: 'Unofficial app, in Russian. You sign in through ITMO.ID, and the app never sees your password.',
+    note: 'Unofficial app. You sign in through ITMO.ID, and the app never sees your password.',
     platformLegend: 'Screenshots from',
   },
   shots: {
@@ -232,36 +261,54 @@ const en: LandingCopy = {
     sportMine: 'Sport: points this term and sign-ups',
     homeHero: 'Today: the class to go to and the day on a timeline',
     home: 'Today: the current class, its room and time until it ends',
-    widgets: 'Day schedule and class list widgets',
-    lesson: 'Class card: room, route and friends in the class',
-    recordbook: 'Record book: points and where they come from',
+    widgets: 'Widgets: the next class and sport points',
+    schedule: 'Schedule: the week, the current class and the days ahead',
+    subject: 'Points of a subject: the total, labs and tests',
     sport: 'Sport sign-up: search, filters and free spots',
+    route: 'Campus map: the route along the floor to room 2310',
     friends: 'Whose schedule: where friends are right now',
     teacher: 'AI summary and reviews of a teacher',
+    theme: 'Appearance: light and dark theme, the colour of the app',
   },
   features: {
-    title: 'What’s inside',
+    title: 'What you use every day',
     today: [
       'Today and widgets',
-      'Your next class, its room and how long until it ends, in the app and on the home screen.',
+      'Which class is on, where it is and how long is left. You can skip opening the app: it is all in the widgets.',
     ],
-    qr: ['QR pass', 'Opens with one tap. The last code works offline too.'],
+    qr: ['QR pass', 'One tap at the turnstile. The last code works offline too.'],
     schedule: [
-      'Schedule and route',
-      'The campus map shows the way to your room. If the schedule changes, the app tells you.',
+      'Schedule',
+      'A feed of the weeks ahead. If a class moves or changes rooms, you get a notification.',
     ],
     recordbook: [
-      'Record book and points',
-      'Points from BARS, My ITMO and teachers’ spreadsheets in one place. A new grade arrives as a notification.',
+      'Points',
+      'My ITMO, BARS and the teacher’s spreadsheet in one place. A new grade arrives as a notification.',
     ],
     sport: [
-      'Sport and auto sign-up',
-      'A queue grabs a spot when one frees up, and auto sign-up books the same class every two weeks.',
+      'Sport without hunting for spots',
+      'No spots? Join the queue and the app books you when one frees up. Auto sign-up takes your favourite class every two weeks.',
     ],
-    friends: ['Friends', 'See where your friends are right now and which classes you share.'],
+    map: ['Campus map', 'Floor plans and a route to the door, even in another building.'],
+    friends: ['Friends', 'Who is where right now and who shares your class.'],
     reviews: [
       'Teacher reviews',
-      'Student reviews, anonymous by default, with a short AI summary of them.',
+      'Student reviews, anonymous by default, with a short AI summary of them.',
+    ],
+    themes: [
+      'Your colours',
+      'Seven presets, any of your own or your wallpaper’s. On iPhone they colour the widgets.',
+    ],
+    more: ['And more', 'The things you would otherwise dig for on university sites.'],
+    moreItems: [
+      { title: 'Room booking', text: 'A room or a coworking seat, right on the map' },
+      { title: 'Requests', text: 'Order a certificate and follow its status' },
+      { title: 'Scholarship and tuition', text: 'Payouts by month and tuition payments' },
+      { title: 'Dormitory', text: 'Contract, balance and the next payment' },
+      { title: 'Materials', text: 'Links and chats of your subjects' },
+      { title: 'Calendar', text: 'Classes in your phone’s calendar or an .ics file' },
+      { title: 'ITMO Wi-Fi', text: 'The network login and password at hand' },
+      { title: 'Languages', text: 'Russian, English and pre-reform Russian' },
     ],
     open: [
       'Open source',
@@ -276,10 +323,11 @@ const en: LandingCopy = {
     title: 'Agent and MCP server',
     lead: 'Programs for your own computer or server. They connect with a QR code from “Профиль → Устройства” (Profile → Devices).',
     agent: {
-      tagline: 'Sport auto sign-up without your phone',
+      tagline: 'Sport auto sign-up and checks without your phone',
       audience: 'For anyone with a laptop, NAS or server that stays on.',
       points: [
         'Books you from the queue as soon as a spot frees up, even when your phone is offline.',
+        'If you let it, it notices new grades and schedule changes and wakes your phone.',
         'Your ITMO token stays on your machine.',
       ],
       setup: 'Linux, macOS, Windows, FreeBSD or Docker.',
@@ -323,7 +371,7 @@ const en: LandingCopy = {
   },
   download: {
     title: 'Download',
-    lead: 'Updates come through the store. The app is in Russian.',
+    lead: 'Updates come through the store.',
     android: 'Android 8.0 or newer',
     androidNote:
       'No Google Play? There is an APK: arm64 fits almost every phone, armv7 is for very old ones.',

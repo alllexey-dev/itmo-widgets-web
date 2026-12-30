@@ -4,6 +4,9 @@ Dates are production deploys; before 2026-10-02 they are commit dates.
 
 ## Unreleased
 
+- The landing shows the app as it is in 2.4: whole phones in their real proportions instead of cropped screens, every tile in a colour of the app that matches it, a real home screen with widgets, and tiles for the campus map and the app's colours. What people open every day comes first, the smaller things are in one list. TestFlight left the first screen, the button is in the download section.
+- The first screen says how many people have connected to ITMO.Widgets; the number is `GET /api/app/stats` of Backend. Without an answer the line is not there.
+- Links to the site have a picture in messengers, in Russian and in English.
 - `/recap/2026/` is the page of `Год в ИТМО`, which the app opens from version 2.4 (alllexey-dev/ITMO.Widgets#901). The app hands it the student's year, the site knows nothing of it; in a browser the page says to open the app. The page is not indexed and nothing links to it.
 - The page of `Год в ИТМО` speaks English when the app does: the app says its language, without it the page is Russian. Names of subjects, teachers and sports stay as ITMO has them.
 - `Год в ИТМО` finds a room with a letter (1122а) on the plans and falls back to the bare number when the plan has none; the app names such rooms from version 2.4.2 (alllexey-dev/ITMO.Widgets#906).

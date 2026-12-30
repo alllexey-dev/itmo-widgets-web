@@ -41,6 +41,10 @@
   и [страница удаления аккаунта](https://widgets.alllexey.dev/delete-account).
 - **Веб-версия**: [widgets.alllexey.dev/app](https://widgets.alllexey.dev/app/) с главной, друзьями, спортом,
   профилем и устройствами. У модераторов и администраторов в ней есть свои разделы.
+- **Карта и идеи**: [/map/](https://widgets.alllexey.dev/map/) и [/ideas/](https://widgets.alllexey.dev/ideas/) - отдельные
+  сервисы ([itmo-map](https://github.com/alllexey-dev/itmo-map),
+  [itmo-widgets-feedback](https://github.com/alllexey-dev/itmo-widgets-feedback)), шапка, меню и тема у них общие с сайтом:
+  пакет [web/frame](web/frame/README.md).
 - **Страницы ссылок**: `/u/*`, `/sport/*` и `/pair`. Их открывает приложение, а тем, у кого его нет,
   они подсказывают, где его скачать.
 
@@ -73,6 +77,8 @@
 | [itmo-widgets-agent](https://github.com/alllexey-dev/itmo-widgets-agent) | Агент для компьютера или сервера: автозапись на спорт без телефона |
 | [itmo-mcp](https://github.com/alllexey-dev/itmo-mcp) | MCP-сервер ИТМО для Claude, Codex, Cursor и других ассистентов |
 | [my-itmo-api](https://github.com/alllexey-dev/my-itmo-api) | Библиотека для My ITMO и БАРС: Kotlin Multiplatform и Java |
+| [itmo-map](https://github.com/alllexey-dev/itmo-map) | Карта кампуса и редактор планов |
+| [itmo-widgets-feedback](https://github.com/alllexey-dev/itmo-widgets-feedback) | Сайт обратной связи: ошибки, идеи и голосование |
 
 ## Разработчикам
 

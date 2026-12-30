@@ -135,7 +135,7 @@ has / 'href="/privacy.html"'
 has / 'href="/delete-account"'
 has / 'href="/app/login"'
 has / 'href="/en/"'
-[ -z "$(scripts | grep -v '^<script src="/lang.js">$')" ] || fail '/ may load no script but /lang.js'
+[ -z "$(scripts | grep -Ev '^<script src="/(lang.js"|users.js" defer)>$')" ] || fail '/ may load no script but /lang.js and /users.js'
 
 # The English landing: same rules, its own language and metadata.
 public_page /en/ landing-en 'Unofficial app, not affiliated with ITMO University.'
@@ -143,7 +143,7 @@ has /en/ '<html lang="en">'
 has /en/ '<link rel="canonical" href="https://widgets.alllexey.dev/en/" />'
 has /en/ '<meta property="og:locale" content="en_US" />'
 has /en/ 'href="/"'
-[ -z "$(scripts | grep -v '^<script src="/lang.js">$')" ] || fail '/en/ may load no script but /lang.js'
+[ -z "$(scripts | grep -Ev '^<script src="/(lang.js"|users.js" defer)>$')" ] || fail '/en/ may load no script but /lang.js and /users.js'
 request /en 301
 security_headers /en
 [ "$(header Location)" = /en/ ] || fail '/en must redirect to /en/'
@@ -154,6 +154,14 @@ security_headers /lang.js
 cmp -s "$TMP/body" "$WEB/public/lang.js" || fail '/lang.js differs from web/public/lang.js'
 ! grep -Eq 'fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource|import\(|document\.cookie|sessionStorage' "$WEB/public/lang.js" ||
     fail 'lang.js must not make requests or set cookies'
+
+# users.js asks this site for one number and keeps nothing.
+request /users.js 200
+security_headers /users.js
+cmp -s "$TMP/body" "$WEB/public/users.js" || fail '/users.js differs from web/public/users.js'
+[ "$(grep -o "fetch([^,)]*" "$WEB/public/users.js")" = "fetch('/api/app/stats'" ] || fail 'users.js may only ask /api/app/stats'
+! grep -Eq 'XMLHttpRequest|sendBeacon|WebSocket|EventSource|import\(|document\.cookie|localStorage|sessionStorage' "$WEB/public/users.js" ||
+    fail 'users.js must not store anything'
 
 request / 200
 ASSET=$(grep -o '/assets/[^"]*\.css' "$TMP/body" | head -n 1)
