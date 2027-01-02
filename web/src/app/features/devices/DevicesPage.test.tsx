@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { devicesBackend, devicesOf } from '../../test/account';
 import { findToast, renderApp } from '../../test/render';
 import {
@@ -52,6 +52,14 @@ function devicesWithOtherPhone() {
   pixel.current = false;
   return devices;
 }
+
+// The fixtures are of 2026, and a date of the current year is shown without the year. Only the clock is replaced.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T12:00:00+03:00') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('DevicesPage', () => {
   it('lists live connections with this browser marked and the app installs', async () => {
