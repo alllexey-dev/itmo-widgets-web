@@ -13,6 +13,7 @@ import {
 import { findToast, renderApp } from '../../test/render';
 import { mockScreenWidth } from '../../test/screen';
 import { fail, mockSession, ok, server, userOf } from '../../test/server';
+import { formatDate } from '../../lib/format';
 import type { AdminClient, AdminDevice } from './types';
 
 const ivan = adminUserOf({
@@ -64,6 +65,9 @@ const client: AdminClient = {
   firstSeenAt: minutesAgo(60 * 24 * 10),
   lastSeenAt: minutesAgo(30),
 };
+
+/** The fixtures are of 2026, and a date of any other year than the current one is shown with its year. */
+const Y = formatDate('2026-03-01').endsWith('г.') ? ' 2026 г.' : '';
 
 describe('UserPage', () => {
   it('shows activity, groups and restrictions', async () => {
@@ -196,8 +200,8 @@ describe('UserPage', () => {
       ],
       'Android 2',
       [
-        'Pixel 8 Android · версия: нет данных Вход 1 мар., 13:00',
-        'Galaxy A54 Android · версия: нет данных Вход 1 февр., 13:00',
+        `Pixel 8 Android · версия: нет данных Вход 1 мар.${Y}, 13:00`,
+        `Galaxy A54 Android · версия: нет данных Вход 1 февр.${Y}, 13:00`,
       ],
     ],
     [
@@ -236,9 +240,9 @@ describe('UserPage', () => {
       ],
       'Android 2 · iOS 1',
       [
-        'Pixel 8 Android · 2.3.0-beta.1 (20291) · GitHub Активно 5 мин. назад · вход 1 мар., 13:00',
-        'iPhone 15 iOS · 2.3.0 (7) · App Store Активно 3 ч назад · вход 1 мар., 13:00',
-        'Redmi Note 9 Android · версия: нет данных Вход 1 мар., 13:00',
+        `Pixel 8 Android · 2.3.0-beta.1 (20291) · GitHub Активно 5 мин. назад · вход 1 мар.${Y}, 13:00`,
+        `iPhone 15 iOS · 2.3.0 (7) · App Store Активно 3 ч назад · вход 1 мар.${Y}, 13:00`,
+        `Redmi Note 9 Android · версия: нет данных Вход 1 мар.${Y}, 13:00`,
       ],
     ],
     [
@@ -264,9 +268,9 @@ describe('UserPage', () => {
       ],
       'iOS 2 · Неизвестная платформа 1',
       [
-        'iOS, no push token iOS · 2.3.0 (877) · Установлено вручную Активно 30 мин. назад · вход 1 мар., 13:00',
-        'Apple iPhone iOS · версия: нет данных Вход 1 мар., 13:00',
-        'Web Неизвестная платформа · версия: нет данных Вход 1 мар., 13:00',
+        `iOS, no push token iOS · 2.3.0 (877) · Установлено вручную Активно 30 мин. назад · вход 1 мар.${Y}, 13:00`,
+        `Apple iPhone iOS · версия: нет данных Вход 1 мар.${Y}, 13:00`,
+        `Web Неизвестная платформа · версия: нет данных Вход 1 мар.${Y}, 13:00`,
       ],
     ],
   ])('lists devices %s', async (_, devices, counts, lines) => {
@@ -324,7 +328,7 @@ describe('UserPage', () => {
     expect(rows[1]).toMatch(
       /^Домашний сервер · 1\.4\.0-mine своя сборка Своя сборка · собрано локально · на основе 1\.4\.0 · linux-arm64 /,
     );
-    expect(rows[2]).toBe('Сайт · 1a2b3c4 Сайт · Safari 18 Активен 30 мин. назад · с 1 мар.');
+    expect(rows[2]).toBe(`Сайт · 1a2b3c4 Сайт · Safari 18 Активен 30 мин. назад · с 1 мар.${Y}`);
   });
 
   it('shows a client kind it does not know as sent', async () => {
@@ -543,9 +547,9 @@ describe('UserPage', () => {
     renderApp('/admin/users/311111');
 
     expect(rowsOf(await panel('Ограничения'), 'Ограничения пользователя')).toEqual([
-      'Публикация ссылок Действует Спам в ссылках с 1 мар., бессрочно Дело Снять',
-      'Отзывы Истекло Оскорбления в отзыве 1 февр. — 8 февр. Дело',
-      'Все действия Снято Накрутка голосов 10 янв. — 20 янв. Кто снял: Анна Смирнова Дело',
+      `Публикация ссылок Действует Спам в ссылках с 1 мар.${Y}, бессрочно Дело Снять`,
+      `Отзывы Истекло Оскорбления в отзыве 1 февр.${Y} — 8 февр.${Y} Дело`,
+      `Все действия Снято Накрутка голосов 10 янв.${Y} — 20 янв.${Y} Кто снял: Анна Смирнова Дело`,
     ]);
     expect(
       within(await panel('Ограничения')).getByRole('link', { name: 'Анна Смирнова' }),

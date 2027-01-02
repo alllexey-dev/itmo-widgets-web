@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   adminUserOf,
   auditBackend,
@@ -24,6 +24,14 @@ async function rowOf(name: RegExp) {
   const table = await screen.findByRole('table', { name: 'Журнал' });
   return within(table).getByRole('row', { name });
 }
+
+// The fixtures are of 2026, and a date of the current year is shown without the year. Only the clock is replaced.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T12:00:00+03:00') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('AuditPage', () => {
   it('shows who changed what with the names of both users and links to them', async () => {
